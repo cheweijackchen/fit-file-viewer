@@ -49,7 +49,7 @@ export function ActivityShareBody({ onColorPickerOpenChange }: Props) {
   })
   const [textColor, setTextColor] = useState<ShareTextColorId>('white')
   const [backdrop, setBackdrop] = useState<PreviewBackdrop>('dark')
-  const [showTitle, setShowTitle] = useState(true)
+  const [showTitle, setShowTitle] = useState(false)
 
   const defaultActivityName = t('defaultActivityName')
   const data = useMemo<ShareRenderData | null>(() => {

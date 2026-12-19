@@ -95,7 +95,7 @@ export type ParsedRecord = Omit<OriginalRecord, 'timestamp'> & { timestamp: Date
   - **順序**：`SHARE_TEMPLATE_IDS` 即輪播順序：trackOnly、trackStatsColumn、trackStats、trackStatsGrid、trackOverlay、statsColumn、bigNumber、bottomBar、bottomBarLandscape、elevation、trackElevation；預設選第一個可用模板
   - **模板尺寸**：`templates.ts` 的 `getTemplateSize(id)`（未宣告者為 1080×1920）；`renderShareImage`、預覽 canvas、預產 File 與輪播卡片皆依模板尺寸。輪播橫式卡片高度依寬度 `min(slide-h×16/9, 640px, 80vw)` 保持 16:9，首尾 spacer 依首／尾卡寬度計算
   - 新增模板：在 `renderers/` 加 draw 函式、登記於 `renderers/index.ts`，並在 `templates.ts` 定義可用條件
-- **標題**：Dialog 內可開關「顯示活動名稱」並自訂文字（預設為去副檔名的檔名）；標題是堆疊的一個區塊（trackOnly／elevation／bigNumber 在最下，其餘在最上），過長截斷加 …；不畫任何浮水印
+- **標題**：Dialog 內可開關「顯示活動名稱」（預設關閉）並自訂文字（預設為去副檔名的檔名）；標題是堆疊的一個區塊（trackOnly／elevation／bigNumber 在最下，其餘在最上），過長截斷加 …；不畫任何浮水印
 - **版面（依實際高度堆疊）**：每個模板由多個區塊（標題、軌跡、剖面、數據列）組成，`renderers/common.ts` 的 `drawStack` 用 `layout.ts` 的 `stackBlocks(heights, gap, canvasHeight)` 依實際高度排列並**整組垂直置中**（超過畫布高度時從 0 開始）。軌跡以 `projection.ts` 的 `measureTrack` 量出等比縮放後的真實高寬（含 32px padding），區塊高度即軌跡實際高度，數據列因此緊貼軌跡下方；各模板有軌跡最大高度上限（約 800–1500）避免極窄長軌跡擠掉數據。區塊預設間距 60
 - **邊界與字級**：左右邊界 60（內容寬 960）；數值基準字級 104（直列模板 120／140、bigNumber 300），由 `fitStatValueSize` 依欄寬縮小且單位也計入寬度；單位字級 = 數值 × 0.5、不小於 30；標籤 34；標題 52（trackOnly 64）
 - **預覽與效能**：輪播每張卡以 0.5 倍解析度繪製（同一套 1080×1920 座標，`renderShareImage` 的 `scale` 參數）；匯出時只對目前選中模板以全尺寸渲染並預產 PNG File（維持 iOS 分享的 user activation）
