@@ -45,7 +45,8 @@ function createCanvas(width: number, height: number): HTMLCanvasElement | Offscr
 /** Encodes every frame of the template into an H.264 MP4, frame by frame (deterministic, not real-time). */
 export async function encodeShareVideo({ template, renderer, onProgress, signal }: EncodeShareVideoParams): Promise<Blob> {
   const { Output, Mp4OutputFormat, BufferTarget, CanvasSource, Quality } = await import('mediabunny')
-  const { size, fps, durationMs } = template
+  const { size, fps } = template
+  const { durationMs } = renderer
 
   const canvas = createCanvas(size.width, size.height)
   const ctx = canvas.getContext('2d') as VideoContext2D | null

@@ -2,7 +2,7 @@
 
 import { Alert, SegmentedControl, Text } from '@mantine/core'
 import { useTranslations } from 'next-intl'
-import { useMemo, useState } from 'react'
+import { type ReactNode, useMemo, useState } from 'react'
 import { getBackdropForText } from '@/lib/shareImage/color'
 import { getAvailableTemplates, getTemplateSize } from '@/lib/shareImage/templates'
 import {
@@ -31,11 +31,12 @@ interface Props {
   data: ShareRenderData;
   labels: ShareLabels;
   settings: ShareSettings;
+  modeToggle: ReactNode;
   onColorPickerOpenChange?: (opened: boolean) => void;
 }
 
 /** Static image templates (PNG with transparent background). */
-export function ImageSharePanel({ data, labels, settings, onColorPickerOpenChange }: Props) {
+export function ImageSharePanel({ data, labels, settings, modeToggle, onColorPickerOpenChange }: Props) {
   const t = useTranslations('fit-file-viewer.share')
   const { color, textColor, setColor, setTextColor, title, liveTitle } = settings
 
@@ -108,6 +109,7 @@ export function ImageSharePanel({ data, labels, settings, onColorPickerOpenChang
               backdrop={backdrop}
             />
           )}
+          labelAction={modeToggle}
           onChange={id => setSelectedTemplate(id as ShareTemplateId)}
         />
 

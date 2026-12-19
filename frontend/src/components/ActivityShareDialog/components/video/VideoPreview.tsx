@@ -23,7 +23,7 @@ export function VideoPreview({ template, renderer, paused, onPan }: Props) {
   useVideoPreviewLoop(canvasRef, {
     renderer,
     size: template.size,
-    durationMs: template.durationMs,
+    durationMs: renderer?.durationMs ?? template.duration.defaultMs,
     scale: PREVIEW_SCALE,
     paused,
   })

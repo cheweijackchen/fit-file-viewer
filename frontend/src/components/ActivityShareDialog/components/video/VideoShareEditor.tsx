@@ -1,8 +1,8 @@
 'use client'
 
-import { Text } from '@mantine/core'
+import { Slider, Text } from '@mantine/core'
 import { useTranslations } from 'next-intl'
-import { useMemo, useState } from 'react'
+import { type ReactNode, useMemo, useState } from 'react'
 import { buildFontSampleText } from '@/lib/shareImage/format'
 import { resolveShareFonts } from '@/lib/shareImage/resolveStyle'
 import type { ShareLabels, ShareRenderData, ShareTextColorId } from '@/lib/shareImage/types'
@@ -32,11 +32,13 @@ import { VideoStatsPicker } from './VideoStatsPicker'
 import { VideoTemplateSlide } from './VideoTemplateSlide'
 
 const VIDEO_MIME_TYPE = 'video/mp4'
+const DURATION_MARK_SECONDS = [6, 10, 20, 30]
 
 interface Props {
   data: ShareRenderData;
   labels: ShareLabels;
   settings: ShareSettings;
+  modeToggle: ReactNode;
   templateIds: ShareVideoTemplateId[];
   template: VideoTemplate;
   onTemplateChange: (id: ShareVideoTemplateId) => void;
@@ -44,12 +46,15 @@ interface Props {
 }
 
 /** Options, live preview and export of the video templates. Any option change invalidates a created video. */
-export function VideoShareEditor({ data, labels, settings, templateIds, template, onTemplateChange, onColorPickerOpenChange }: Props) {
+export function VideoShareEditor({ data, labels, settings, modeToggle, templateIds, template, onTemplateChange, onColorPickerOpenChange }: Props) {
   const t = useTranslations('fit-file-viewer.share')
   const { color, setColor, textColor, setTextColor, title } = settings
 
   const [backgroundKind, setBackgroundKind] = useState<VideoBackgroundKind>('dark')
   const [selectedStats, setSelectedStats] = useState<ShareStatKey[]>(() => getDefaultStatKeys(data.stats))
+  // `draftMs` follows the slider live; the renderer is rebuilt only for the released value.
+  const [durationMs, setDurationMs] = useState(template.duration.defaultMs)
+  const [draftMs, setDraftMs] = useState(durationMs)
   const backgroundImage = useBackgroundImage(template.size)
   const { image } = backgroundImage
 
@@ -88,6 +93,7 @@ export function VideoShareEditor({ data, labels, settings, templateIds, template
     title,
     background,
     statKeys,
+    durationMs,
     fontsKey,
   })
 
@@ -132,6 +138,7 @@ export function VideoShareEditor({ data, labels, settings, templateIds, template
                 />
               )
           }}
+          labelAction={modeToggle}
           onChange={id => onTemplateChange(id as ShareVideoTemplateId)}
         />
 
@@ -151,6 +158,34 @@ export function VideoShareEditor({ data, labels, settings, templateIds, template
             />
           </div>
           <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center justify-between gap-3">
+                <Text
+                  size="sm"
+                  fw={500}
+                >{t('video.duration')}</Text>
+                <Text
+                  size="sm"
+                  c="dimmed"
+                  className="tabular-nums"
+                >{t('video.durationValue', { seconds: draftMs / 1000 })}</Text>
+              </div>
+              <Slider
+                className="mb-5"
+                min={template.duration.minMs}
+                max={template.duration.maxMs}
+                step={template.duration.stepMs}
+                value={draftMs}
+                label={null}
+                marks={DURATION_MARK_SECONDS.map(seconds => ({
+                  value: seconds * 1000,
+                  label: `${seconds}`,
+                }))}
+                aria-label={t('video.duration')}
+                onChange={setDraftMs}
+                onChangeEnd={setDurationMs}
+              />
+            </div>
             <ShareOptionRow label={t('color')}>
               <ShareColorPicker
                 value={color}

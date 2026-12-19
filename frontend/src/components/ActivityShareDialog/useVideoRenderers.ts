@@ -20,12 +20,13 @@ interface Params {
   title: string | null;
   background: VideoBackground;
   statKeys: ShareStatKey[];
+  durationMs: number;
   /** Renderers are created only once the fonts are loaded (null before that). */
   fontsKey: string | null;
 }
 
 /** One renderer per available template, recreated only when an input changes. */
-export function useVideoRenderers({ templateIds, data, labels, color, textColor, title, background, statKeys, fontsKey }: Params) {
+export function useVideoRenderers({ templateIds, data, labels, color, textColor, title, background, statKeys, durationMs, fontsKey }: Params) {
   const [trackColor] = useDebouncedValue(color, COLOR_DEBOUNCE_MS)
   const [textColorId] = useDebouncedValue(textColor, COLOR_DEBOUNCE_MS)
 
@@ -41,6 +42,7 @@ export function useVideoRenderers({ templateIds, data, labels, color, textColor,
       title,
       background,
       statKeys,
+      durationMs,
     }
     const renderers: Partial<Record<ShareVideoTemplateId, VideoFrameRenderer>> = {}
     for (const id of templateIds) {
@@ -48,5 +50,5 @@ export function useVideoRenderers({ templateIds, data, labels, color, textColor,
     }
     return renderers
     // `fontsKey` is part of the deps on purpose: loaded fonts need a redraw.
-  }, [templateIds, data, labels, trackColor, textColorId, title, background, statKeys, fontsKey])
+  }, [templateIds, data, labels, trackColor, textColorId, title, background, statKeys, durationMs, fontsKey])
 }

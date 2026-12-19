@@ -2,7 +2,7 @@
 
 import { Alert, Loader } from '@mantine/core'
 import { useTranslations } from 'next-intl'
-import { useMemo, useState } from 'react'
+import { type ReactNode, useMemo, useState } from 'react'
 import type { ShareLabels, ShareRenderData } from '@/lib/shareImage/types'
 import { getAvailableVideoTemplates, VIDEO_TEMPLATES } from '@/lib/shareVideo/templates'
 import type { ShareVideoTemplateId } from '@/lib/shareVideo/types'
@@ -14,11 +14,12 @@ interface Props {
   data: ShareRenderData;
   labels: ShareLabels;
   settings: ShareSettings;
+  modeToggle: ReactNode;
   onColorPickerOpenChange?: (opened: boolean) => void;
 }
 
 /** Video mode: picks the template and gates the editor on browser encoding support. */
-export function VideoSharePanel({ data, labels, settings, onColorPickerOpenChange }: Props) {
+export function VideoSharePanel({ data, labels, settings, modeToggle, onColorPickerOpenChange }: Props) {
   const t = useTranslations('fit-file-viewer.share')
   const templateIds = useMemo(() => getAvailableVideoTemplates(data), [data])
   const [selectedId, setSelectedId] = useState<ShareVideoTemplateId | null>(null)
@@ -28,31 +29,36 @@ export function VideoSharePanel({ data, labels, settings, onColorPickerOpenChang
 
   if (!template) {
     return (
-      <div className="p-4">
+      <div className="flex flex-col gap-3 p-4">
         <Alert color="yellow">{t('video.noTrack')}</Alert>
+        <div className="flex justify-end">{modeToggle}</div>
       </div>
     )
   }
 
   if (supported === null) {
     return (
-      <div className="flex flex-1 items-center justify-center p-8">
-        <Loader
-          aria-label={t('video.checking')}
-        />
+      <div className="flex flex-1 flex-col p-4">
+        <div className="flex flex-1 items-center justify-center p-4">
+          <Loader
+            aria-label={t('video.checking')}
+          />
+        </div>
+        <div className="flex justify-end">{modeToggle}</div>
       </div>
     )
   }
 
   if (!supported) {
     return (
-      <div className="p-4">
+      <div className="flex flex-col gap-3 p-4">
         <Alert
           color="yellow"
           title={t('video.unsupportedTitle')}
         >
           {t('video.unsupported')}
         </Alert>
+        <div className="flex justify-end">{modeToggle}</div>
       </div>
     )
   }
@@ -62,6 +68,7 @@ export function VideoSharePanel({ data, labels, settings, onColorPickerOpenChang
       data={data}
       labels={labels}
       settings={settings}
+      modeToggle={modeToggle}
       templateIds={templateIds}
       template={template}
       onTemplateChange={setSelectedId}

@@ -1,6 +1,6 @@
 'use client'
 
-import { Alert, SegmentedControl } from '@mantine/core'
+import { Alert } from '@mantine/core'
 import { useTranslations } from 'next-intl'
 import { useMemo, useState } from 'react'
 import {
@@ -12,9 +12,8 @@ import type { ShareLabels, ShareRenderData } from '@/lib/shareImage/types'
 import { useFitDataStore } from '@/store/app/useFitDataStore'
 import { useShareSettings } from '../useShareSettings'
 import { ImageSharePanel } from './ImageSharePanel'
+import { ShareModeToggle, type ShareMode } from './ShareModeToggle'
 import { VideoSharePanel } from './video/VideoSharePanel'
-
-type ShareMode = 'image' | 'video'
 
 interface Props {
   onColorPickerOpenChange?: (opened: boolean) => void;
@@ -59,32 +58,22 @@ export function ActivityShareBody({ onColorPickerOpenChange }: Props) {
     )
   }
 
+  const modeToggle = (
+    <ShareModeToggle
+      mode={mode}
+      onChange={setMode}
+    />
+  )
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 px-4 pt-4">
-        <SegmentedControl
-          fullWidth
-          aria-label={t('mode.label')}
-          value={mode}
-          data={[
-            {
-              value: 'image',
-              label: t('mode.image') 
-            },
-            {
-              value: 'video',
-              label: t('mode.video') 
-            },
-          ]}
-          onChange={value => setMode(value as ShareMode)}
-        />
-      </div>
       {mode === 'image'
         ? (
           <ImageSharePanel
             data={data}
             labels={labels}
             settings={settings}
+            modeToggle={modeToggle}
             onColorPickerOpenChange={onColorPickerOpenChange}
           />
         )
@@ -93,6 +82,7 @@ export function ActivityShareBody({ onColorPickerOpenChange }: Props) {
             data={data}
             labels={labels}
             settings={settings}
+            modeToggle={modeToggle}
             onColorPickerOpenChange={onColorPickerOpenChange}
           />
         )}

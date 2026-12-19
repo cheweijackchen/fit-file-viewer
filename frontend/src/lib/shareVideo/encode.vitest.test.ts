@@ -43,13 +43,15 @@ const template = {
     height: 4 
   },
   fps: 10,
-  durationMs: 1000,
 } as unknown as VideoTemplate
 
-function makeRenderer() {
+function makeRenderer(durationMs = 1000) {
   const drawFrame = vi.fn()
   return {
-    renderer: { drawFrame } as VideoFrameRenderer,
+    renderer: {
+      durationMs,
+      drawFrame 
+    } as VideoFrameRenderer,
     drawFrame 
   }
 }
@@ -90,6 +92,18 @@ describe('encodeShareVideo', () => {
     expect(mocks.add.mock.calls[10][0]).toBe(1)
     expect(mocks.finalize).toHaveBeenCalledTimes(1)
     expect(blob.type).toBe('video/mp4')
+  })
+
+  it('derives the frame count from the renderer duration', async () => {
+    const { renderer, drawFrame } = makeRenderer(2500)
+    await encodeShareVideo({
+      template,
+      renderer 
+    })
+
+    expect(drawFrame).toHaveBeenCalledTimes(26)
+    expect(drawFrame.mock.calls[25][1]).toBe(2500)
+    expect(mocks.add).toHaveBeenCalledTimes(26)
   })
 
   it('reports progress up to 1', async () => {

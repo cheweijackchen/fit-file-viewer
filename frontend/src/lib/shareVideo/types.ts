@@ -53,6 +53,16 @@ export interface ShareVideoOptions {
   title: string | null;
   background: VideoBackground;
   statKeys: ShareStatKey[];
+  /** Total video length; the renderer clamps it into the template's `duration` range. */
+  durationMs: number;
+}
+
+/** Selectable total video length of a template. */
+export interface VideoDurationRange {
+  minMs: number;
+  maxMs: number;
+  stepMs: number;
+  defaultMs: number;
 }
 
 export type VideoRequirement = 'track'
@@ -60,6 +70,8 @@ export type VideoRequirement = 'track'
 export type VideoContext2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 
 export interface VideoFrameRenderer {
+  /** Total length this renderer was built for. */
+  durationMs: number;
   /** Pure function of the precomputed state and `tMs`; clamps `tMs` into [0, durationMs]. */
   drawFrame: (ctx: VideoContext2D, tMs: number) => void;
 }
@@ -68,7 +80,7 @@ export interface VideoTemplate {
   id: ShareVideoTemplateId;
   size: { width: number; height: number; };
   fps: number;
-  durationMs: number;
+  duration: VideoDurationRange;
   requirements: readonly VideoRequirement[];
   createRenderer: (data: ShareRenderData, options: ShareVideoOptions) => VideoFrameRenderer;
 }

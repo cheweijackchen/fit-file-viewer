@@ -8,8 +8,8 @@ const VARIABLES = {
   white: ['--mantine-color-white', 'white'],
   lightBackground: ['--mantine-color-gray-0', 'whitesmoke'],
   darkBackground: ['--mantine-color-dark-8', 'black'],
-  lightRoute: ['--mantine-color-gray-4', 'lightgray'],
-  darkRoute: ['--mantine-color-dark-4', 'dimgray'],
+  lightRoute: ['--mantine-color-gray-3', 'lightgray'],
+  darkRoute: ['--mantine-color-dark-1', 'silver'],
 } as const
 
 function readVariable([name, fallback]: readonly [string, string]): string {

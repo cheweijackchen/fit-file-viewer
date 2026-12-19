@@ -19,6 +19,8 @@ interface Props {
   value: string;
   onChange: (value: string) => void;
   renderSlide: (id: string) => ReactNode;
+  /** Shown at the right of the template name row (e.g. the Image / Video toggle). */
+  labelAction?: ReactNode;
 }
 
 // Half of a slide's width, used so the first and last slide can reach the center.
@@ -34,7 +36,7 @@ function centerSlide(container: HTMLElement, slide: HTMLElement, behavior: Scrol
 }
 
 /** Scroll-snap carousel; the slide closest to the container center is the selected template. */
-export function ShareTemplateCarousel({ items, value, onChange, renderSlide }: Props) {
+export function ShareTemplateCarousel({ items, value, onChange, renderSlide, labelAction }: Props) {
   const t = useTranslations('fit-file-viewer.share')
   const containerRef = useRef<HTMLDivElement>(null)
   const slideRefs = useRef<(HTMLDivElement | null)[]>([])
@@ -175,7 +177,10 @@ export function ShareTemplateCarousel({ items, value, onChange, renderSlide }: P
           </button>
         ))}
       </div>
-      <p className="m-0 text-center text-sm font-medium">{items[index]?.label}</p>
+      <div className="flex min-h-9 items-center justify-between gap-3">
+        <p className="m-0 min-w-0 truncate text-sm font-medium">{items[index]?.label}</p>
+        {labelAction}
+      </div>
     </div>
   )
 }

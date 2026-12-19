@@ -469,6 +469,8 @@
         "unsupportedTitle": "此瀏覽器不支援影片",
         "unsupported": "目前的瀏覽器無法產生影片，請改用最新版的 Chrome 或 Safari。",
         "stats": "顯示的數據（最多 {max} 項）",
+        "duration": "影片長度",
+        "durationValue": "{seconds} 秒",
         "background": "背景",
         "backgrounds": {
           "light": "淺色",

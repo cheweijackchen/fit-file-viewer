@@ -17,15 +17,20 @@ const HEIGHT = 1920
 const FPS = 30
 
 const INTRO_END_MS = 500
-const TRAVEL_END_MS = 6500
-const POP_END_MS = 7100
-const DURATION_MS = 10000
+const POP_MS = 600
+// Pop plus the hold after it stay fixed, so the slider only changes how long the marker travels.
+const HOLD_MS = 2900
+const DURATION = {
+  minMs: 6000,
+  maxMs: 30000,
+  stepMs: 1000,
+  defaultMs: 10000,
+} as const
 
 const MARGIN_X = 60
 const ROUTE_TOP = 100
 const ROUTE_TOP_WITH_TITLE = 190
 const ROUTE_BOTTOM = 1100
-const ROUTE_PADDING = 48
 const STATS_AREA_TOP = 1180
 const STATS_AREA_HEIGHT = 640
 const STAT_ROW_HEIGHT = 160
@@ -36,13 +41,17 @@ const LABEL_OFFSET = 52
 const TITLE_SIZE = 52
 const TITLE_BASELINE_Y = 130
 
-const BASE_LINE_WIDTH = 18
 const TRAVELLED_LINE_WIDTH = 18
+const BASE_LINE_WIDTH = TRAVELLED_LINE_WIDTH * 4
 const START_DOT_RADIUS = 16
-const MARKER_RADIUS = 30
 const MARKER_RING_WIDTH = 12
+// The white centre is at least as wide as the base stroke, so the marker reads on top of it.
+const MARKER_RADIUS = (BASE_LINE_WIDTH / 2) + (MARKER_RING_WIDTH / 2)
+const MARKER_OUTER_RADIUS = MARKER_RADIUS + (MARKER_RING_WIDTH / 2)
 const MARKER_GLOW_BLUR = 36
-const IMAGE_BASE_ALPHA = 0.55
+// Room for the marker and its glow at the route's edge, so nothing is cut off while popping.
+const ROUTE_PADDING = Math.ceil(MARKER_OUTER_RADIUS + (MARKER_GLOW_BLUR / 2))
+const IMAGE_BASE_ALPHA = 0.5
 const INTRO_START_SCALE = 0.94
 const POP_PEAK = 1.12
 
@@ -111,6 +120,9 @@ function drawStat(ctx: VideoContext2D, options: ShareVideoOptions, item: StatIte
  * requested), so equal path lengths take equal time regardless of how dense the GPS samples are.
  */
 function createRenderer(data: ShareRenderData, options: ShareVideoOptions): VideoFrameRenderer {
+  const durationMs = Math.min(DURATION.maxMs, Math.max(DURATION.minMs, options.durationMs))
+  const popEndMs = durationMs - HOLD_MS
+  const travelEndMs = popEndMs - POP_MS
   const frame = {
     width: WIDTH,
     height: HEIGHT 
@@ -174,10 +186,10 @@ function createRenderer(data: ShareRenderData, options: ShareVideoOptions): Vide
     ctx.shadowColor = options.trackColor
     ctx.shadowBlur = MARKER_GLOW_BLUR
     ctx.fillStyle = options.trackColor
-    fillCircle(ctx, marker, MARKER_RADIUS + (MARKER_RING_WIDTH / 2))
+    fillCircle(ctx, marker, MARKER_OUTER_RADIUS)
     ctx.restore()
     ctx.fillStyle = options.trackColor
-    fillCircle(ctx, marker, MARKER_RADIUS + (MARKER_RING_WIDTH / 2))
+    fillCircle(ctx, marker, MARKER_OUTER_RADIUS)
     ctx.fillStyle = options.markerColor
     fillCircle(ctx, marker, MARKER_RADIUS - (MARKER_RING_WIDTH / 2))
     ctx.restore()
@@ -203,11 +215,12 @@ function createRenderer(data: ShareRenderData, options: ShareVideoOptions): Vide
   }
 
   return {
+    durationMs,
     drawFrame(ctx, tMs) {
-      const t = Math.min(DURATION_MS, Math.max(0, Number.isFinite(tMs) ? tMs : 0))
+      const t = Math.min(durationMs, Math.max(0, Number.isFinite(tMs) ? tMs : 0))
       const intro = easeOutCubic(phaseProgress(t, 0, INTRO_END_MS))
-      const travel = phaseProgress(t, INTRO_END_MS, TRAVEL_END_MS)
-      const pop = popScale(phaseProgress(t, TRAVEL_END_MS, POP_END_MS), POP_PEAK)
+      const travel = phaseProgress(t, INTRO_END_MS, travelEndMs)
+      const pop = popScale(phaseProgress(t, travelEndMs, popEndMs), POP_PEAK)
       const introScale = INTRO_START_SCALE + ((1 - INTRO_START_SCALE) * intro)
       const scale = introScale * pop
 
@@ -235,7 +248,7 @@ export const routeRevealTemplate: VideoTemplate = {
   id: 'routeReveal',
   size: frameSize(),
   fps: FPS,
-  durationMs: DURATION_MS,
+  duration: DURATION,
   requirements: ['track'],
   createRenderer,
 }

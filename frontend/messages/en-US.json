@@ -469,6 +469,8 @@
         "unsupportedTitle": "Video is not supported in this browser",
         "unsupported": "This browser cannot create videos. Please try the latest version of Chrome or Safari.",
         "stats": "Stats to show (up to {max})",
+        "duration": "Video length",
+        "durationValue": "{seconds} s",
         "background": "Background",
         "backgrounds": {
           "light": "Light",
