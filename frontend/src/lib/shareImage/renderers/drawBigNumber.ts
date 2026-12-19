@@ -1,4 +1,5 @@
-import { fitFontSize, formatShareDistanceKm, formatShareDuration, formatShareMeters } from '../format'
+import { fitFontSize, formatShareDistanceKm } from '../format'
+import { buildStatSegments } from '../summary'
 import type { ShareDrawOptions, ShareRenderData } from '../types'
 import {
   CONTENT_WIDTH,
@@ -27,7 +28,11 @@ export function drawBigNumber(ctx: CanvasRenderingContext2D, data: ShareRenderDa
     min: 120 
   })
 
-  const subline = `+${formatShareMeters(stats.ascentM)} m  ·  ${formatShareDuration(stats.durationSec)}`
+  const subline = buildStatSegments({
+    distanceKm: 0,
+    ascentM: stats.ascentM,
+    durationSec: stats.durationSec,
+  }).map(segment => (segment.unit ? `${segment.value} ${segment.unit}` : segment.value)).join('  ·  ')
   const sublineSize = fitFontSize(subline, CONTENT_WIDTH, 60, 32, (text, size) => {
     ctx.font = monoFont(options, size)
     return ctx.measureText(text).width
@@ -36,20 +41,22 @@ export function drawBigNumber(ctx: CanvasRenderingContext2D, data: ShareRenderDa
   drawStack([
     {
       ...stackedStatBlock(ctx, options, distance, CENTER_X, valueSize),
-      gapAfter: 50 
+      gapAfter: subline ? 50 : 110,
     },
-    {
-      height: Math.round(sublineSize * SUBLINE_CAP_RATIO) + 10,
-      gapAfter: 110,
-      draw: y => drawCenteredText(
-        ctx,
-        options,
-        subline,
-        y + Math.round(sublineSize * SUBLINE_CAP_RATIO),
-        monoFont(options, sublineSize),
-        0.9,
-      ),
-    },
+    ...(subline
+      ? [{
+        height: Math.round(sublineSize * SUBLINE_CAP_RATIO) + 10,
+        gapAfter: 110,
+        draw: (y: number) => drawCenteredText(
+          ctx,
+          options,
+          subline,
+          y + Math.round(sublineSize * SUBLINE_CAP_RATIO),
+          monoFont(options, sublineSize),
+          0.9,
+        ),
+      }]
+      : []),
     ...titleBlock(ctx, options, 52, 0),
   ])
 }

@@ -1,5 +1,6 @@
-import { fitFontSize, formatShareDistanceKm, formatShareDuration, formatShareMeters, truncateText } from '../format'
+import { fitFontSize, truncateText } from '../format'
 import { measureTrack } from '../projection'
+import { buildStatSegments, type StatSegment } from '../summary'
 import { SHARE_CANVAS_HEIGHT, SHARE_CANVAS_WIDTH, type ShareDrawOptions, type ShareRenderData } from '../types'
 import {
   CONTENT_WIDTH,
@@ -21,33 +22,11 @@ const STATS_MIN_SIZE = 30
 const SEPARATOR = '  ·  '
 const DESCENT_RATIO = 0.25
 
-interface Segment {
-  value: string;
-  unit?: string;
+function buildSegments(data: ShareRenderData): StatSegment[] {
+  return buildStatSegments(data.stats)
 }
 
-function buildSegments(data: ShareRenderData): Segment[] {
-  const { stats } = data
-  const segments: Segment[] = []
-  if (stats.distanceKm > 0) {
-    segments.push({
-      value: formatShareDistanceKm(stats.distanceKm),
-      unit: 'km' 
-    })
-  }
-  if (stats.ascentM > 0) {
-    segments.push({
-      value: `+${formatShareMeters(stats.ascentM)}`,
-      unit: 'm' 
-    })
-  }
-  if (stats.durationSec > 0) {
-    segments.push({ value: formatShareDuration(stats.durationSec) })
-  }
-  return segments
-}
-
-function measureSegments(ctx: CanvasRenderingContext2D, options: ShareDrawOptions, segments: Segment[], size: number) {
+function measureSegments(ctx: CanvasRenderingContext2D, options: ShareDrawOptions, segments: StatSegment[], size: number) {
   let width = 0
   segments.forEach((segment, i) => {
     if (i > 0) {
@@ -67,7 +46,7 @@ function measureSegments(ctx: CanvasRenderingContext2D, options: ShareDrawOption
 function drawSegments(
   ctx: CanvasRenderingContext2D,
   options: ShareDrawOptions,
-  segments: Segment[],
+  segments: StatSegment[],
   size: number,
   x: number,
   baselineY: number,

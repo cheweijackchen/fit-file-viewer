@@ -1,5 +1,6 @@
 'use client'
 
+import { useDebouncedValue } from '@mantine/hooks'
 import { useEffect, useRef } from 'react'
 import { buildFontSampleText } from '@/lib/shareImage/format'
 import { renderShareImage } from '@/lib/shareImage/renderers'
@@ -8,6 +9,8 @@ import type { ShareColor, ShareLabels, ShareRenderData, ShareTemplateId, ShareTe
 import { type PreviewBackdrop, SharePreview } from './SharePreview'
 
 const PREVIEW_SCALE = 0.5
+// Dragging the color picker emits a stream of values; the previews redraw only for the settled one.
+const PREVIEW_COLOR_DEBOUNCE_MS = 60
 
 interface Props {
   templateId: ShareTemplateId;
@@ -22,6 +25,8 @@ interface Props {
 /** One carousel card: draws its template at reduced resolution. */
 export function ShareTemplateSlide({ templateId, data, color, textColor, labels, title, backdrop }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const [previewColor] = useDebouncedValue(color, PREVIEW_COLOR_DEBOUNCE_MS)
+  const [previewTextColor] = useDebouncedValue(textColor, PREVIEW_COLOR_DEBOUNCE_MS)
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -34,9 +39,9 @@ export function ShareTemplateSlide({ templateId, data, color, textColor, labels,
       .then(() => {
         if (!cancelled) {
           renderShareImage(canvas, templateId, data, {
-            trackColor: resolveShareColor(color),
-            textColor: resolvePresetColor(textColor),
-            shadowColor: resolveShadowColor(textColor),
+            trackColor: resolveShareColor(previewColor),
+            textColor: resolvePresetColor(previewTextColor),
+            shadowColor: resolveShadowColor(previewTextColor),
             fonts,
             labels,
             title 
@@ -49,7 +54,7 @@ export function ShareTemplateSlide({ templateId, data, color, textColor, labels,
     return () => {
       cancelled = true
     }
-  }, [templateId, data, color, textColor, labels, title])
+  }, [templateId, data, previewColor, previewTextColor, labels, title])
 
   return (
     <SharePreview

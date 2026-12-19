@@ -33,7 +33,11 @@ const MIN_TRACK_POINTS = 2
 const MIN_ELEVATION_SAMPLES = 2
 const TITLE_DEBOUNCE_MS = 300
 
-export function ActivityShareBody() {
+interface Props {
+  onColorPickerOpenChange?: (opened: boolean) => void;
+}
+
+export function ActivityShareBody({ onColorPickerOpenChange }: Props) {
   const t = useTranslations('fit-file-viewer.share')
   const fitData = useFitDataStore.use.fitData()
   const fileName = useFitDataStore.use.fileName()
@@ -157,6 +161,7 @@ export function ActivityShareBody() {
               <ShareColorPicker
                 value={color}
                 onChange={setColor}
+                onOpenChange={onColorPickerOpenChange}
               />
             </div>
             <div className="flex items-center justify-between gap-3">

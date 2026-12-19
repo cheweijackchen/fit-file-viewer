@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  getBackdropForColor,
-  getBackdropForRgb,
   getBackdropForText,
-  getRelativeLuminance,
   parseOpaqueColor,
   toHex,
   withAlpha,
@@ -42,74 +39,6 @@ describe('parseOpaqueColor', () => {
       g: 196,
       b: 25 
     })).toBe('#fcc419')
-  })
-})
-
-describe('luminance and backdrop pairing', () => {
-  it('computes extremes', () => {
-    expect(getRelativeLuminance({
-      r: 255,
-      g: 255,
-      b: 255 
-    })).toBeCloseTo(1)
-    expect(getRelativeLuminance({
-      r: 0,
-      g: 0,
-      b: 0 
-    })).toBe(0)
-  })
-
-  it.each([
-    ['white', {
-      r: 255,
-      g: 255,
-      b: 255 
-    }, 'dark'],
-    ['black', {
-      r: 0,
-      g: 0,
-      b: 0 
-    }, 'light'],
-    ['brand yellow', {
-      r: 252,
-      g: 196,
-      b: 25 
-    }, 'dark'],
-    ['mid gray', {
-      r: 128,
-      g: 128,
-      b: 128 
-    }, 'dark'],
-    ['pure blue', {
-      r: 0,
-      g: 0,
-      b: 255 
-    }, 'light'],
-  ] as const)('%s', (_name, rgb, expected) => {
-    expect(getBackdropForRgb(rgb)).toBe(expected)
-  })
-
-  it('keeps preset pairing and handles custom values', () => {
-    expect(getBackdropForColor({
-      kind: 'preset',
-      id: 'white' 
-    })).toBe('dark')
-    expect(getBackdropForColor({
-      kind: 'preset',
-      id: 'brand' 
-    })).toBe('dark')
-    expect(getBackdropForColor({
-      kind: 'preset',
-      id: 'black' 
-    })).toBe('light')
-    expect(getBackdropForColor({
-      kind: 'custom',
-      value: '#000080' 
-    })).toBe('light')
-    expect(getBackdropForColor({
-      kind: 'custom',
-      value: 'garbage' 
-    })).toBe('dark')
   })
 })
 

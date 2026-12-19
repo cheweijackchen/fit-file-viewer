@@ -12,8 +12,11 @@ import { SHARE_COLOR_IDS, type ShareColor } from '@/lib/shareImage/types'
 interface Props {
   value: ShareColor;
   onChange: (value: ShareColor) => void;
+  /** Reports whether the custom-color popover is open. */
+  onOpenChange?: (opened: boolean) => void;
 }
 
+const SWATCH_WRAPPER = 'rounded-full border border-transparent p-0.5'
 const SELECTED_RING = 'outline-2 outline-(--mantine-color-yellow-5)'
 
 /** Initial picker value: the custom value, else the currently selected color normalized to hex. */
@@ -23,26 +26,34 @@ function getPickerValue(value: ShareColor): string {
   return rgb ? toHex(rgb) : ''
 }
 
-export function ShareColorPicker({ value, onChange }: Props) {
+export function ShareColorPicker({ value, onChange, onOpenChange }: Props) {
   const t = useTranslations('fit-file-viewer.share')
   const isCustom = value.kind === 'custom'
   const [pickerOpened, setPickerOpened] = useState(false)
 
-  // Escape closes only the popover. The portal'd dropdown bubbles to the Modal, so intercept in
-  // the capture phase on window and stop the event before the Modal's own Escape handler sees it.
+  function updateOpened(next: boolean) {
+    setPickerOpened(next)
+    onOpenChange?.(next)
+  }
+
+  // Escape closes only the popover. The Modal is told to ignore Escape while this is open
+  // (`closeOnEscape` on the Modal), so the first Escape lands here and the second closes the Modal.
   useEffect(() => {
     if (!pickerOpened) {
       return
     }
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
-        event.stopPropagation()
         setPickerOpened(false)
+        onOpenChange?.(false)
       }
     }
-    window.addEventListener('keydown', handleKeyDown, true)
-    return () => window.removeEventListener('keydown', handleKeyDown, true)
-  }, [pickerOpened])
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [pickerOpened, onOpenChange])
+
+  // The parent must not keep believing the popover is open after this component unmounts.
+  useEffect(() => () => onOpenChange?.(false), [onOpenChange])
 
   function handlePickerChange(next: string) {
     // System boundary: only opaque values that parse are applied.
@@ -61,7 +72,7 @@ export function ShareColorPicker({ value, onChange }: Props) {
         return (
           <div
             key={id}
-            className={clsx('rounded-full p-0.5', selected && SELECTED_RING)}
+            className={clsx(SWATCH_WRAPPER, selected && SELECTED_RING)}
           >
             <ColorSwatch
               withShadow
@@ -86,20 +97,20 @@ export function ShareColorPicker({ value, onChange }: Props) {
         closeOnEscape={false}
         position="top"
         shadow="md"
-        onChange={setPickerOpened}
+        onChange={updateOpened}
       >
         <Popover.Target>
-          <div className={clsx('rounded-full p-0.5', isCustom && SELECTED_RING)}>
+          <div className={clsx(SWATCH_WRAPPER, isCustom ? SELECTED_RING : 'border-dashed border-(--mantine-color-dimmed)')}>
             <ColorSwatch
               withShadow
               component="button"
               type="button"
               size={28}
               color={isCustom ? value.value : 'transparent'}
-              className={clsx(!isCustom && 'border border-dashed border-(--mantine-color-dimmed)')}
               aria-label={t('colors.custom')}
               aria-pressed={isCustom}
               title={t('colors.custom')}
+              onClick={() => updateOpened(!pickerOpened)}
             >
               {!isCustom && <IconColorPicker size={16} />}
             </ColorSwatch>
