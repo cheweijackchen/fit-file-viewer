@@ -20,6 +20,8 @@ export function HeartRateZoneCard({ fitData }: Props) {
     return null
   }
 
+  const hasTimedHeartRate = fitData.records?.some(record => !!record.heart_rate && !!record.timestamp) ?? false
+
   return (
     <Card>
       <Stack
@@ -44,13 +46,15 @@ export function HeartRateZoneCard({ fitData }: Props) {
             }}
             emptyMessage={t('emptyState.noDataFound')}
           />
-          <div className="w-full sm:flex-1">
-            <HeartRateTrendGraph
-              records={fitData.records ?? []}
-              restingHeartRate={restingHeartRate}
-              maxHeartRate={maxHeartRate}
-            />
-          </div>
+          {hasTimedHeartRate && (
+            <div className="w-full sm:flex-1">
+              <HeartRateTrendGraph
+                records={fitData.records ?? []}
+                restingHeartRate={restingHeartRate}
+                maxHeartRate={maxHeartRate}
+              />
+            </div>
+          )}
         </div>
       </Stack>
     </Card>

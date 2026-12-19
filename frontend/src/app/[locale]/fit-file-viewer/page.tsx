@@ -47,7 +47,7 @@ export default function FitFileViewerPage() {
               </div>
               <div className="lg:col-span-5 2xl:col-span-6">
                 <MapNoSSR
-                  className="z-0 h-125 lg:h-full"
+                  className="z-0 h-125 lg:h-full lg:min-h-170"
                   tracks={{
                     id: 'the-only-track',
                     ...fitData,

@@ -73,6 +73,13 @@ export type ParsedRecord = Omit<OriginalRecord, 'timestamp'> & { timestamp: Date
 - **無時間 GPX（規劃路線）照樣接受**：`timestamp`、速度、`total_timer_time`、`avg_heart_rate` 皆留 `undefined`（UI 顯示 `-`）；不補假時間
   - 因此 `ParsedRecord.timestamp` 為可選；使用處必須防呆（RecordsCard 顯示 `-`、HeartRateTrendGraph 略過無 timestamp 的點）
   - `HeartRateZoneCard` 在沒有任何心率資料時整張不渲染
+- **不可信輸入防護**
+  - 解析：`parseGpxSource` 以 DOMParser 檢查 `parsererror`，格式錯誤丟 `GpxMalformedError`（uploader 顯示 `gpxInvalid`）
+  - 無效座標點（非有限數、lat/lon 超出範圍、(0,0)）直接排除，不進 records
+  - 單段距離 > 100 km 視為 GPS 跳點，不計入累計距離（不沿用地圖用的 `MAX_SEGMENT_DISTANCE_KM` = 1 km，因為規劃路線／低頻紀錄的點間距可能數 km）
+  - 數值範圍外視為缺值：海拔 -500–9000 m、心率 (0, 300]、踏頻 [0, 300]
+  - `AltitudeTrendCard` 的 X 軸刻度最多約 20 個（`lib/distanceTicks.ts`，超過時間隔放大為 1/2/5×10ⁿ）
+  - `HeartRateZoneCard` 無有效時間點時只顯示區間甜甜圈、不渲染趨勢圖
 - `useGpxParser` / `GpxFileUploader` 屬於 `/map` 與 demo（輸出 `ParsedTrack`），viewer 不使用
 
 ### 大型檔案降採樣

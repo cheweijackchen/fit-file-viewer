@@ -4,12 +4,11 @@ import { Stack, Text } from '@mantine/core'
 import { Dropzone, type FileWithPath } from '@mantine/dropzone'
 import { notifications } from '@mantine/notifications'
 import { IconBike, IconUpload, IconX } from '@tabler/icons-react'
-import { parseGPX } from '@we-gold/gpxjs'
 import FitParser from 'fit-file-parser'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { FIT_PARSER_LENGTH_UNIT, FIT_PARSER_SPEED_UNIT } from '@/constants/fitData'
-import { GpxNoPointsError, gpxToParsedFit } from '@/lib/gpxToParsedFit'
+import { GpxMalformedError, GpxNoPointsError, gpxToParsedFit, parseGpxSource } from '@/lib/gpxToParsedFit'
 import { type ParsedFit } from '@/model/fitParser'
 import { useFitDataActions } from '@/store/app/useFitDataStore'
 
@@ -25,8 +24,6 @@ const GPX_EXTENSION = '.gpx'
 const ACCEPTED_FILE_TYPES = {
   'application/octet-stream': [FIT_EXTENSION],
   'application/gpx+xml': [GPX_EXTENSION],
-  'application/xml': [GPX_EXTENSION],
-  'text/xml': [GPX_EXTENSION],
 }
 
 export function FitFileUploader({ className, onSuccess }: Props) {
@@ -50,6 +47,9 @@ export function FitFileUploader({ className, onSuccess }: Props) {
     if (error instanceof GpxNoPointsError) {
       return t('upload.gpxNoPoints')
     }
+    if (error instanceof GpxMalformedError) {
+      return t('upload.gpxInvalid')
+    }
     if (error instanceof Error && error.message) {
       return error.message
     }
@@ -68,11 +68,7 @@ export function FitFileUploader({ className, onSuccess }: Props) {
   }
 
   async function parseGpxFile(file: File): Promise<ParsedFit> {
-    const [gpx, error] = parseGPX(await file.text())
-    if (error || !gpx) {
-      throw error ?? new Error(t('upload.gpxInvalid'))
-    }
-    return gpxToParsedFit(gpx)
+    return gpxToParsedFit(parseGpxSource(await file.text()))
   }
 
   async function handleFile(file: File) {

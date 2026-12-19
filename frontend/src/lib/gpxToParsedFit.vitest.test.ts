@@ -1,6 +1,6 @@
 import { parseGPX } from '@we-gold/gpxjs'
 import { describe, expect, it } from 'vitest'
-import { GpxNoPointsError, gpxToParsedFit } from './gpxToParsedFit'
+import { GpxMalformedError, GpxNoPointsError, gpxToParsedFit, parseGpxSource } from './gpxToParsedFit'
 
 function gpxDoc(body: string, ns = 'xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1"') {
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -103,5 +103,94 @@ describe('gpxToParsedFit', () => {
     const [gpx] = parseGPX(gpxDoc(''))
     expect(gpx).not.toBeNull()
     expect(() => gpxToParsedFit(gpx!)).toThrow(GpxNoPointsError)
+  })
+
+  describe('untrusted / noisy input', () => {
+    const T = '2026-01-01T00:00:00Z'
+    const hrExt = (hr: string) =>
+      `<extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>${hr}</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions>`
+
+    it('drops (0,0) noise points without inflating distance', () => {
+      const fit = convert(gpxDoc(`<trk><trkseg>
+        ${trkpt(25, 121, 100, null)}${trkpt(0, 0, 100, null)}${trkpt(25.001, 121, 100, null)}
+      </trkseg></trk>`))
+      expect(fit.records).toHaveLength(2)
+      expect(fit.sessions?.[0].total_distance).toBeCloseTo(0.111, 2)
+    })
+
+    it('does not count implausibly long segments (lon 0/180 alternating)', () => {
+      const fit = convert(gpxDoc(`<trk><trkseg>
+        ${trkpt(10, 0, 100, null)}${trkpt(10, 180, 100, null)}${trkpt(10, 0, 100, null)}${trkpt(10, 180, 100, null)}
+      </trkseg></trk>`))
+      expect(fit.sessions?.[0].total_distance).toBe(0)
+      for (const record of fit.records ?? []) {
+        expect(Number.isFinite(record.distance)).toBe(true)
+      }
+    })
+
+    it('drops points with invalid latitude and never produces NaN distance', () => {
+      const fit = convert(gpxDoc(`<trk><trkseg>
+        ${trkpt(25, 121, 100, null)}${trkpt(95, 121, 100, null)}${trkpt(25.001, 121, 100, null)}
+      </trkseg></trk>`))
+      expect(fit.records).toHaveLength(2)
+      expect((fit.records ?? []).every(r => Number.isFinite(r.distance))).toBe(true)
+      expect(Number.isFinite(fit.sessions?.[0].total_distance)).toBe(true)
+    })
+
+    it('throws GpxNoPointsError when every point is invalid', () => {
+      const [gpx] = parseGPX(gpxDoc(`<trk><trkseg>${trkpt(0, 0, 1, null)}</trkseg></trk>`))
+      expect(() => gpxToParsedFit(gpx!)).toThrow(GpxNoPointsError)
+    })
+
+    it('treats ele=1e400 as missing', () => {
+      const fit = convert(gpxDoc(`<trk><trkseg>
+        <trkpt lat="25" lon="121"><ele>1e400</ele></trkpt>${trkpt(25.001, 121, 100, null)}
+      </trkseg></trk>`))
+      const records = fit.records ?? []
+      expect(records[0].altitude).toBeUndefined()
+      expect(records[1].altitude).toBeCloseTo(0.1, 5)
+      expect(Number.isFinite(fit.sessions?.[0].total_ascent)).toBe(true)
+    })
+
+    it('treats out-of-range elevation, hr=1e308 and hr=0 as missing', () => {
+      const fit = convert(gpxDoc(`<trk><trkseg>
+        ${trkpt(25, 121, 99999, T, hrExt('1e308'))}
+        ${trkpt(25.001, 121, -9999, '2026-01-01T00:01:00Z', hrExt('0'))}
+        ${trkpt(25.002, 121, 100, '2026-01-01T00:02:00Z', hrExt('150'))}
+      </trkseg></trk>`))
+      const records = fit.records ?? []
+      expect(records[0].heart_rate).toBeUndefined()
+      expect(records[0].altitude).toBeUndefined()
+      expect(records[1].heart_rate).toBeUndefined()
+      expect(records[1].altitude).toBeUndefined()
+      expect(records[2].heart_rate).toBe(150)
+      expect(fit.sessions?.[0].avg_heart_rate).toBe(150)
+    })
+
+    it('handles 150k points without RangeError', () => {
+      const [gpx] = parseGPX(gpxDoc('<trk><trkseg>' + trkpt(25, 121, 1, T) + '</trkseg></trk>'))
+      const base = gpx!.tracks[0].points[0]
+      gpx!.tracks[0].points = Array.from({ length: 150_000 }, (_, i) => ({
+        ...base,
+        latitude: 25 + (i * 1e-6),
+        time: new Date(Date.parse(T) + (i * 1000)),
+      }))
+      const fit = gpxToParsedFit(gpx!)
+      expect(fit.records).toHaveLength(150_000)
+      expect(fit.sessions?.[0].total_timer_time).toBe(149_999)
+    })
+  })
+
+  describe('parseGpxSource', () => {
+    it('parses well-formed GPX', () => {
+      const gpx = parseGpxSource(gpxDoc(`<trk><trkseg>${trkpt(25, 121, 1, null)}</trkseg></trk>`))
+      expect(gpx.tracks[0].points).toHaveLength(1)
+    })
+
+    it('rejects malformed XML (parsererror)', () => {
+      const truncated = gpxDoc(`<trk><trkseg>${trkpt(25, 121, 1, null)}`).replace('</gpx>', '')
+      expect(() => parseGpxSource(truncated)).toThrow(GpxMalformedError)
+      expect(() => parseGpxSource('not xml at all <<<')).toThrow(GpxMalformedError)
+    })
   })
 })
