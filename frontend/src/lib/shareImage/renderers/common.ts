@@ -35,7 +35,7 @@ export function textFont(options: ShareDrawOptions, weight: number, size: number
 }
 
 export function monoFont(options: ShareDrawOptions, size: number): string {
-  return `700 ${size}px ${options.fonts.mono}`
+  return `700 ${size}px ${options.fonts.numeric}`
 }
 
 export function drawTrack(

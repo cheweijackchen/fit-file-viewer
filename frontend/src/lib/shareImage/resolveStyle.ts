@@ -38,11 +38,11 @@ export function resolveShareFonts(): ShareFonts {
   const style = getComputedStyle(document.body)
   const inter = style.getPropertyValue('--font-inter').trim()
   const noto = style.getPropertyValue('--font-noto-sans-tc').trim()
-  const mono = style.getPropertyValue('--font-jetbrains-mono').trim()
+  const numeric = style.getPropertyValue('--font-golos-text').trim()
   const text = [inter, noto, 'sans-serif'].filter(Boolean).join(', ')
   return {
     text,
-    mono: [mono, 'monospace'].filter(Boolean).join(', '),
+    numeric: [numeric, 'sans-serif'].filter(Boolean).join(', '),
   }
 }
 
@@ -57,7 +57,7 @@ async function loadShareFontsUncached(fonts: ShareFonts, sampleText: string): Pr
   const results = await Promise.allSettled([
     document.fonts.load(`500 40px ${fonts.text}`, sampleText),
     document.fonts.load(`700 40px ${fonts.text}`, sampleText),
-    document.fonts.load(`700 40px ${fonts.mono}`, '0123456789:.,'),
+    document.fonts.load(`700 40px ${fonts.numeric}`, '0123456789:.,'),
   ])
   if (!fontWarningLogged && results.some(result => result.status === 'rejected')) {
     fontWarningLogged = true
@@ -70,7 +70,7 @@ const fontLoadCache = new Map<string, Promise<void>>()
 
 /** Same as the uncached load, but repeated calls for the same fonts and text share one promise. */
 export function loadShareFonts(fonts: ShareFonts, sampleText: string): Promise<void> {
-  const key = `${fonts.text}\u0000${fonts.mono}\u0000${sampleText}`
+  const key = `${fonts.text}\u0000${fonts.numeric}\u0000${sampleText}`
   const cached = fontLoadCache.get(key)
   if (cached) {
     return cached

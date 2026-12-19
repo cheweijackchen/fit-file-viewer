@@ -13,7 +13,7 @@ import {
 import '@/styles/globals.css'
 import '@/styles/app/theme.scss'
 import type { Metadata } from 'next'
-import { Inter, Noto_Sans_TC, JetBrains_Mono } from 'next/font/google'
+import { Inter, Noto_Sans_TC, JetBrains_Mono, Golos_Text } from 'next/font/google'
 import { LocaleRestorer } from '@/components/LocaleRestorer'
 import { RootProvider } from './components/RootProvider'
 
@@ -32,6 +32,14 @@ const jetBrainsMono = JetBrains_Mono({
   subsets: ['latin'],
   weight: ['100', '300', '400', '500', '700'],
   variable: '--font-jetbrains-mono'
+})
+
+// Stat numbers on share images/videos only; not preloaded, the share dialog loads it on demand.
+const golosText = Golos_Text({
+  subsets: ['latin'],
+  weight: ['700'],
+  variable: '--font-golos-text',
+  preload: false,
 })
 
 export const metadata: Metadata = {
@@ -53,7 +61,7 @@ export default function RootLayout({
         <ColorSchemeScript />
       </head>
       <body
-        className={`${inter.variable} ${notoSansTC.variable} ${jetBrainsMono.variable} antialiased`}
+        className={`${inter.variable} ${notoSansTC.variable} ${jetBrainsMono.variable} ${golosText.variable} antialiased`}
       >
         <LocaleRestorer />
         <RootProvider>

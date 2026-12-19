@@ -78,7 +78,7 @@ export interface ShareLabels {
 
 export interface ShareFonts {
   text: string;
-  mono: string;
+  numeric: string;
 }
 
 export interface ShareRenderData {

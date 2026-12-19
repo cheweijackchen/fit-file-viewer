@@ -13,7 +13,7 @@ export function useShareFontsReady(fonts: ShareFonts, sampleText: string): strin
     loadShareFonts(fonts, sampleText)
       .then(() => {
         if (!cancelled) {
-          setLoadedKey(`${fonts.text}|${fonts.mono}|${sampleText}`)
+          setLoadedKey(`${fonts.text}|${fonts.numeric}|${sampleText}`)
         }
       })
       .catch((error: unknown) => {

@@ -48,7 +48,7 @@ function options(overrides: Partial<ShareVideoOptions> = {}): ShareVideoOptions 
     },
     fonts: {
       text: 'sans-serif',
-      mono: 'monospace' 
+      numeric: 'monospace' 
     },
     labels: {
       distance: 'Distance',

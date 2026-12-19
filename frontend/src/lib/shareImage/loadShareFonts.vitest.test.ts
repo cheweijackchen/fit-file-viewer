@@ -33,7 +33,7 @@ describe('loadShareFonts', () => {
 
     await expect(loadShareFonts({
       text: 'A',
-      mono: 'B' 
+      numeric: 'B' 
     }, 'abc')).resolves.toBeUndefined()
     expect(load).toHaveBeenCalledTimes(3)
     expect(warn).toHaveBeenCalledTimes(1)
@@ -45,7 +45,7 @@ describe('loadShareFonts', () => {
     const loadShareFonts = await importFresh()
     const fonts = {
       text: 'A',
-      mono: 'B' 
+      numeric: 'B' 
     }
 
     await loadShareFonts(fonts, 'abc')

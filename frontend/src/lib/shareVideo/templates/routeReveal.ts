@@ -97,16 +97,16 @@ function drawStat(ctx: VideoContext2D, options: ShareVideoOptions, item: StatIte
   ctx.fillStyle = options.textColor
   ctx.textBaseline = 'alphabetic'
   ctx.textAlign = 'left'
-  ctx.font = `700 ${VALUE_SIZE}px ${options.fonts.mono}`
+  ctx.font = `700 ${VALUE_SIZE}px ${options.fonts.numeric}`
   const valueWidth = ctx.measureText(item.value).width
   const unitText = item.unit ? ` ${item.unit}` : ''
-  ctx.font = `700 ${UNIT_SIZE}px ${options.fonts.mono}`
+  ctx.font = `700 ${UNIT_SIZE}px ${options.fonts.numeric}`
   const unitWidth = unitText ? ctx.measureText(unitText).width : 0
   const startX = centerX - ((valueWidth + unitWidth) / 2)
-  ctx.font = `700 ${VALUE_SIZE}px ${options.fonts.mono}`
+  ctx.font = `700 ${VALUE_SIZE}px ${options.fonts.numeric}`
   ctx.fillText(item.value, startX, baseline)
   if (unitText) {
-    ctx.font = `700 ${UNIT_SIZE}px ${options.fonts.mono}`
+    ctx.font = `700 ${UNIT_SIZE}px ${options.fonts.numeric}`
     ctx.fillText(unitText, startX + valueWidth, baseline)
   }
   ctx.globalAlpha = 0.85
