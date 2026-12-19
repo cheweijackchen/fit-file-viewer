@@ -357,8 +357,13 @@
     },
     "upload": {
       "parsingError": "Parsing Error",
-      "instruction": "Upload your .fit file",
-      "hint": "Drag file here or click to select files, each file should not exceed 5mb."
+      "instruction": "Upload your .fit or .gpx file",
+      "hint": "Drag file here or click to select files, each file should not exceed 5mb. Supports Garmin FIT and GPX files; GPX files without timestamps (e.g. planned routes) show only the data they contain.",
+      "unsupportedFormat": "Only .fit and .gpx files are supported.",
+      "gpxNoPoints": "No track points were found in this GPX file.",
+      "gpxInvalid": "Unable to read this GPX file.",
+      "rejectedTitle": "File Rejected",
+      "rejectedMessage": "Please choose a .fit or .gpx file no larger than 5MB."
     },
     "altitude": {
       "title": "Altitude"

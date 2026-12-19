@@ -50,7 +50,8 @@ export default function FitFileViewerPage() {
                   className="z-0 h-125 lg:h-full"
                   tracks={{
                     id: 'the-only-track',
-                    ...fitData 
+                    ...fitData,
+                    records: fitData.records ?? []
                   } as TrackData}
                   trackColors={[theme.colors.yellow[5]]}
                   borderedTrack={true}

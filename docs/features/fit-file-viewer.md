@@ -17,8 +17,7 @@
 - `app/fit-file-viewer/components/SummarySection.tsx` — 活動摘要區塊
 
 ### Components
-- `components/FitFileUploader.tsx` — FIT 檔案拖放上傳
-- `components/GpxFileUploader.tsx` — GPX 檔案上傳
+- `components/FitFileUploader.tsx` — 拖放上傳；依副檔名（大小寫不敏感）分流 `.fit`（fit-file-parser）/ `.gpx`（`parseGPX` → `gpxToParsedFit`）
 - `components/FitTrackMap/FitTrackMap.tsx` — Leaflet 軌跡地圖（含距離標記）
 - `components/HeartRateZoneCard.tsx` — 心率區間甜甜圈圖
 - `components/HeartRateTrendGraph/` — 心率時間序列折線圖
@@ -30,7 +29,7 @@
 - `store/app/useFitDataStore.ts` — 使用 `createSelectors` 增強的 store
 
 ### Models
-- `model/fitParser.ts` — `fit-file-parser` 型別修正（見下方注意事項）
+- `model/fitParser.ts` — `fit-file-parser` 型別修正（`ParsedFit` 為 Partial，`timestamp` 可選；見下方注意事項）
 - `model/heartRate.ts` — 心率相關型別
 - `model/map.ts` — 地圖資料型別
 
@@ -40,10 +39,10 @@
 
 ### Hooks
 - `hooks/useFitDataSummary.ts` — 計算活動摘要統計
-- `hooks/useGpxParser.ts` — 解析 GPX 檔案
 - `hooks/useTrackFitBounds.ts` — 由軌跡計算地圖邊界
 
 ### Lib
+- `lib/gpxToParsedFit.ts` — 純函式 adapter：`@we-gold/gpxjs` 的 `ParsedGPX` → `ParsedFit`（單元測試：`gpxToParsedFit.vitest.test.ts`）
 - `lib/fitDataFormatter.ts` — 格式化 FIT 資料供顯示用
 - `lib/heartRateZoneAnalyzer.ts` — 分析心率區間分佈
 - `lib/elevationUtils.ts` — 海拔計算工具
@@ -66,6 +65,15 @@ export type ParsedRecord = Omit<OriginalRecord, 'timestamp'> & { timestamp: Date
 ```
 
 新增或修改與 `fit-file-parser` 型別相關的程式碼時，優先參考 `model/fitParser.ts` 的現有修正模式。
+
+### GPX 支援（`lib/gpxToParsedFit.ts`）
+- 輸出單位須與 FitParser 設定一致：距離／海拔／爬升為 **km**、`enhanced_speed` 為 **km/h**、`total_timer_time` 為秒
+- 軌跡點來源優先序：tracks → routes → waypoints；全部沒有點時丟出 `GpxNoPointsError`，uploader 顯示通知
+- 累計距離以 haversine 計算（多 track 接續累加）；心率 `hr`、步頻 `cad` 從 extensions 以 local name 遞迴比對（不受 `gpxtpx:`／`ns3:` 等 prefix 影響）
+- **無時間 GPX（規劃路線）照樣接受**：`timestamp`、速度、`total_timer_time`、`avg_heart_rate` 皆留 `undefined`（UI 顯示 `-`）；不補假時間
+  - 因此 `ParsedRecord.timestamp` 為可選；使用處必須防呆（RecordsCard 顯示 `-`、HeartRateTrendGraph 略過無 timestamp 的點）
+  - `HeartRateZoneCard` 在沒有任何心率資料時整張不渲染
+- `useGpxParser` / `GpxFileUploader` 屬於 `/map` 與 demo（輸出 `ParsedTrack`），viewer 不使用
 
 ### 大型檔案降採樣
 大型 FIT 檔（記錄點過多）需先以 `downsample` 函式庫降採樣，再傳給圖表元件，避免渲染效能問題。

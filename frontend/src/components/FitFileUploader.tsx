@@ -4,10 +4,12 @@ import { Stack, Text } from '@mantine/core'
 import { Dropzone, type FileWithPath } from '@mantine/dropzone'
 import { notifications } from '@mantine/notifications'
 import { IconBike, IconUpload, IconX } from '@tabler/icons-react'
+import { parseGPX } from '@we-gold/gpxjs'
 import FitParser from 'fit-file-parser'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { FIT_PARSER_LENGTH_UNIT, FIT_PARSER_SPEED_UNIT } from '@/constants/fitData'
+import { GpxNoPointsError, gpxToParsedFit } from '@/lib/gpxToParsedFit'
 import { type ParsedFit } from '@/model/fitParser'
 import { useFitDataActions } from '@/store/app/useFitDataStore'
 
@@ -17,6 +19,15 @@ interface Props {
 }
 
 const MAX_FILE_SIZE_IN_BYTES = 5 * (1024 ** 2)
+const FIT_EXTENSION = '.fit'
+const GPX_EXTENSION = '.gpx'
+// .fit has no registered MIME type, so match by extension; handleFile re-validates the extension.
+const ACCEPTED_FILE_TYPES = {
+  'application/octet-stream': [FIT_EXTENSION],
+  'application/gpx+xml': [GPX_EXTENSION],
+  'application/xml': [GPX_EXTENSION],
+  'text/xml': [GPX_EXTENSION],
+}
 
 export function FitFileUploader({ className, onSuccess }: Props) {
   const [parseLoading, setParseLoading] = useState(false)
@@ -24,45 +35,74 @@ export function FitFileUploader({ className, onSuccess }: Props) {
   const t = useTranslations('fit-file-viewer')
 
   function onFileDrop(files: FileWithPath[]) {
-    handleFitFile(files[0])
+    handleFile(files[0])
   }
 
-  function showParsingErrorNotification(error: unknown) {
+  function showErrorNotification(message: string) {
     notifications.show({
       title: t('upload.parsingError'),
-      message: JSON.stringify(error),
+      message,
       color: 'red'
     })
   }
 
-  async function handleFitFile(file: File) {
-    //TODO: validation
+  function getErrorMessage(error: unknown): string {
+    if (error instanceof GpxNoPointsError) {
+      return t('upload.gpxNoPoints')
+    }
+    if (error instanceof Error && error.message) {
+      return error.message
+    }
+    return typeof error === 'string' ? error : t('upload.gpxInvalid')
+  }
+
+  async function parseFitFile(file: File): Promise<ParsedFit> {
+    const buffer = await file.arrayBuffer()
+    const fitParser = new FitParser({
+      force: true,
+      mode: 'list',
+      speedUnit: FIT_PARSER_SPEED_UNIT,
+      lengthUnit: FIT_PARSER_LENGTH_UNIT
+    })
+    return await fitParser.parseAsync(buffer) as ParsedFit
+  }
+
+  async function parseGpxFile(file: File): Promise<ParsedFit> {
+    const [gpx, error] = parseGPX(await file.text())
+    if (error || !gpx) {
+      throw error ?? new Error(t('upload.gpxInvalid'))
+    }
+    return gpxToParsedFit(gpx)
+  }
+
+  async function handleFile(file: File) {
+    const name = file.name.toLowerCase()
+    const isFit = name.endsWith(FIT_EXTENSION)
+    const isGpx = name.endsWith(GPX_EXTENSION)
+    if (!isFit && !isGpx) {
+      showErrorNotification(t('upload.unsupportedFormat'))
+      return
+    }
 
     try {
       setParseLoading(true)
-      const buffer = await file.arrayBuffer()
-      const fitParser = new FitParser({
-        force: true,
-        mode: 'list',
-        speedUnit: FIT_PARSER_SPEED_UNIT,
-        lengthUnit: FIT_PARSER_LENGTH_UNIT
-      })
-
-      await fitParser.parseAsync(buffer)
-        .then((data) => {
-          console.log(data)
-          setFitData(data as ParsedFit)
-          setFileName(file.name)
-          onSuccess?.()
-        })
-        .catch((error) => {
-          showParsingErrorNotification(error)
-        })
+      const data = isFit ? await parseFitFile(file) : await parseGpxFile(file)
+      setFitData(data)
+      setFileName(file.name)
+      onSuccess?.()
     } catch (error) {
-      showParsingErrorNotification(error)
+      showErrorNotification(getErrorMessage(error))
     } finally {
       setParseLoading(false)
     }
+  }
+
+  function handleReject() {
+    notifications.show({
+      title: t('upload.rejectedTitle'),
+      message: t('upload.rejectedMessage'),
+      color: 'red'
+    })
   }
 
   return (
@@ -72,8 +112,9 @@ export function FitFileUploader({ className, onSuccess }: Props) {
       className={className}
       maxSize={MAX_FILE_SIZE_IN_BYTES}
       loading={parseLoading}
+      accept={ACCEPTED_FILE_TYPES}
       onDrop={onFileDrop}
-      onReject={(files) => console.log('rejected files', files)}
+      onReject={handleReject}
     >
       <Stack
         align="center"
