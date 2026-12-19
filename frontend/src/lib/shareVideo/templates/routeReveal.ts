@@ -44,7 +44,8 @@ const TITLE_BASELINE_Y = 130
 const TRAVELLED_LINE_WIDTH = 18
 const BASE_LINE_WIDTH = TRAVELLED_LINE_WIDTH * 4
 const START_DOT_RADIUS = 16
-const MARKER_RING_WIDTH = 12
+// The marker's coloured ring matches the travelled route's stroke.
+const MARKER_RING_WIDTH = TRAVELLED_LINE_WIDTH
 // The white centre is at least as wide as the base stroke, so the marker reads on top of it.
 const MARKER_RADIUS = (BASE_LINE_WIDTH / 2) + (MARKER_RING_WIDTH / 2)
 const MARKER_OUTER_RADIUS = MARKER_RADIUS + (MARKER_RING_WIDTH / 2)
