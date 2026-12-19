@@ -15,10 +15,12 @@ const STAT_ROW_HEIGHT = 160
 const VALUE_SIZE = 88
 const UNIT_SIZE = 44
 const LABEL_SIZE = 34
-const LABEL_OFFSET = 52
+// Label sits above the value; the label→value gap is kept smaller than the gap between rows so each pair reads as one.
+const LABEL_BASELINE = LABEL_SIZE
+const VALUE_BASELINE = 116
 
 function drawStat(ctx: VideoContext2D, options: ShareVideoOptions, item: StatItem, centerX: number, rowTop: number) {
-  const baseline = rowTop + VALUE_SIZE
+  const baseline = rowTop + VALUE_BASELINE
   ctx.save()
   ctx.fillStyle = options.textColor
   ctx.textBaseline = 'alphabetic'
@@ -38,13 +40,15 @@ function drawStat(ctx: VideoContext2D, options: ShareVideoOptions, item: StatIte
   ctx.globalAlpha = 0.85
   ctx.textAlign = 'center'
   ctx.font = `500 ${LABEL_SIZE}px ${options.fonts.text}`
-  ctx.fillText(item.label, centerX, baseline + LABEL_OFFSET)
+  ctx.fillText(item.label, centerX, rowTop + LABEL_BASELINE)
   ctx.restore()
 }
 
 /** Centred vertical list of value + unit over label. */
 const createStatsBlock: StatsBlockFactory = (stats, options) => {
-  const statsHeight = stats.length * STAT_ROW_HEIGHT
+  // Rows shrink (down from STAT_ROW_HEIGHT) so four stats still fit the stats area.
+  const rowHeight = stats.length === 0 ? STAT_ROW_HEIGHT : Math.min(STAT_ROW_HEIGHT, STATS_AREA_HEIGHT / stats.length)
+  const statsHeight = stats.length * rowHeight
   const statsTop = STATS_AREA_TOP + Math.max(0, (STATS_AREA_HEIGHT - statsHeight) / 2)
   return {
     center: {
@@ -53,7 +57,7 @@ const createStatsBlock: StatsBlockFactory = (stats, options) => {
     },
     draw(ctx) {
       stats.forEach(({ item }, i) => {
-        drawStat(ctx, options, item, ROUTE_VIDEO_WIDTH / 2, statsTop + (i * STAT_ROW_HEIGHT))
+        drawStat(ctx, options, item, ROUTE_VIDEO_WIDTH / 2, statsTop + (i * rowHeight))
       })
     },
   }

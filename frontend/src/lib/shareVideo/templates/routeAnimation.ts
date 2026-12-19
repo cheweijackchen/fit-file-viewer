@@ -36,14 +36,14 @@ export const ROUTE_VIDEO_DURATION: VideoDurationRange = {
   defaultMs: 10000,
 }
 
-export const ROUTE_MARGIN_X = 60
-const ROUTE_TOP = 100
-const ROUTE_TOP_WITH_TITLE = 190
-const ROUTE_BOTTOM = 1100
-export const STATS_AREA_TOP = 1180
-export const STATS_AREA_HEIGHT = 640
+export const ROUTE_MARGIN_X = 150
+const ROUTE_TOP = 180
+const ROUTE_TOP_WITH_TITLE = 280
+const ROUTE_BOTTOM = 1060
+export const STATS_AREA_TOP = 1110
+export const STATS_AREA_HEIGHT = 590
 const TITLE_SIZE = 52
-const TITLE_BASELINE_Y = 130
+const TITLE_BASELINE_Y = 230
 
 const TRAVELLED_LINE_WIDTH = 18
 const BASE_LINE_WIDTH = TRAVELLED_LINE_WIDTH * 4
