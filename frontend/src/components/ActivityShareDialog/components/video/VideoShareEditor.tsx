@@ -50,7 +50,7 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
   const t = useTranslations('fit-file-viewer.share')
   const { color, setColor, textColor, setTextColor, title } = settings
 
-  const [backgroundKind, setBackgroundKind] = useState<VideoBackgroundKind>('dark')
+  const [backgroundKind, setBackgroundKind] = useState<VideoBackgroundKind>('light')
   const [selectedStats, setSelectedStats] = useState<ShareStatKey[]>(() => getDefaultStatKeys(data.stats))
   // `draftMs` follows the slider live; the renderer is rebuilt only for the released value.
   const [durationMs, setDurationMs] = useState(template.duration.defaultMs)
