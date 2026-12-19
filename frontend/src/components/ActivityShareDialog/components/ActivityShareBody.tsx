@@ -104,10 +104,11 @@ export function ActivityShareBody({ onColorPickerOpenChange }: Props) {
     setFile,
   })
 
-  // The preview backdrop follows the text color; the track color is free of it.
+  // A solid preview backdrop follows the text color so the text stays visible;
+  // the transparent (checker) backdrop is kept as is. The track color never affects it.
   function handleTextColorChange(next: ShareTextColorId) {
     setTextColor(next)
-    setBackdrop(getBackdropForText(next))
+    setBackdrop(current => (current === 'checker' ? current : getBackdropForText(next)))
   }
 
   if (!data || !template) {
