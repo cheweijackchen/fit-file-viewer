@@ -40,10 +40,16 @@ export const ROUTE_MARGIN_X = 150
 const ROUTE_TOP = 180
 const ROUTE_TOP_WITH_TITLE = 280
 const ROUTE_BOTTOM = 1060
-export const STATS_AREA_TOP = 1110
 export const STATS_AREA_HEIGHT = 590
 const TITLE_SIZE = 52
-const TITLE_BASELINE_Y = 230
+// Ink extents of the title relative to its baseline (cap height / descender of the text font).
+const TITLE_ASCENT = Math.round(TITLE_SIZE * 0.74)
+const TITLE_DESCENT = Math.round(TITLE_SIZE * 0.22)
+const TITLE_ROUTE_GAP = 80
+const ROUTE_STATS_GAP = 100
+// Content (including the pop's peak) never gets closer than this to the top / bottom edge.
+export const MIN_VERTICAL_MARGIN = 150
+const ROUTE_SHRINK_STEP = 8
 
 const TRAVELLED_LINE_WIDTH = 18
 const BASE_LINE_WIDTH = TRAVELLED_LINE_WIDTH * 4
@@ -90,18 +96,20 @@ export interface KeyedStatItem {
   item: StatItem;
 }
 
-/** What a template draws below the route; it pops (scales) together with the route. */
+/**
+ * What a template draws below the route; it pops (scales) together with the route.
+ * `height` is the block's real ink height; `draw` receives the y of the block's ink top.
+ */
 export interface StatsBlock {
-  /** Scale origin for the pop. */
-  center: Point;
-  draw: (ctx: VideoContext2D) => void;
+  height: number;
+  draw: (ctx: VideoContext2D, top: number) => void;
 }
 
 export type StatsBlockFactory = (stats: KeyedStatItem[], options: ShareVideoOptions) => StatsBlock
 
 export interface RouteAnimationConfig {
   createStatsBlock: StatsBlockFactory;
-  /** Route area; defaults to the full-width box above the stats area. */
+  /** Largest route area (x / width / height are used; the y is decided by the vertical layout). */
   routeBox?: (hasTitle: boolean) => RouteBox;
 }
 
@@ -144,6 +152,126 @@ export function resolveKeyedStats(data: ShareRenderData, options: ShareVideoOpti
   })
 }
 
+
+export interface RouteLayout {
+  /** Route points already translated into their final position. */
+  points: Point[];
+  routeCenter: Point;
+  statsTop: number;
+  statsCenter: Point;
+  titleBaselineY: number;
+  /** Ink extents of the whole group at rest (title top .. stats bottom). */
+  top: number;
+  bottom: number;
+  /** Same extents at the pop's peak. */
+  peakTop: number;
+  peakBottom: number;
+}
+
+function inkBounds(points: Point[]) {
+  const ys = points.map(p => p.y)
+  const xs = points.map(p => p.x)
+  return {
+    minY: Math.min(...ys),
+    maxY: Math.max(...ys),
+    minX: Math.min(...xs),
+    maxX: Math.max(...xs),
+  }
+}
+
+function buildLayout(
+  data: ShareRenderData,
+  routeBox: RouteBox,
+  routeMaxHeight: number,
+  hasTitle: boolean,
+  statsHeight: number,
+): RouteLayout {
+  const raw = projectTrack(data.trackPoints, {
+    ...routeBox,
+    y: 0,
+    height: routeMaxHeight 
+  }, ROUTE_PADDING)
+  // The drawn ink reaches the marker's outer radius beyond the track points (the base stroke is narrower).
+  const b = raw.length > 0 ? inkBounds(raw) : {
+    minY: 0,
+    maxY: 0,
+    minX: 0,
+    maxX: 0 
+  }
+  const inkTop = b.minY - MARKER_OUTER_RADIUS
+  const inkHeight = (b.maxY - b.minY) + (MARKER_OUTER_RADIUS * 2)
+  const titleHeight = hasTitle ? TITLE_ASCENT + TITLE_DESCENT : 0
+  const titleBlock = hasTitle ? titleHeight + TITLE_ROUTE_GAP : 0
+  const statsBlock = statsHeight > 0 ? ROUTE_STATS_GAP + statsHeight : 0
+  const total = titleBlock + inkHeight + statsBlock
+  const groupTop = (ROUTE_VIDEO_HEIGHT - total) / 2
+  const routeInkTop = groupTop + titleBlock
+  const dy = routeInkTop - inkTop
+  const points = raw.map(p => ({
+    x: p.x,
+    y: p.y + dy 
+  }))
+  const routeCenter: Point = {
+    x: routeBox.x + (routeBox.width / 2),
+    y: routeInkTop + (inkHeight / 2) 
+  }
+  const statsTop = routeInkTop + inkHeight + ROUTE_STATS_GAP
+  const statsCenter: Point = {
+    x: ROUTE_VIDEO_WIDTH / 2,
+    y: statsTop + (statsHeight / 2) 
+  }
+  const titleBaselineY = groupTop + TITLE_ASCENT
+  const bottom = statsHeight > 0 ? statsTop + statsHeight : routeInkTop + inkHeight
+  const top = hasTitle ? groupTop : routeInkTop
+  const grow = (y: number, c: number) => c + ((y - c) * POP_PEAK)
+  const peakTop = Math.min(
+    top,
+    grow(routeInkTop, routeCenter.y),
+    statsHeight > 0 ? grow(statsTop, statsCenter.y) : Infinity,
+  )
+  const peakBottom = Math.max(
+    bottom,
+    grow(routeInkTop + inkHeight, routeCenter.y),
+    statsHeight > 0 ? grow(statsTop + statsHeight, statsCenter.y) : -Infinity,
+  )
+  return {
+    points,
+    routeCenter,
+    statsTop,
+    statsCenter,
+    titleBaselineY,
+    top,
+    bottom,
+    peakTop,
+    peakBottom 
+  }
+}
+
+/**
+ * Stacks title → route → stats as one group centred vertically in the frame. If the group would get
+ * closer than MIN_VERTICAL_MARGIN to an edge (even at the pop's peak) the route area shrinks first.
+ */
+export function planRouteLayout(
+  data: ShareRenderData,
+  options: ShareVideoOptions,
+  config: RouteAnimationConfig,
+  statsHeight: number,
+): RouteLayout {
+  const hasTitle = options.title !== null && options.title !== ''
+  const routeBox = (config.routeBox ?? defaultRouteBox)(hasTitle)
+  const minHeight = ROUTE_PADDING * 2
+  let height = routeBox.height
+  let layout = buildLayout(data, routeBox, height, hasTitle, statsHeight)
+  while (
+    height > minHeight
+    && (layout.peakTop < MIN_VERTICAL_MARGIN || layout.peakBottom > ROUTE_VIDEO_HEIGHT - MIN_VERTICAL_MARGIN)
+  ) {
+    height -= ROUTE_SHRINK_STEP
+    layout = buildLayout(data, routeBox, height, hasTitle, statsHeight)
+  }
+  return layout
+}
+
 /**
  * The marker moves at LINEAR speed over distance (uniform speed, as requested), so equal path
  * lengths take equal time regardless of how dense the GPS samples are.
@@ -157,16 +285,10 @@ export function createRouteAnimationRenderer(
   const popEndMs = durationMs - HOLD_MS
   const travelEndMs = popEndMs - POP_MS
   const frame = ROUTE_VIDEO_SIZE
-  const hasTitle = options.title !== null && options.title !== ''
-  const routeBox = (config.routeBox ?? defaultRouteBox)(hasTitle)
-  const points = projectTrack(data.trackPoints, routeBox, ROUTE_PADDING)
-  const path = createPathProgress(points)
-  const routeCenter: Point = {
-    x: routeBox.x + (routeBox.width / 2),
-    y: routeBox.y + (routeBox.height / 2),
-  }
-
   const statsBlock = config.createStatsBlock(resolveKeyedStats(data, options), options)
+  const layout = planRouteLayout(data, options, config, statsBlock.height)
+  const { points, routeCenter, statsCenter, statsTop, titleBaselineY } = layout
+  const path = createPathProgress(points)
   const baseRouteColor = options.baseRouteColors[options.background.kind]
   const baseRouteAlpha = options.background.kind === 'image' ? IMAGE_BASE_ALPHA : 1
 
@@ -220,7 +342,7 @@ export function createRouteAnimationRenderer(
     ctx.font = `700 ${TITLE_SIZE}px ${options.fonts.text}`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'alphabetic'
-    ctx.fillText(options.title, ROUTE_VIDEO_WIDTH / 2, TITLE_BASELINE_Y, ROUTE_VIDEO_WIDTH - (ROUTE_MARGIN_X * 2))
+    ctx.fillText(options.title, ROUTE_VIDEO_WIDTH / 2, titleBaselineY, ROUTE_VIDEO_WIDTH - (ROUTE_MARGIN_X * 2))
     ctx.restore()
   }
 
@@ -246,8 +368,8 @@ export function createRouteAnimationRenderer(
       ctx.restore()
 
       ctx.save()
-      scaleAround(ctx, statsBlock.center, scale)
-      statsBlock.draw(ctx)
+      scaleAround(ctx, statsCenter, scale)
+      statsBlock.draw(ctx, statsTop)
       ctx.restore()
       ctx.restore()
     },

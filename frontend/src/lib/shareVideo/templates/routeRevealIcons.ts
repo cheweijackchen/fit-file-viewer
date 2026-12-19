@@ -6,7 +6,6 @@ import {
   ROUTE_VIDEO_SIZE,
   ROUTE_VIDEO_WIDTH,
   STATS_AREA_HEIGHT,
-  STATS_AREA_TOP,
   type StatsBlockFactory,
 } from './routeAnimation'
 import { createStatIconPaths, drawStatIcon } from './statIcons'
@@ -25,10 +24,10 @@ const ICON_STROKE_SCALE = 1.2
 const LABEL_ALPHA = 0.85
 
 /** Left-aligned rows of icon + (value unit / LABEL), the whole block centred as a group. */
-const createStatsBlock: StatsBlockFactory = (stats, options) => {
+export const createStatsBlock: StatsBlockFactory = (stats, options) => {
   const rowHeight = stats.length === 0 ? MAX_ROW_HEIGHT : Math.min(MAX_ROW_HEIGHT, STATS_AREA_HEIGHT / stats.length)
-  const blockHeight = stats.length * rowHeight
-  const blockTop = STATS_AREA_TOP + Math.max(0, (STATS_AREA_HEIGHT - blockHeight) / 2)
+  // Ink of one row spans the text stack (cap top .. label baseline), centred on the row.
+  const blockHeight = stats.length === 0 ? 0 : ((stats.length - 1) * rowHeight) + STACK_HEIGHT
   const icons = stats.map(({ key }) => createStatIconPaths(key))
 
   function measureRow(ctx: VideoContext2D, index: number) {
@@ -48,11 +47,8 @@ const createStatsBlock: StatsBlockFactory = (stats, options) => {
   }
 
   return {
-    center: {
-      x: ROUTE_VIDEO_WIDTH / 2,
-      y: blockTop + (blockHeight / 2),
-    },
-    draw(ctx) {
+    height: blockHeight,
+    draw(ctx, top) {
       if (stats.length === 0) {
         return
       }
@@ -65,7 +61,7 @@ const createStatsBlock: StatsBlockFactory = (stats, options) => {
       const textLeft = left + ICON_SIZE + ICON_GAP
 
       stats.forEach(({ item }, i) => {
-        const rowCenterY = blockTop + (i * rowHeight) + (rowHeight / 2)
+        const rowCenterY = top + (STACK_HEIGHT / 2) + (i * rowHeight)
         const stackTop = rowCenterY - (STACK_HEIGHT / 2)
         const baseline = stackTop + VALUE_CAP_HEIGHT
         drawStatIcon(ctx, icons[i], left, rowCenterY - (ICON_SIZE / 2), ICON_SIZE, options.trackColor, ICON_STROKE_SCALE)

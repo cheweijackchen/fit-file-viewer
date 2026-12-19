@@ -7,7 +7,6 @@ import {
   ROUTE_VIDEO_SIZE,
   ROUTE_VIDEO_WIDTH,
   STATS_AREA_HEIGHT,
-  STATS_AREA_TOP,
   type StatsBlockFactory,
 } from './routeAnimation'
 
@@ -44,20 +43,18 @@ function drawStat(ctx: VideoContext2D, options: ShareVideoOptions, item: StatIte
   ctx.restore()
 }
 
+// Ink extents inside a row: label cap top .. value baseline.
+const FIRST_INK_OFFSET = LABEL_BASELINE - Math.round(LABEL_SIZE * 0.72)
+
 /** Centred vertical list of value + unit over label. */
-const createStatsBlock: StatsBlockFactory = (stats, options) => {
+export const createStatsBlock: StatsBlockFactory = (stats, options) => {
   // Rows shrink (down from STAT_ROW_HEIGHT) so four stats still fit the stats area.
   const rowHeight = stats.length === 0 ? STAT_ROW_HEIGHT : Math.min(STAT_ROW_HEIGHT, STATS_AREA_HEIGHT / stats.length)
-  const statsHeight = stats.length * rowHeight
-  const statsTop = STATS_AREA_TOP + Math.max(0, (STATS_AREA_HEIGHT - statsHeight) / 2)
   return {
-    center: {
-      x: ROUTE_VIDEO_WIDTH / 2,
-      y: statsTop + (statsHeight / 2),
-    },
-    draw(ctx) {
+    height: stats.length === 0 ? 0 : ((stats.length - 1) * rowHeight) + VALUE_BASELINE - FIRST_INK_OFFSET,
+    draw(ctx, top) {
       stats.forEach(({ item }, i) => {
-        drawStat(ctx, options, item, ROUTE_VIDEO_WIDTH / 2, statsTop + (i * rowHeight))
+        drawStat(ctx, options, item, ROUTE_VIDEO_WIDTH / 2, top - FIRST_INK_OFFSET + (i * rowHeight))
       })
     },
   }
