@@ -37,12 +37,11 @@ export const STAT_ICON_PATHS: Record<ShareStatKey, readonly string[]> = {
   ],
   // Custom icon in Tabler outline style (not from Tabler): running shoe, toe up, thick sole, two laces.
   pace: [
-    // Running shoe tilted toe-down (heel top-left), with a midsole line and three laces.
-    'M4.5 11.5c-1 -2 -1.2 -4 0 -5.2l4 -2.7l1.8 2.4l3.2 -1.4l2.5 8.9c1 2 3.5 3 4.5 4.5c.8 1.5 -.2 3 -2 2.6l-10 -4.8c-2 -1.2 -3.2 -2.8 -4 -4.3z',
-    'M5.6 10.2c1.9 2.8 3.9 4.3 6.4 5.4l6 3',
-    'M12.7 7h3',
-    'M13.5 9.8h3',
-    'M14.3 12.6h3',
+    // Running shoe tilted toe-down (heel top-left), traced from the design reference's centreline.
+    'M6.2 5.6l.4 -1.8q.2 -.3 .6 -.3h1.7q.4 0 .6 .4l.5 1l3.3 -.3q1.1 0 1.3 1l.5 3.4l.4 2.6q.2 .8 .9 1.4l2.4 2q1.5 1.2 1.5 2.8v1.6q0 1.1 -1.3 1.1h-5.5q-1.5 -.2 -2.7 -1.2q-2.8 -2.3 -4.3 -5l-2.7 -3.7q-1.3 -1.8 -1.3 -3.6q0 -1.1 1.1 -1.2z',
+    'M6.1 5.7c.1 1.3 1.1 2.1 2.1 3.3c1.4 1.7 2.4 4.4 3.2 6c.9 1.9 2.1 3.1 4.1 3.2h4.7',
+    'M12.3 9h2.7',
+    'M13.3 11.6h2.3',
   ],
   // gauge
   speed: [
