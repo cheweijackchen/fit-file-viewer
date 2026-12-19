@@ -416,6 +416,8 @@
         "custom": "自訂"
       },
       "customColor": "自訂顏色",
+      "hexInput": "色碼",
+      "hexInputError": "請輸入有效的色碼，例如 #FAB005",
       "backdrop": "預覽底色",
       "backdrops": {
         "dark": "深色",

@@ -416,6 +416,8 @@
         "custom": "Custom"
       },
       "customColor": "Custom color",
+      "hexInput": "Hex color",
+      "hexInputError": "Enter a valid hex color, e.g. #FAB005",
       "backdrop": "Preview background",
       "backdrops": {
         "dark": "Dark",

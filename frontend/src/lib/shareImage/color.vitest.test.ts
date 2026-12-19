@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   getBackdropForText,
+  normalizeHexInput,
   parseOpaqueColor,
   toHex,
   withAlpha,
@@ -51,5 +52,35 @@ describe('text backdrop and alpha', () => {
   it('adds alpha to an opaque color and leaves unparsable input alone', () => {
     expect(withAlpha('#000000', 0.5)).toBe('rgba(0, 0, 0, 0.5)')
     expect(withAlpha('nonsense', 0.5)).toBe('nonsense')
+  })
+})
+
+describe('normalizeHexInput', () => {
+  it('normalizes 6-digit and 3-digit hex to uppercase #RRGGBB', () => {
+    expect(normalizeHexInput('#fab005')).toBe('#FAB005')
+    expect(normalizeHexInput('#0af')).toBe('#00AAFF')
+  })
+
+  it('accepts a missing # and mixed case', () => {
+    expect(normalizeHexInput('e03131')).toBe('#E03131')
+    expect(normalizeHexInput('FaB')).toBe('#FFAABB')
+    expect(normalizeHexInput('#FaB005')).toBe('#FAB005')
+  })
+
+  it('trims surrounding whitespace', () => {
+    expect(normalizeHexInput('  #fab005\n')).toBe('#FAB005')
+  })
+
+  it('rejects invalid characters, wrong lengths, alpha and empty input', () => {
+    expect(normalizeHexInput('#zzz')).toBeNull()
+    expect(normalizeHexInput('#fab00g')).toBeNull()
+    expect(normalizeHexInput('#fa')).toBeNull()
+    expect(normalizeHexInput('#fab0')).toBeNull()
+    expect(normalizeHexInput('#fab00')).toBeNull()
+    expect(normalizeHexInput('#fab00512')).toBeNull()
+    expect(normalizeHexInput('##fab005')).toBeNull()
+    expect(normalizeHexInput('#')).toBeNull()
+    expect(normalizeHexInput('')).toBeNull()
+    expect(normalizeHexInput('fa b005')).toBeNull()
   })
 })

@@ -41,6 +41,17 @@ export function parseOpaqueColor(input: string): Rgb | null {
   return null
 }
 
+/**
+ * Normalizes user-typed hex (`#RGB` / `#RRGGBB`, `#` optional, any case, surrounding whitespace)
+ * to uppercase `#RRGGBB`; anything else (alpha, wrong length, non-hex chars) returns null.
+ */
+export function normalizeHexInput(input: string): string | null {
+  const text = input.trim()
+  const withHash = text.startsWith('#') ? text : `#${text}`
+  const rgb = HEX_PATTERN.test(withHash) ? parseOpaqueColor(withHash) : null
+  return rgb ? toHex(rgb).toUpperCase() : null
+}
+
 export function toHex({ r, g, b }: Rgb): string {
   return `#${[r, g, b].map(channel => channel.toString(16).padStart(2, '0')).join('')}`
 }

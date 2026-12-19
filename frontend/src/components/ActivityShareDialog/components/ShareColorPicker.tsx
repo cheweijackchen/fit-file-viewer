@@ -1,11 +1,11 @@
 'use client'
 
-import { ColorPicker, ColorSwatch, Popover } from '@mantine/core'
+import { ColorPicker, ColorSwatch, Popover, TextInput } from '@mantine/core'
 import { IconColorPicker } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
-import { useEffect, useState } from 'react'
-import { parseOpaqueColor, toHex } from '@/lib/shareImage/color'
+import { type ChangeEvent, type KeyboardEvent as ReactKeyboardEvent, useEffect, useState } from 'react'
+import { normalizeHexInput, parseOpaqueColor, toHex } from '@/lib/shareImage/color'
 import { getShareColorVariable, resolveShareColor } from '@/lib/shareImage/resolveStyle'
 import { SHARE_COLOR_IDS, type ShareColor } from '@/lib/shareImage/types'
 
@@ -30,6 +30,10 @@ export function ShareColorPicker({ value, onChange, onOpenChange }: Props) {
   const t = useTranslations('fit-file-viewer.share')
   const isCustom = value.kind === 'custom'
   const [pickerOpened, setPickerOpened] = useState(false)
+  const currentHex = getPickerValue(value).toUpperCase()
+  // `draft` is the text being typed; null means "not editing", so the field mirrors the current color.
+  const [draft, setDraft] = useState<string | null>(null)
+  const invalid = draft !== null && normalizeHexInput(draft) === null
 
   function updateOpened(next: boolean) {
     setPickerOpened(next)
@@ -62,6 +66,27 @@ export function ShareColorPicker({ value, onChange, onOpenChange }: Props) {
         kind: 'custom',
         value: next 
       })
+    }
+  }
+
+  function handleHexChange(event: ChangeEvent<HTMLInputElement>) {
+    const text = event.currentTarget.value
+    setDraft(text)
+    const normalized = normalizeHexInput(text)
+    if (normalized) {
+      handlePickerChange(normalized)
+    }
+  }
+
+  function commitHex() {
+    // Valid input is already applied while typing; invalid input is dropped, restoring the current color.
+    setDraft(null)
+  }
+
+  function handleHexKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      commitHex()
     }
   }
 
@@ -99,6 +124,26 @@ export function ShareColorPicker({ value, onChange, onOpenChange }: Props) {
             value={getPickerValue(value)}
             aria-label={t('customColor')}
             onChange={handlePickerChange}
+          />
+          <TextInput
+            className="mt-2"
+            size="xs"
+            classNames={{ input: 'font-mono uppercase' }}
+            aria-label={t('hexInput')}
+            value={draft ?? currentHex}
+            error={invalid ? t('hexInputError') : undefined}
+            maxLength={9}
+            spellCheck={false}
+            autoComplete="off"
+            leftSection={(
+              <ColorSwatch
+                size={14}
+                color={currentHex || 'transparent'}
+              />
+            )}
+            onChange={handleHexChange}
+            onBlur={commitHex}
+            onKeyDown={handleHexKeyDown}
           />
         </Popover.Dropdown>
       </Popover>
