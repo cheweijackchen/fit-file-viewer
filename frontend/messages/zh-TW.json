@@ -427,6 +427,7 @@
         "ascent": "總爬升",
         "time": "時間",
         "avgPace": "平均配速",
+        "avgSpeed": "平均速度",
         "avgHeartRate": "平均心率",
         "maxElevation": "最高海拔"
       },

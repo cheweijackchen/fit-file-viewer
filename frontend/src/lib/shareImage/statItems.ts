@@ -2,6 +2,7 @@ import {
   formatShareDistanceKm,
   formatShareDuration,
   formatSharePace,
+  formatShareSpeedKmh,
   formatShareMeters,
 } from './format'
 import type { ShareLabels, ShareStats } from './types'
@@ -17,6 +18,7 @@ export interface ShareStatItems {
   ascent: StatItem;
   time: StatItem;
   pace: StatItem;
+  avgSpeed: StatItem | null;
   heartRate: StatItem | null;
   maxElevation: StatItem | null;
 }
@@ -41,6 +43,11 @@ export function buildShareStatItems(stats: ShareStats, labels: ShareLabels): Sha
       value: formatSharePace(stats.avgPaceSecPerKm),
       unit: stats.avgPaceSecPerKm ? '/km' : undefined,
       label: labels.avgPace 
+    },
+    avgSpeed: stats.avgSpeedKmh === null ? null : {
+      value: formatShareSpeedKmh(stats.avgSpeedKmh),
+      unit: 'km/h',
+      label: labels.avgSpeed
     },
     heartRate: stats.avgHeartRate === null ? null : {
       value: String(stats.avgHeartRate),

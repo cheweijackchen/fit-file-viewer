@@ -17,6 +17,7 @@ const LABELS: ShareLabels = {
   ascent: 'A',
   time: 'T',
   avgPace: 'P',
+  avgSpeed: 'S',
   avgHeartRate: 'H',
   maxElevation: 'M' 
 }
@@ -29,6 +30,7 @@ function makeStats(overrides: Partial<ShareStats> = {}): ShareStats {
     maxElevationM: 1200,
     avgHeartRate: 140,
     avgPaceSecPerKm: 360,
+    avgSpeedKmh: 10,
     activityName: 'x',
     ...overrides,
   }
@@ -46,6 +48,47 @@ describe('pace', () => {
     expect(formatSharePace(null)).toBe('--')
     expect(formatSharePace(0)).toBe('--')
     expect(formatSharePace(Infinity)).toBe('--')
+  })
+})
+
+describe('average speed', () => {
+  const fitWith = (session: Record<string, number>) => ({
+    sessions: [{
+      total_distance: 10,
+      total_timer_time: 7200,
+      ...session 
+    }],
+    records: [{}],
+  }) as unknown as ParsedFit
+
+  it('prefers enhanced_avg_speed, then avg_speed', () => {
+    expect(extractShareStats(fitWith({
+      enhanced_avg_speed: 2.04,
+      avg_speed: 3 
+    })).avgSpeedKmh).toBe(2.04)
+    expect(extractShareStats(fitWith({ avg_speed: 3 })).avgSpeedKmh).toBe(3)
+  })
+
+  it('derives from distance and time when the session has no speed', () => {
+    expect(extractShareStats(fitWith({})).avgSpeedKmh).toBeCloseTo(5)
+  })
+
+  it('is null when speed is 0 or nothing is known', () => {
+    expect(extractShareStats(fitWith({ avg_speed: 0 })).avgSpeedKmh).toBeNull()
+    expect(extractShareStats({
+      sessions: [{}],
+      records: [{}] 
+    } as unknown as ParsedFit).avgSpeedKmh).toBeNull()
+  })
+
+  it('formats with one decimal and km/h unit, omitting the item when null', () => {
+    const item = buildShareStatItems(makeStats({ avgSpeedKmh: 2.04 }), LABELS).avgSpeed
+    expect(item).toEqual({
+      value: '2.0',
+      unit: 'km/h',
+      label: 'S' 
+    })
+    expect(buildShareStatItems(makeStats({ avgSpeedKmh: null }), LABELS).avgSpeed).toBeNull()
   })
 })
 

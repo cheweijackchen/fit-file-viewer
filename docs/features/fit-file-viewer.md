@@ -84,7 +84,7 @@ export type ParsedRecord = Omit<OriginalRecord, 'timestamp'> & { timestamp: Date
   - `trackStats`：軌跡＋橫列三數據（距離／總爬升／時間）；需 GPS
   - `trackStatsColumn`：軌跡＋直列三數據；需 GPS
   - `trackStatsGrid`：軌跡＋2×2 四數據，第四格依序用平均心率→最高海拔→平均配速；需 GPS
-  - `trackOverlay`（軌跡疊字）：軌跡放大成底（960×1700 內等比置中），文字整組水平、垂直置中於畫面中央（標題→距離→總爬升→時間→平均心率／配速，label 在上、數值在下，皆置中對齊），文字加對比色陰影以維持可讀；需 GPS
+  - `trackOverlay`（軌跡疊字）：軌跡放大成底（960×1700 內等比置中），文字整組水平、垂直置中於畫面中央（標題→距離→總爬升→時間→平均速度（km/h，無法計算時省略）→平均心率／配速，label 在上、數值在下，皆置中對齊；數值字級基準 96（最小 48，較其他模板小）、粗體 700，項目間距 36），文字加對比色陰影以維持可讀；需 GPS
   - `statsColumn`：無軌跡，四數據直列（第四項為平均心率，缺則平均配速）；需有距離或時間
   - `bigNumber`：超大距離數字＋一行總爬升與時間；需有距離（只有時間會顯示 0.00 km，故不提供）
   - `bottomBarLandscape`（底部資訊條・橫式）：1920×1080，版面同 `bottomBar`（共用 `drawBar`，以 `BarLayout` 參數化），整體放大：左右邊界 80、距底 80、縮圖 300、標題 72、數據行 64；可用條件同 `bottomBar`；匯出檔名加 `-landscape`

@@ -23,6 +23,8 @@ export interface ShareStats {
   avgHeartRate: number | null;
   /** Average pace in seconds per km, null when it cannot be computed. */
   avgPaceSecPerKm: number | null;
+  /** Average speed in km/h, null when it cannot be computed or is not positive. */
+  avgSpeedKmh: number | null;
   activityName: string;
 }
 
@@ -69,6 +71,7 @@ export interface ShareLabels {
   ascent: string;
   time: string;
   avgPace: string;
+  avgSpeed: string;
   avgHeartRate: string;
   maxElevation: string;
 }

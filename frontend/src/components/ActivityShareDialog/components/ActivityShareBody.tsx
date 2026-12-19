@@ -85,6 +85,7 @@ export function ActivityShareBody({ onColorPickerOpenChange }: Props) {
     ascent: t('labels.ascent'),
     time: t('labels.time'),
     avgPace: t('labels.avgPace'),
+    avgSpeed: t('labels.avgSpeed'),
     avgHeartRate: t('labels.avgHeartRate'),
     maxElevation: t('labels.maxElevation'),
   }), [t])

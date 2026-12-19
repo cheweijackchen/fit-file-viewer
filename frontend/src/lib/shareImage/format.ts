@@ -69,6 +69,14 @@ export function fitSharedFontSize<T>(
   return Math.min(...items.map(item => fitFontSize('', maxWidth, baseSize, minSize, (_, size) => measure(item, size))))
 }
 
+/** Average speed with one decimal; `--` when unknown. */
+export function formatShareSpeedKmh(kmh: number | null): string {
+  if (kmh === null || !isFinite(kmh) || kmh <= 0) {
+    return '--'
+  }
+  return kmh.toFixed(1)
+}
+
 /** Pace as `m:ss`; `--` when unknown. */
 export function formatSharePace(secPerKm: number | null): string {
   if (secPerKm === null || !isFinite(secPerKm) || secPerKm <= 0) {

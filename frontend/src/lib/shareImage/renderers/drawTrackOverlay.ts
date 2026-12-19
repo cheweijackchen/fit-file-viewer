@@ -15,8 +15,8 @@ import {
 
 const TRACK_MAX_HEIGHT = 1700
 const CENTER_X = MARGIN_X + (CONTENT_WIDTH / 2)
-const TITLE_GAP = 90
-const ROW_GAP = 50
+const TITLE_GAP = 70
+const ROW_GAP = 36
 
 /** The track fills the canvas as a backdrop; stats are listed top-down over it, centered in the middle of the canvas. */
 export function drawTrackOverlay(ctx: CanvasRenderingContext2D, data: ShareRenderData, options: ShareDrawOptions) {
@@ -29,10 +29,16 @@ export function drawTrackOverlay(ctx: CanvasRenderingContext2D, data: ShareRende
   }, options)
 
   const items = buildShareStatItems(data.stats, options.labels)
-  const rows = [items.distance, items.ascent, items.time, pickSupplementalStat(items, COLUMN_SUPPLEMENT_PRIORITY)]
+  const rows = [
+    items.distance,
+    items.ascent,
+    items.time,
+    ...(items.avgSpeed ? [items.avgSpeed] : []),
+    pickSupplementalStat(items, COLUMN_SUPPLEMENT_PRIORITY),
+  ]
   const valueSize = fitStatValueSize(ctx, options, rows, CONTENT_WIDTH, {
-    base: 120,
-    min: 56 
+    base: 96,
+    min: 48
   })
   drawStack([
     ...titleBlock(ctx, options, 52, TITLE_GAP),

@@ -427,6 +427,7 @@
         "ascent": "ELEVATION GAIN",
         "time": "TIME",
         "avgPace": "AVG PACE",
+        "avgSpeed": "AVG SPEED",
         "avgHeartRate": "AVG HEART RATE",
         "maxElevation": "MAX ELEVATION"
       },

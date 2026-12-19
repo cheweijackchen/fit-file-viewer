@@ -49,6 +49,17 @@ export function findMaxElevationM(records: { enhanced_altitude?: number; altitud
   return max === null ? null : Math.round(convertFitDataLength(max, 'm'))
 }
 
+/** Average speed in km/h from the session value, else from distance and time. Null when unknown or not positive. */
+export function calcAvgSpeedKmh(speedKmh: number | undefined, distanceKm: number, durationSec: number): number | null {
+  if (typeof speedKmh === 'number' && isFinite(speedKmh)) {
+    return speedKmh > 0 ? speedKmh : null
+  }
+  if (distanceKm > 0 && durationSec > 0) {
+    return distanceKm / (durationSec / SECONDS_PER_HOUR)
+  }
+  return null
+}
+
 /** Pace in sec/km from average speed (km/h), else from distance and time. Null when unknown or zero speed. */
 export function calcPaceSecPerKm(speedKmh: number | undefined, distanceKm: number, durationSec: number): number | null {
   if (isPositiveNumber(speedKmh)) {
@@ -94,6 +105,7 @@ export function extractShareStats(fitData: ParsedFit, fileName?: string, fallbac
     maxElevationM: findMaxElevationM(records),
     avgHeartRate: isPositiveNumber(session?.avg_heart_rate) ? Math.round(session.avg_heart_rate) : null,
     avgPaceSecPerKm: calcPaceSecPerKm(speedKmh, distanceKm, durationSec),
+    avgSpeedKmh: calcAvgSpeedKmh(speedKmh, distanceKm, durationSec),
     activityName: getActivityName(fileName, fallbackName),
   }
 }
