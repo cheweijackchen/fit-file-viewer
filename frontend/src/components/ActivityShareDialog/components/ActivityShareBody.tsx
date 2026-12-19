@@ -48,7 +48,7 @@ export function ActivityShareBody({ onColorPickerOpenChange }: Props) {
     id: 'brand' 
   })
   const [textColor, setTextColor] = useState<ShareTextColorId>('white')
-  const [backdrop, setBackdrop] = useState<PreviewBackdrop>('dark')
+  const [backdrop, setBackdrop] = useState<PreviewBackdrop>('checker')
   const [showTitle, setShowTitle] = useState(false)
 
   const defaultActivityName = t('defaultActivityName')
