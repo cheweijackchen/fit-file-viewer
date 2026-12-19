@@ -111,11 +111,12 @@ export function AppHeader() {
         >
           <Group
             justify="space-between"
+            wrap="nowrap"
             h="100%"
           >
             <Link
               href="/"
-              className="flex items-center gap-2.5 no-underline"
+              className="flex shrink-0 items-center gap-2.5 no-underline"
             >
               <Image
                 src="/logo.webp"
@@ -139,7 +140,8 @@ export function AppHeader() {
             <Group
               h="100%"
               gap={0}
-              visibleFrom="md"
+              wrap="nowrap"
+              visibleFrom="lg"
             >
               <HoverCard
                 withinPortal
@@ -223,16 +225,16 @@ export function AppHeader() {
               </Button>
             </Group>
 
-            <Group>
-              <Box visibleFrom="md">
+            <Group wrap="nowrap">
+              <Box visibleFrom="lg">
                 <LanguageSwitcher />
               </Box>
-              <Box visibleFrom="md">
+              <Box visibleFrom="lg">
                 <ThemeSwitch />
               </Box>
               {cta}
               <Burger
-                hiddenFrom="md"
+                hiddenFrom="lg"
                 aria-label="Toggle navigation"
                 opened={drawerOpened}
                 onClick={toggleDrawer}

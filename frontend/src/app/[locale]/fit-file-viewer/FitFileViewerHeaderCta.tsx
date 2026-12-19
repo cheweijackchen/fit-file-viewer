@@ -20,10 +20,11 @@ export function FitFileViewerHeaderCta() {
     <>
       <Button
         px="xs"
+        aria-label={t('header.uploadNewFile')}
         onClick={open}
       >
         <IconUpload />
-        <span className="hidden md:block ml-2">{t('header.uploadNewFile')}</span>
+        <span className="hidden md:block lg:hidden xl:block ml-2">{t('header.uploadNewFile')}</span>
       </Button>
       <Modal
         centered
