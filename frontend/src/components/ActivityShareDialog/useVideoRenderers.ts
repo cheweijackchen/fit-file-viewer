@@ -1,0 +1,52 @@
+'use client'
+
+import { useDebouncedValue } from '@mantine/hooks'
+import { useMemo } from 'react'
+import { resolvePresetColor, resolveShareColor } from '@/lib/shareImage/resolveStyle'
+import type { ShareColor, ShareLabels, ShareRenderData, ShareTextColorId } from '@/lib/shareImage/types'
+import { resolveVideoStyle } from '@/lib/shareVideo/resolveVideoStyle'
+import { VIDEO_TEMPLATES } from '@/lib/shareVideo/templates'
+import type { ShareStatKey, ShareVideoTemplateId, VideoBackground, VideoFrameRenderer } from '@/lib/shareVideo/types'
+
+// Dragging the color picker emits a stream of values; renderers are rebuilt for the settled one.
+const COLOR_DEBOUNCE_MS = 60
+
+interface Params {
+  templateIds: ShareVideoTemplateId[];
+  data: ShareRenderData;
+  labels: ShareLabels;
+  color: ShareColor;
+  textColor: ShareTextColorId;
+  title: string | null;
+  background: VideoBackground;
+  statKeys: ShareStatKey[];
+  /** Renderers are created only once the fonts are loaded (null before that). */
+  fontsKey: string | null;
+}
+
+/** One renderer per available template, recreated only when an input changes. */
+export function useVideoRenderers({ templateIds, data, labels, color, textColor, title, background, statKeys, fontsKey }: Params) {
+  const [trackColor] = useDebouncedValue(color, COLOR_DEBOUNCE_MS)
+  const [textColorId] = useDebouncedValue(textColor, COLOR_DEBOUNCE_MS)
+
+  return useMemo<Partial<Record<ShareVideoTemplateId, VideoFrameRenderer>> | null>(() => {
+    if (fontsKey === null) {
+      return null
+    }
+    const options = {
+      ...resolveVideoStyle(),
+      trackColor: resolveShareColor(trackColor),
+      textColor: resolvePresetColor(textColorId),
+      labels,
+      title,
+      background,
+      statKeys,
+    }
+    const renderers: Partial<Record<ShareVideoTemplateId, VideoFrameRenderer>> = {}
+    for (const id of templateIds) {
+      renderers[id] = VIDEO_TEMPLATES[id].createRenderer(data, options)
+    }
+    return renderers
+    // `fontsKey` is part of the deps on purpose: loaded fonts need a redraw.
+  }, [templateIds, data, labels, trackColor, textColorId, title, background, statKeys, fontsKey])
+}

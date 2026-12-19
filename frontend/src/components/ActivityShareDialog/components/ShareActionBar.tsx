@@ -13,10 +13,12 @@ interface Props {
   onShare: () => void;
   onCopy: () => void;
   onRetry: () => void;
+  /** Overrides the download button text (defaults to the PNG label). */
+  downloadLabel?: string;
 }
 
 /** Sticky footer. Narrow screens: share/copy collapse to icon buttons, download keeps its text. */
-export function ShareActionBar({ preparing, failed, canShare, canCopy, onDownload, onShare, onCopy, onRetry }: Props) {
+export function ShareActionBar({ preparing, failed, canShare, canCopy, onDownload, onShare, onCopy, onRetry, downloadLabel }: Props) {
   const t = useTranslations('fit-file-viewer.share')
   // After a failed preparation the first click retries instead of acting on a missing file.
   const guard = (action: () => void) => () => (failed ? onRetry() : action())
@@ -47,7 +49,7 @@ export function ShareActionBar({ preparing, failed, canShare, canCopy, onDownloa
           loading={preparing}
           onClick={guard(onDownload)}
         >
-          {t('download')}
+          {downloadLabel ?? t('download')}
         </Button>
       </div>
       {secondary.map(item => (

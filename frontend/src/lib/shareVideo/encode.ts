@@ -1,4 +1,5 @@
 import type { VideoContext2D, VideoFrameRenderer, VideoTemplate } from './types'
+import { sanitizeFileName } from '../shareImage/sanitizeFileName'
 
 export const SHARE_VIDEO_BITRATE = 8_000_000
 const SHARE_VIDEO_CODEC = 'avc'
@@ -90,6 +91,5 @@ export async function encodeShareVideo({ template, renderer, onProgress, signal 
 
 /** `<activity>-<templateId>.mp4`, with characters that are invalid in file names replaced. */
 export function getShareVideoFileName(activityName: string | null | undefined, templateId: string): string {
-  const baseName = (activityName ?? '').replace(/[\\/:*?"<>|%]/g, '_').trim() || 'activity'
-  return `${baseName}-${templateId}.mp4`
+  return `${sanitizeFileName(activityName)}-${templateId}.mp4`
 }

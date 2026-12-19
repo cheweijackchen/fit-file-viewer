@@ -3,6 +3,8 @@
 import { notifications } from '@mantine/notifications'
 import { useTranslations } from 'next-intl'
 import { useCallback, useRef, useState } from 'react'
+import { canShareFileType } from '@/lib/shareImage/canShareFileType'
+import { sanitizeFileName } from '@/lib/shareImage/sanitizeFileName'
 
 // Long enough for slow mobile browsers to finish handling the download.
 const REVOKE_URL_DELAY_MS = 40_000
@@ -16,25 +18,20 @@ function toBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   })
 }
 
-function sanitizeFileName(name: string): string {
-  return name.replace(/[\\/:*?"<>|%]/g, '_').trim() || 'activity'
-}
-
 /**
  * The PNG is pre-generated after every draw (`prepare`) so the share click handler can call
  * `navigator.share` synchronously and keep the user activation (required by iOS Safari).
+ * For `video/mp4` the caller commits the encoded file with `setFile` instead; copying is PNG-only.
  */
-export function useShareExport(activityName: string) {
+export function useShareExport(activityName: string, mimeType = 'image/png') {
   const t = useTranslations('fit-file-viewer.share')
   // The dialog body only mounts on the client after opening, so reading `navigator` here is safe.
   const [canShare] = useState(() => (
-    typeof navigator !== 'undefined' &&
-    typeof navigator.share === 'function' &&
-    typeof navigator.canShare === 'function' &&
-    navigator.canShare({ files: [new File([], 'probe.png', { type: 'image/png' })] })
+    typeof navigator !== 'undefined' && canShareFileType(navigator, mimeType)
   ))
   const fileRef = useRef<File | null>(null)
   const [canCopy] = useState(() => (
+    mimeType === 'image/png' &&
     typeof navigator !== 'undefined' &&
     typeof ClipboardItem !== 'undefined' &&
     !!navigator.clipboard?.write

@@ -393,7 +393,7 @@
     },
     "share": {
       "button": "Share",
-      "title": "Share Activity Image",
+      "title": "Share Activity",
       "templates": {
         "trackStats": "Track + Stats Row",
         "trackStatsColumn": "Track + Stats List",
@@ -454,7 +454,43 @@
       "copied": "Image copied to clipboard",
       "prevTemplate": "Previous template",
       "nextTemplate": "Next template",
-      "goToTemplate": "Go to template: {name}"
+      "goToTemplate": "Go to template: {name}",
+      "mode": {
+        "label": "Share format",
+        "image": "Image",
+        "video": "Video"
+      },
+      "videoTemplates": {
+        "routeReveal": "Route Reveal"
+      },
+      "video": {
+        "noTrack": "This file has no GPS track, so no share video can be created.",
+        "checking": "Checking video support",
+        "unsupportedTitle": "Video is not supported in this browser",
+        "unsupported": "This browser cannot create videos. Please try the latest version of Chrome or Safari.",
+        "stats": "Stats to show (up to {max})",
+        "background": "Background",
+        "backgrounds": {
+          "light": "Light",
+          "dark": "Dark",
+          "image": "Photo"
+        },
+        "image": "Background photo",
+        "chooseImage": "Choose photo",
+        "replaceImage": "Replace photo",
+        "zoom": "Zoom",
+        "resetImage": "Reset",
+        "dragHint": "Drag the preview to reposition the photo.",
+        "hint": "The video is rendered frame by frame in your browser. Creating it takes a few seconds; changing any option afterwards means creating it again.",
+        "create": "Create video",
+        "creating": "Creating video",
+        "cancel": "Cancel",
+        "download": "Download MP4",
+        "errors": {
+          "encodeFailed": "Failed to create the video. Please try again.",
+          "imageFailed": "Could not load this photo. Please choose another image."
+        }
+      }
     }
   },
   "not-found": {

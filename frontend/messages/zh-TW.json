@@ -393,7 +393,7 @@
     },
     "share": {
       "button": "分享",
-      "title": "分享活動圖片",
+      "title": "分享活動",
       "templates": {
         "trackStats": "軌跡＋橫列數據",
         "trackStatsColumn": "軌跡＋直列數據",
@@ -454,7 +454,43 @@
       "copied": "圖片已複製到剪貼簿",
       "prevTemplate": "上一個模板",
       "nextTemplate": "下一個模板",
-      "goToTemplate": "前往模板：{name}"
+      "goToTemplate": "前往模板：{name}",
+      "mode": {
+        "label": "分享格式",
+        "image": "圖片",
+        "video": "影片"
+      },
+      "videoTemplates": {
+        "routeReveal": "軌跡動畫"
+      },
+      "video": {
+        "noTrack": "此檔案沒有 GPS 軌跡，無法產生分享影片。",
+        "checking": "正在檢查影片支援",
+        "unsupportedTitle": "此瀏覽器不支援影片",
+        "unsupported": "目前的瀏覽器無法產生影片，請改用最新版的 Chrome 或 Safari。",
+        "stats": "顯示的數據（最多 {max} 項）",
+        "background": "背景",
+        "backgrounds": {
+          "light": "淺色",
+          "dark": "深色",
+          "image": "照片"
+        },
+        "image": "背景照片",
+        "chooseImage": "選擇照片",
+        "replaceImage": "更換照片",
+        "zoom": "縮放",
+        "resetImage": "重設",
+        "dragHint": "拖曳預覽畫面即可調整照片位置。",
+        "hint": "影片會在瀏覽器內逐格產生，需要幾秒鐘；建立後若更改任何設定，需要重新建立。",
+        "create": "建立影片",
+        "creating": "正在建立影片",
+        "cancel": "取消",
+        "download": "下載 MP4",
+        "errors": {
+          "encodeFailed": "影片建立失敗，請稍後再試。",
+          "imageFailed": "無法載入這張照片，請選擇其他圖片。"
+        }
+      }
     }
   },
   "not-found": {
