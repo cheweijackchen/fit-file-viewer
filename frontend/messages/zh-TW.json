@@ -461,7 +461,8 @@
         "video": "影片"
       },
       "videoTemplates": {
-        "routeReveal": "軌跡動畫"
+        "routeReveal": "軌跡動畫",
+        "routeRevealIcons": "軌跡動畫・圖示"
       },
       "video": {
         "noTrack": "此檔案沒有 GPS 軌跡，無法產生分享影片。",

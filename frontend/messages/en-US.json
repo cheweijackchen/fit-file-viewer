@@ -461,7 +461,8 @@
         "video": "Video"
       },
       "videoTemplates": {
-        "routeReveal": "Route Reveal"
+        "routeReveal": "Route Reveal",
+        "routeRevealIcons": "Route Reveal · Icons"
       },
       "video": {
         "noTrack": "This file has no GPS track, so no share video can be created.",

@@ -109,7 +109,7 @@ export function ShareTemplateCarousel({ items, value, onChange, renderSlide, lab
           }}
         >
           <div
-            className="shrink-0"
+            className="shrink-0 self-stretch"
             style={{ width: `calc(50% - ${halfSlideWidth(items[0])})` }}
           />
           {items.map(({ id, landscape }, i) => (
@@ -129,7 +129,7 @@ export function ShareTemplateCarousel({ items, value, onChange, renderSlide, lab
             </div>
           ))}
           <div
-            className="shrink-0"
+            className="shrink-0 self-stretch"
             style={{ width: `calc(50% - ${halfSlideWidth(items.at(-1))})` }}
           />
         </div>
