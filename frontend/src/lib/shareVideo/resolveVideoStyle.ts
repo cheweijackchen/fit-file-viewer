@@ -3,12 +3,12 @@ import { resolveShareFonts } from '../shareImage/resolveStyle'
 
 type ResolvedStyle = Pick<ShareVideoOptions, 'baseRouteColors' | 'backgroundColors' | 'markerColor' | 'fonts'>
 
-// Mantine variable → CSS named color used only when the variable cannot be read.
+// CSS variable (Mantine or app theme in styles/globals.css) → CSS named color used only when the variable cannot be read.
 const VARIABLES = {
   white: ['--mantine-color-white', 'white'],
   lightBackground: ['--mantine-color-gray-0', 'whitesmoke'],
   darkBackground: ['--mantine-color-dark-8', 'black'],
-  lightRoute: ['--mantine-color-gray-3', 'lightgray'],
+  lightRoute: ['--share-video-base-route-light', 'lightgray'],
   darkRoute: ['--mantine-color-dark-1', 'silver'],
 } as const
 

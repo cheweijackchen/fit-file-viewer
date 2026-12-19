@@ -4,6 +4,8 @@
 
 :root {
   --header-height: 60px;
+  /* Base (untravelled) route in video share templates on the light background */
+  --share-video-base-route-light: #efeaeb;
 }
 
 /* Tailwind theme variables */
