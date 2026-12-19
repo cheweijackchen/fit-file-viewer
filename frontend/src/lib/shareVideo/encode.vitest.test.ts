@@ -1,0 +1,185 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { VideoFrameRenderer, VideoTemplate } from './types'
+
+const mocks = vi.hoisted(() => ({
+  add: vi.fn<(t: number, d: number) => Promise<void>>(),
+  start: vi.fn(),
+  finalize: vi.fn(),
+  cancel: vi.fn(),
+  canEncodeVideo: vi.fn(),
+  buffer: new ArrayBuffer(8) as ArrayBuffer | null,
+}))
+
+vi.mock('mediabunny', () => ({
+  Quality: class {
+    constructor(public options: unknown) {} 
+  },
+  BufferTarget: class {
+    get buffer() {
+      return mocks.buffer 
+    } 
+  },
+  Mp4OutputFormat: class {
+    constructor(public options: unknown) {} 
+  },
+  CanvasSource: class {
+    add = mocks.add 
+  },
+  Output: class {
+    addVideoTrack = vi.fn()
+    start = mocks.start
+    finalize = mocks.finalize
+    cancel = mocks.cancel
+  },
+  canEncodeVideo: mocks.canEncodeVideo,
+}))
+
+const { canEncodeShareVideo, encodeShareVideo, getShareVideoFileName } = await import('./encode')
+
+const template = {
+  id: 'routeReveal',
+  size: {
+    width: 4,
+    height: 4 
+  },
+  fps: 10,
+  durationMs: 1000,
+} as unknown as VideoTemplate
+
+function makeRenderer() {
+  const drawFrame = vi.fn()
+  return {
+    renderer: { drawFrame } as VideoFrameRenderer,
+    drawFrame 
+  }
+}
+
+beforeEach(() => {
+  mocks.add.mockReset().mockResolvedValue(undefined)
+  mocks.start.mockReset().mockResolvedValue(undefined)
+  mocks.finalize.mockReset().mockResolvedValue(undefined)
+  mocks.cancel.mockReset().mockResolvedValue(undefined)
+  mocks.canEncodeVideo.mockReset().mockResolvedValue(true)
+  mocks.buffer = new ArrayBuffer(8)
+  vi.stubGlobal('OffscreenCanvas', class {
+    constructor(public width: number, public height: number) {}
+    getContext() {
+      return {} 
+    }
+  })
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('encodeShareVideo', () => {
+  it('draws and adds every frame with exact timestamps', async () => {
+    const { renderer, drawFrame } = makeRenderer()
+    const blob = await encodeShareVideo({
+      template,
+      renderer 
+    })
+
+    expect(drawFrame).toHaveBeenCalledTimes(11)
+    expect(drawFrame.mock.calls[0][1]).toBe(0)
+    expect(drawFrame.mock.calls[5][1]).toBe(500)
+    expect(drawFrame.mock.calls[10][1]).toBe(1000)
+    expect(mocks.add).toHaveBeenCalledTimes(11)
+    expect(mocks.add.mock.calls[3]).toEqual([3 / 10, 1 / 10])
+    expect(mocks.add.mock.calls[10][0]).toBe(1)
+    expect(mocks.finalize).toHaveBeenCalledTimes(1)
+    expect(blob.type).toBe('video/mp4')
+  })
+
+  it('reports progress up to 1', async () => {
+    const onProgress = vi.fn()
+    await encodeShareVideo({
+      template,
+      renderer: makeRenderer().renderer,
+      onProgress 
+    })
+
+    expect(onProgress).toHaveBeenCalledTimes(11)
+    expect(onProgress.mock.calls[0][0]).toBeCloseTo(1 / 11)
+    expect(onProgress.mock.calls[10][0]).toBe(1)
+  })
+
+  it('cancels the output and rejects with AbortError when aborted mid-way', async () => {
+    const controller = new AbortController()
+    mocks.add.mockImplementation(async () => {
+      if (mocks.add.mock.calls.length === 3) {
+        controller.abort()
+      }
+    })
+
+    await expect(
+      encodeShareVideo({
+        template,
+        renderer: makeRenderer().renderer,
+        signal: controller.signal 
+      }),
+    ).rejects.toMatchObject({ name: 'AbortError' })
+    expect(mocks.add).toHaveBeenCalledTimes(3)
+    expect(mocks.cancel).toHaveBeenCalledTimes(1)
+    expect(mocks.finalize).not.toHaveBeenCalled()
+  })
+
+  it('cancels the output and rethrows when add fails', async () => {
+    const failure = new Error('encoder broke')
+    mocks.add.mockRejectedValueOnce(failure)
+
+    await expect(encodeShareVideo({
+      template,
+      renderer: makeRenderer().renderer 
+    })).rejects.toBe(failure)
+    expect(mocks.cancel).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('canEncodeShareVideo', () => {
+  it('returns false without VideoEncoder', async () => {
+    vi.stubGlobal('VideoEncoder', undefined)
+    expect(await canEncodeShareVideo({
+      width: 4,
+      height: 4 
+    }, 10)).toBe(false)
+    expect(mocks.canEncodeVideo).not.toHaveBeenCalled()
+  })
+
+  it('delegates to canEncodeVideo for avc', async () => {
+    vi.stubGlobal('VideoEncoder', class {})
+    expect(await canEncodeShareVideo({
+      width: 4,
+      height: 4 
+    }, 10)).toBe(true)
+    expect(mocks.canEncodeVideo).toHaveBeenCalledWith('avc', expect.objectContaining({
+      width: 4,
+      height: 4,
+      frameRate: 10 
+    }))
+  })
+
+  it('returns false and warns when the check throws', async () => {
+    vi.stubGlobal('VideoEncoder', class {})
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    mocks.canEncodeVideo.mockRejectedValueOnce(new Error('boom'))
+    expect(await canEncodeShareVideo({
+      width: 4,
+      height: 4 
+    }, 10)).toBe(false)
+    expect(warn).toHaveBeenCalled()
+    warn.mockRestore()
+  })
+})
+
+describe('getShareVideoFileName', () => {
+  it('builds a safe .mp4 name', () => {
+    expect(getShareVideoFileName('Mt. Yu/Shan: 1?', 'routeReveal')).toBe('Mt. Yu_Shan_ 1_-routeReveal.mp4')
+  })
+
+  it('falls back when the name is empty', () => {
+    expect(getShareVideoFileName(null, 'routeReveal')).toBe('activity-routeReveal.mp4')
+    expect(getShareVideoFileName('  ', 'routeReveal')).toBe('activity-routeReveal.mp4')
+  })
+})
