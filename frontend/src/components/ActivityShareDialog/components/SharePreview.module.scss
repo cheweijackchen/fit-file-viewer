@@ -12,12 +12,24 @@
 }
 
 .checker {
-  background-color: var(--mantine-color-gray-1);
+  background-color: var(--mantine-color-white);
   background-image:
     conic-gradient(
       var(--mantine-color-gray-4) 25%,
       transparent 25% 50%,
       var(--mantine-color-gray-4) 50% 75%,
+      transparent 75%
+    );
+  background-size: 32px 32px;
+}
+
+.checkerDark {
+  background-color: var(--mantine-color-dark-9);
+  background-image:
+    conic-gradient(
+      var(--mantine-color-dark-5) 25%,
+      transparent 25% 50%,
+      var(--mantine-color-dark-5) 50% 75%,
       transparent 75%
     );
   background-size: 32px 32px;

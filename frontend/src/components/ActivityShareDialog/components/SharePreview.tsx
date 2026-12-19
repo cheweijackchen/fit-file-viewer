@@ -5,10 +5,11 @@ import type { Ref } from 'react'
 import classes from './SharePreview.module.scss'
 
 export type PreviewBackdrop = 'dark' | 'light' | 'checker'
+export type PreviewSurface = PreviewBackdrop | 'checkerDark'
 
 interface Props {
   canvasRef: Ref<HTMLCanvasElement>;
-  backdrop: PreviewBackdrop;
+  backdrop: PreviewSurface;
 }
 
 /** Fills its parent (the parent decides the 9:16 size). */

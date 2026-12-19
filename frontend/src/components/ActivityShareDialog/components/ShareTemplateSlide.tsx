@@ -6,7 +6,7 @@ import { buildFontSampleText } from '@/lib/shareImage/format'
 import { renderShareImage } from '@/lib/shareImage/renderers'
 import { loadShareFonts, resolvePresetColor, resolveShadowColor, resolveShareColor, resolveShareFonts } from '@/lib/shareImage/resolveStyle'
 import type { ShareColor, ShareLabels, ShareRenderData, ShareTemplateId, ShareTextColorId } from '@/lib/shareImage/types'
-import { type PreviewBackdrop, SharePreview } from './SharePreview'
+import { type PreviewBackdrop, type PreviewSurface, SharePreview } from './SharePreview'
 
 const PREVIEW_SCALE = 0.5
 // Dragging the color picker emits a stream of values; the previews redraw only for the settled one.
@@ -25,6 +25,8 @@ interface Props {
 /** One carousel card: draws its template at reduced resolution. */
 export function ShareTemplateSlide({ templateId, data, color, textColor, labels, title, backdrop }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  // 透明棋盤格依文字色：白字用黑＋灰、黑字用白＋灰
+  const surface: PreviewSurface = backdrop === 'checker' && textColor === 'white' ? 'checkerDark' : backdrop
   const [previewColor] = useDebouncedValue(color, PREVIEW_COLOR_DEBOUNCE_MS)
   const [previewTextColor] = useDebouncedValue(textColor, PREVIEW_COLOR_DEBOUNCE_MS)
 
@@ -59,7 +61,7 @@ export function ShareTemplateSlide({ templateId, data, color, textColor, labels,
   return (
     <SharePreview
       canvasRef={canvasRef}
-      backdrop={backdrop}
+      backdrop={surface}
     />
   )
 }
