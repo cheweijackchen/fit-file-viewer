@@ -86,7 +86,7 @@ export function ImageSharePanel({ data, labels, settings, modeToggle, onColorPic
 
   if (!template) {
     return (
-      <div className="p-4">
+      <div className="px-4 pb-4">
         <Alert color="yellow">{t('noData')}</Alert>
       </div>
     )
@@ -94,7 +94,7 @@ export function ImageSharePanel({ data, labels, settings, modeToggle, onColorPic
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-5 overflow-y-auto p-4">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-5 overflow-y-auto px-4 pb-4">
         <ShareTemplateCarousel
           items={carouselItems}
           value={template}

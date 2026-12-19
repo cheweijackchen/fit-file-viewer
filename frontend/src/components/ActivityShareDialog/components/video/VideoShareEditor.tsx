@@ -116,7 +116,7 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-5 overflow-y-auto p-4">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-5 overflow-y-auto px-4 pb-4">
         <ShareTemplateCarousel
           items={carouselItems}
           value={template.id}

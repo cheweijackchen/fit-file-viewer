@@ -52,7 +52,7 @@ export function ActivityShareBody({ onColorPickerOpenChange }: Props) {
 
   if (!data) {
     return (
-      <div className="p-4">
+      <div className="px-4 pb-4">
         <Alert color="yellow">{t('noData')}</Alert>
       </div>
     )
