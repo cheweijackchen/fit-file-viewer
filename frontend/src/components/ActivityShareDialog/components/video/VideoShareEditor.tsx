@@ -181,7 +181,7 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
                   value: seconds * 1000,
                   label: `${seconds}`,
                 }))}
-                aria-label={t('video.duration')}
+                thumbLabel={t('video.duration')}
                 onChange={setDraftMs}
                 onChangeEnd={setDurationMs}
               />

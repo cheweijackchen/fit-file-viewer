@@ -87,7 +87,7 @@ export function VideoBackgroundControls({
                   step={ZOOM_STEP}
                   value={zoom}
                   label={value => `${value.toFixed(2)}×`}
-                  aria-label={t('video.zoom')}
+                  thumbLabel={t('video.zoom')}
                   onChange={onZoomChange}
                 />
                 <Button
