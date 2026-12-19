@@ -1,0 +1,43 @@
+import { measureTrack } from '../projection'
+import { buildShareStatItems, COLUMN_SUPPLEMENT_PRIORITY, pickSupplementalStat } from '../statItems'
+import { SHARE_CANVAS_HEIGHT, type ShareDrawOptions, type ShareRenderData } from '../types'
+import {
+  CONTENT_WIDTH,
+  drawStack,
+  drawTrack,
+  fitStatValueSize,
+  leftTitleBlock,
+  MARGIN_X,
+  stackedStatBlock,
+  TRACK_METRICS,
+  withTextShadow,
+} from './common'
+
+const TRACK_MAX_HEIGHT = 1700
+const TEXT_TOP = 150
+const ROW_GAP = 50
+
+/** The track fills the canvas as a backdrop; stats are listed top-down over it, left aligned. */
+export function drawTrackOverlay(ctx: CanvasRenderingContext2D, data: ShareRenderData, options: ShareDrawOptions) {
+  const size = measureTrack(data.trackPoints, CONTENT_WIDTH, TRACK_MAX_HEIGHT, TRACK_METRICS.padding)
+  drawTrack(ctx, data.trackPoints, {
+    x: MARGIN_X + ((CONTENT_WIDTH - size.width) / 2),
+    y: (SHARE_CANVAS_HEIGHT - size.height) / 2,
+    width: size.width,
+    height: size.height,
+  }, options)
+
+  const items = buildShareStatItems(data.stats, options.labels)
+  const rows = [items.distance, items.ascent, items.time, pickSupplementalStat(items, COLUMN_SUPPLEMENT_PRIORITY)]
+  const valueSize = fitStatValueSize(ctx, options, rows, CONTENT_WIDTH, {
+    base: 120,
+    min: 56 
+  })
+  drawStack([
+    ...leftTitleBlock(ctx, options),
+    ...rows.map((row, i) => ({
+      ...stackedStatBlock(ctx, options, row, MARGIN_X, valueSize, 'left'),
+      gapAfter: i < rows.length - 1 ? ROW_GAP : 0,
+    })),
+  ].map(block => withTextShadow(ctx, options, block)), ROW_GAP, TEXT_TOP)
+}

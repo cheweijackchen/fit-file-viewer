@@ -8,6 +8,7 @@ import { HeartRateZoneCard } from '@/components/HeartRateZoneCard'
 import { RecordsCard } from '@/components/RecordsCard'
 import { type TrackData } from '@/model/map'
 import { useFitDataStore } from '@/store/app/useFitDataStore'
+import { ActivityTitleBar } from './components/ActivityTitleBar'
 import { Banner } from './components/Banner'
 import { SummarySection } from './components/SummarySection'
 
@@ -38,7 +39,8 @@ export default function FitFileViewerPage() {
             className="py-4"
             px={24}
           >
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <ActivityTitleBar />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mt-4">
               <div className="lg:col-span-7 2xl:col-span-6">
                 <Stack gap="md">
                   <SummarySection></SummarySection>

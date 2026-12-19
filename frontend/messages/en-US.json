@@ -390,6 +390,67 @@
     },
     "emptyState": {
       "noDataFound": "No data found"
+    },
+    "share": {
+      "button": "Share",
+      "title": "Share Activity Image",
+      "templates": {
+        "trackStats": "Track + Stats Row",
+        "trackStatsColumn": "Track + Stats List",
+        "trackStatsGrid": "Track + 4 Stats",
+        "trackOverlay": "Track Overlay",
+        "statsColumn": "Stats List",
+        "bigNumber": "Big Number",
+        "bottomBar": "Bottom Bar",
+        "elevation": "Elevation Profile",
+        "trackElevation": "Track + Elevation",
+        "trackOnly": "Track Only"
+      },
+      "color": "Track color",
+      "textColor": "Text color",
+      "colors": {
+        "white": "White",
+        "black": "Black",
+        "brand": "Yellow",
+        "custom": "Custom"
+      },
+      "customColor": "Custom color",
+      "backdrop": "Preview background",
+      "backdrops": {
+        "dark": "Dark",
+        "light": "Light",
+        "checker": "Transparent"
+      },
+      "labels": {
+        "distance": "DISTANCE",
+        "ascent": "ELEVATION GAIN",
+        "time": "TIME",
+        "avgPace": "AVG PACE",
+        "avgHeartRate": "AVG HEART RATE",
+        "maxElevation": "MAX ELEVATION"
+      },
+      "defaultActivityName": "Activity",
+      "download": "Download PNG",
+      "systemShare": "Share",
+      "hint": "The image has a transparent background. Place it over your photo.",
+      "noData": "This file has no GPS track or elevation data, so no share image can be created.",
+      "errors": {
+        "renderFailed": "Failed to create the image. Please try again.",
+        "exportFailed": "Failed to export the image. Please try again.",
+        "downloadFailed": "Download failed",
+        "shareFailed": "Share failed",
+        "shareFailedMessage": "Could not share the image. Please try again.",
+        "copyFailed": "Copy failed",
+        "copyFailedMessage": "Could not copy the image. Please try again."
+      },
+      "showTitle": "Show activity name",
+      "titleInput": "Title text",
+      "titlePlaceholder": "Enter a title",
+      "copy": "Copy",
+      "copied": "Image copied to clipboard",
+      "prevTemplate": "Previous template",
+      "nextTemplate": "Next template",
+      "goToTemplate": "Go to template: {name}"
     }
   },
   "not-found": {

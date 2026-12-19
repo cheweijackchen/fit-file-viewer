@@ -1,0 +1,188 @@
+import { describe, expect, it } from 'vitest'
+import type { ParsedFit } from '@/model/fitParser'
+import { calcPaceSecPerKm, extractShareStats, findMaxElevationM } from './extract'
+import { fitSharedFontSize, formatShareDuration, formatSharePace } from './format'
+import { evenlySpacedCenters } from './layout'
+import {
+  buildShareStatItems,
+  COLUMN_SUPPLEMENT_PRIORITY,
+  GRID_SUPPLEMENT_PRIORITY,
+  pickSupplementalStat,
+} from './statItems'
+import { getAvailableTemplates } from './templates'
+import { SHARE_TEMPLATE_IDS, type ShareLabels, type ShareStats } from './types'
+
+const LABELS: ShareLabels = {
+  distance: 'D',
+  ascent: 'A',
+  time: 'T',
+  avgPace: 'P',
+  avgHeartRate: 'H',
+  maxElevation: 'M' 
+}
+
+function makeStats(overrides: Partial<ShareStats> = {}): ShareStats {
+  return {
+    distanceKm: 10,
+    ascentM: 500,
+    durationSec: 3600,
+    maxElevationM: 1200,
+    avgHeartRate: 140,
+    avgPaceSecPerKm: 360,
+    activityName: 'x',
+    ...overrides,
+  }
+}
+
+describe('pace', () => {
+  it('computes from average speed, falls back to distance/time, null otherwise', () => {
+    expect(calcPaceSecPerKm(10, 5, 1000)).toBe(360)
+    expect(calcPaceSecPerKm(0, 5, 1500)).toBe(300)
+    expect(calcPaceSecPerKm(undefined, 0, 0)).toBeNull()
+  })
+
+  it('formats m:ss and shows -- for unknown or zero', () => {
+    expect(formatSharePace(365)).toBe('6:05')
+    expect(formatSharePace(null)).toBe('--')
+    expect(formatSharePace(0)).toBe('--')
+    expect(formatSharePace(Infinity)).toBe('--')
+  })
+})
+
+describe('new stats extraction', () => {
+  it('reads average heart rate, pace and max elevation', () => {
+    const fit = {
+      sessions: [{
+        total_distance: 10,
+        total_timer_time: 3600,
+        enhanced_avg_speed: 10,
+        avg_heart_rate: 141.6 
+      }],
+      records: [{ altitude: 1 }, { enhanced_altitude: 2.5 }, { altitude: 2 }],
+    } as unknown as ParsedFit
+    const stats = extractShareStats(fit)
+    expect(stats.avgHeartRate).toBe(142)
+    expect(stats.avgPaceSecPerKm).toBe(360)
+    expect(stats.maxElevationM).toBe(2500)
+  })
+
+  it('returns null heart rate / elevation when missing', () => {
+    const stats = extractShareStats({
+      sessions: [{}],
+      records: [{}] 
+    } as unknown as ParsedFit)
+    expect(stats.avgHeartRate).toBeNull()
+    expect(stats.maxElevationM).toBeNull()
+  })
+
+  it('finds max elevation among 200k records without stack overflow', () => {
+    const records = Array.from({ length: 200_000 }, (_, i) => ({ altitude: i === 123_456 ? 3.9 : 1 }))
+    expect(findMaxElevationM(records)).toBe(3900)
+    expect(findMaxElevationM([])).toBeNull()
+  })
+})
+
+describe('supplemental stat selection', () => {
+  it('prefers heart rate, then max elevation (grid only), then pace', () => {
+    const full = buildShareStatItems(makeStats(), LABELS)
+    expect(pickSupplementalStat(full, COLUMN_SUPPLEMENT_PRIORITY).label).toBe('H')
+
+    const noHr = buildShareStatItems(makeStats({ avgHeartRate: null }), LABELS)
+    expect(pickSupplementalStat(noHr, COLUMN_SUPPLEMENT_PRIORITY).label).toBe('P')
+    expect(pickSupplementalStat(noHr, GRID_SUPPLEMENT_PRIORITY).label).toBe('M')
+
+    const bare = buildShareStatItems(makeStats({
+      avgHeartRate: null,
+      maxElevationM: null,
+      avgPaceSecPerKm: null 
+    }), LABELS)
+    expect(pickSupplementalStat(bare, GRID_SUPPLEMENT_PRIORITY).value).toBe('--')
+  })
+})
+
+describe('template availability', () => {
+  const ids = SHARE_TEMPLATE_IDS
+
+  it('lists every template when all data exists', () => {
+    expect(getAvailableTemplates(ids, {
+      track: true,
+      elevation: true,
+      distance: true,
+      stats: true 
+    })).toHaveLength(ids.length)
+  })
+
+  it('hides track templates without GPS and elevation templates without altitude', () => {
+    const noTrack = getAvailableTemplates(ids, {
+      track: false,
+      elevation: true,
+      distance: true,
+      stats: true 
+    })
+    expect(noTrack).toEqual(['statsColumn', 'bigNumber', 'bottomBar', 'elevation'])
+
+    const trackOnly = getAvailableTemplates(ids, {
+      track: true,
+      elevation: false,
+      distance: true,
+      stats: true 
+    })
+    expect(trackOnly).not.toContain('elevation')
+    expect(trackOnly).not.toContain('trackElevation')
+    expect(trackOnly).toContain('trackStats')
+    expect(trackOnly).toContain('trackOverlay')
+  })
+
+  it('requires GPS for trackOverlay and distance or time for bottomBar', () => {
+    const none = {
+      track: false,
+      elevation: false,
+      distance: false,
+      stats: false 
+    }
+    expect(getAvailableTemplates(['trackOverlay', 'bottomBar'], none)).toEqual([])
+    expect(getAvailableTemplates(['trackOverlay', 'bottomBar'], {
+      ...none,
+      track: true 
+    })).toEqual(['trackOverlay'])
+    expect(getAvailableTemplates(['trackOverlay', 'bottomBar'], {
+      ...none,
+      stats: true 
+    })).toEqual(['bottomBar'])
+  })
+
+  it('returns nothing when there is no data', () => {
+    expect(getAvailableTemplates(ids, {
+      track: false,
+      elevation: false,
+      distance: false,
+      stats: false 
+    })).toEqual([])
+  })
+
+  it('hides bigNumber when only a duration exists (would show 0.00 km)', () => {
+    const timeOnly = getAvailableTemplates(ids, {
+      track: false,
+      elevation: false,
+      distance: false,
+      stats: true 
+    })
+    expect(timeOnly).toEqual(['statsColumn', 'bottomBar'])
+  })
+})
+
+describe('layout helpers', () => {
+  it('computes evenly spaced cell centers', () => {
+    expect(evenlySpacedCenters(3, 0, 900)).toEqual([150, 450, 750])
+    expect(evenlySpacedCenters(2, 90, 900)).toEqual([315, 765])
+  })
+
+  it('shrinks a shared font size so double-digit-hour durations fit three columns', () => {
+    const measure = (text: string, size: number) => text.length * size * 0.6
+    const items = ['12.34 km', '1,234 m', formatShareDuration(45_296)]
+    expect(formatShareDuration(45_296)).toBe('12:34:56')
+    const size = fitSharedFontSize(items, 280, 84, 40, measure)
+    items.forEach(text => expect(measure(text, size)).toBeLessThanOrEqual(280))
+    expect(size).toBeLessThan(84)
+  })
+})

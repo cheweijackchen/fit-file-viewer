@@ -390,6 +390,67 @@
     },
     "emptyState": {
       "noDataFound": "找不到資料"
+    },
+    "share": {
+      "button": "分享",
+      "title": "分享活動圖片",
+      "templates": {
+        "trackStats": "軌跡＋橫列數據",
+        "trackStatsColumn": "軌跡＋直列數據",
+        "trackStatsGrid": "軌跡＋四宮格數據",
+        "trackOverlay": "軌跡疊字",
+        "statsColumn": "純數據直列",
+        "bigNumber": "大數字焦點",
+        "bottomBar": "底部資訊條",
+        "elevation": "海拔剖面",
+        "trackElevation": "軌跡＋海拔剖面",
+        "trackOnly": "純軌跡"
+      },
+      "color": "軌跡顏色",
+      "textColor": "文字顏色",
+      "colors": {
+        "white": "白色",
+        "black": "黑色",
+        "brand": "黃色",
+        "custom": "自訂"
+      },
+      "customColor": "自訂顏色",
+      "backdrop": "預覽底色",
+      "backdrops": {
+        "dark": "深色",
+        "light": "淺色",
+        "checker": "透明"
+      },
+      "labels": {
+        "distance": "距離",
+        "ascent": "總爬升",
+        "time": "時間",
+        "avgPace": "平均配速",
+        "avgHeartRate": "平均心率",
+        "maxElevation": "最高海拔"
+      },
+      "defaultActivityName": "活動",
+      "download": "下載 PNG",
+      "systemShare": "分享",
+      "hint": "圖片為透明背景，可疊在你的照片上使用。",
+      "noData": "此檔案沒有 GPS 軌跡或海拔資料，無法產生分享圖。",
+      "errors": {
+        "renderFailed": "圖片產生失敗，請稍後再試。",
+        "exportFailed": "圖片匯出失敗，請稍後再試。",
+        "downloadFailed": "下載失敗",
+        "shareFailed": "分享失敗",
+        "shareFailedMessage": "無法分享圖片，請稍後再試。",
+        "copyFailed": "複製失敗",
+        "copyFailedMessage": "無法複製圖片，請稍後再試。"
+      },
+      "showTitle": "顯示活動名稱",
+      "titleInput": "標題文字",
+      "titlePlaceholder": "輸入標題",
+      "copy": "複製",
+      "copied": "圖片已複製到剪貼簿",
+      "prevTemplate": "上一個模板",
+      "nextTemplate": "下一個模板",
+      "goToTemplate": "前往模板：{name}"
     }
   },
   "not-found": {
