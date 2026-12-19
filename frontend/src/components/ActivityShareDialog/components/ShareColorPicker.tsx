@@ -80,6 +80,7 @@ export function ShareColorPicker({ value, onChange, onOpenChange }: Props) {
             <ColorSwatch
               withShadow
               component="button"
+              className="cursor-pointer"
               type="button"
               size={28}
               color={isCustom ? value.value : 'transparent'}
@@ -111,6 +112,7 @@ export function ShareColorPicker({ value, onChange, onOpenChange }: Props) {
             <ColorSwatch
               withShadow
               component="button"
+              className="cursor-pointer"
               type="button"
               size={28}
               color={getShareColorVariable(id)}

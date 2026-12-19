@@ -25,6 +25,7 @@ export function ShareTextColorPicker({ value, onChange }: Props) {
           <ColorSwatch
             withShadow
             component="button"
+            className="cursor-pointer"
             type="button"
             size={28}
             color={getShareColorVariable(id)}
