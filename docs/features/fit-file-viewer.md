@@ -79,26 +79,29 @@ export type ParsedRecord = Omit<OriginalRecord, 'timestamp'> & { timestamp: Date
 ### 活動分享圖（Share Image）
 類 Strava 的透明背景分享圖，入口為頁面內標題列右側的分享 icon（`app/[locale]/fit-file-viewer/components/ActivityTitleBar.tsx`）。header 的桌機導覽在 `lg` 以上才顯示，header CTA 的文字 label 在 `md`~`lg` 之間隱藏、`xl` 以上顯示，避免 850px 左右時被擠出 header。
 
-- **輸出**：1080×1920 透明 PNG，**完全不填背景**，使用者自行疊在照片上
+- **輸出**：預設 1080×1920 透明 PNG（橫式模板 `bottomBarLandscape` 為 1920×1080），**完全不填背景**，使用者自行疊在照片上
 - **模板**（`ShareTemplateId`，輪播呈現，不可用的不放進輪播）：
   - `trackStats`：軌跡＋橫列三數據（距離／總爬升／時間）；需 GPS
   - `trackStatsColumn`：軌跡＋直列三數據；需 GPS
   - `trackStatsGrid`：軌跡＋2×2 四數據，第四格依序用平均心率→最高海拔→平均配速；需 GPS
-  - `trackOverlay`（軌跡疊字）：軌跡放大成底（960×1700 內等比置中），文字靠左由上而下疊在其上（標題→距離→總爬升→時間→平均心率／配速，label 在上、數值在下），文字加對比色陰影以維持可讀；需 GPS
+  - `trackOverlay`（軌跡疊字）：軌跡放大成底（960×1700 內等比置中），文字整組水平、垂直置中於畫面中央（標題→距離→總爬升→時間→平均心率／配速，label 在上、數值在下，皆置中對齊），文字加對比色陰影以維持可讀；需 GPS
   - `statsColumn`：無軌跡，四數據直列（第四項為平均心率，缺則平均配速）；需有距離或時間
   - `bigNumber`：超大距離數字＋一行總爬升與時間；需有距離（只有時間會顯示 0.00 km，故不提供）
+  - `bottomBarLandscape`（底部資訊條・橫式）：1920×1080，版面同 `bottomBar`（共用 `drawBar`，以 `BarLayout` 參數化），整體放大：左右邊界 80、距底 80、縮圖 300、標題 72、數據行 64；可用條件同 `bottomBar`；匯出檔名加 `-landscape`
   - `bottomBar`（底部資訊條）：上方全空，內容集中在底部（距底 120px 安全邊距）：左側 180px 軌跡縮圖（有 GPS 時）、右側標題＋一行 `12.00 km · +1,200 m · 6:00:00`（單位較小，以 fit 避免超寬）；無 GPS 時文字置中；需距離或時間
   - `elevation`：海拔剖面（標最高點）＋總爬升／距離；需海拔
   - `trackElevation`：上軌跡、中剖面、下三數據；需 GPS 與海拔
   - `trackOnly`：純軌跡＋標題；需 GPS
+  - **順序**：`SHARE_TEMPLATE_IDS` 即輪播順序：trackOnly、trackStatsColumn、trackStats、trackStatsGrid、trackOverlay、statsColumn、bigNumber、bottomBar、bottomBarLandscape、elevation、trackElevation；預設選第一個可用模板
+  - **模板尺寸**：`templates.ts` 的 `getTemplateSize(id)`（未宣告者為 1080×1920）；`renderShareImage`、預覽 canvas、預產 File 與輪播卡片皆依模板尺寸。輪播橫式卡片高度依寬度 `min(slide-h×16/9, 640px, 80vw)` 保持 16:9，首尾 spacer 依首／尾卡寬度計算
   - 新增模板：在 `renderers/` 加 draw 函式、登記於 `renderers/index.ts`，並在 `templates.ts` 定義可用條件
 - **標題**：Dialog 內可開關「顯示活動名稱」並自訂文字（預設為去副檔名的檔名）；標題是堆疊的一個區塊（trackOnly／elevation／bigNumber 在最下，其餘在最上），過長截斷加 …；不畫任何浮水印
 - **版面（依實際高度堆疊）**：每個模板由多個區塊（標題、軌跡、剖面、數據列）組成，`renderers/common.ts` 的 `drawStack` 用 `layout.ts` 的 `stackBlocks(heights, gap, canvasHeight)` 依實際高度排列並**整組垂直置中**（超過畫布高度時從 0 開始）。軌跡以 `projection.ts` 的 `measureTrack` 量出等比縮放後的真實高寬（含 32px padding），區塊高度即軌跡實際高度，數據列因此緊貼軌跡下方；各模板有軌跡最大高度上限（約 800–1500）避免極窄長軌跡擠掉數據。區塊預設間距 60
 - **邊界與字級**：左右邊界 60（內容寬 960）；數值基準字級 104（直列模板 120／140、bigNumber 300），由 `fitStatValueSize` 依欄寬縮小且單位也計入寬度；單位字級 = 數值 × 0.5、不小於 30；標籤 34；標題 52（trackOnly 64）
 - **預覽與效能**：輪播每張卡以 0.5 倍解析度繪製（同一套 1080×1920 座標，`renderShareImage` 的 `scale` 參數）；匯出時只對目前選中模板以全尺寸渲染並預產 PNG File（維持 iOS 分享的 user activation）
 - **底色**：預覽底色預設深色；切換文字顏色時自動配對，之後可手動改
-- **顏色拆分**：「軌跡顏色」只控制圖形（軌跡線、起點圓點、海拔剖面描邊與填色、峰值圓點）；「文字顏色」只能選白或黑，控制所有文字（標題、數值、單位、label、峰值數字）。預設皆為白。預覽底色**依文字顏色**自動配對（白字→深底、黑字→淺底），改軌跡色不影響底色。renderer options 為 `trackColor`／`textColor`／`shadowColor`（與文字色對比，僅 `trackOverlay` 用來畫文字陰影，shadow blur 不隨 canvas scale，故手動乘上 scale）
-- **軌跡顏色**：白／黑／品牌黃三個預設，外加「自訂」（Popover 內 Mantine `ColorPicker`，hex、不透明；色值經 `parseOpaqueColor` 驗證，失敗不套用；打開時初始值為目前選中色，不寫死預設）。狀態為 `ShareColor`（preset id 或 custom 值）。預覽背景由文字色決定（`getBackdropForText`）；拖曳時輪播預覽以 60ms debounce 重繪（字型載入結果以 `loadShareFonts` 快取共用）、全尺寸 PNG 預產（軌跡色與文字色皆）debounce 250ms，期間下載／分享／複製維持 loading。Popover 開啟時按 Escape 只關 Popover：`ShareColorPicker` 經 `onOpenChange` 把開關狀態回報給 `ActivityShareDialog`，Modal 設 `closeOnEscape={!pickerOpened}`，第一次 Escape 關 Popover、第二次才關 Modal（Mantine Modal 在 window capture 監聽 Escape，無法用 `stopPropagation` 攔）。自訂色 swatch 因 Popover 受控，需自行掛 `onClick` 切換；虛線框畫在外層 wrapper（Mantine ColorSwatch 根節點 `border: none` 會蓋掉 Tailwind border）。預設色執行時從 Mantine CSS 變數（`--mantine-color-*`）讀值
+- **顏色拆分**：「軌跡顏色」只控制圖形（軌跡線、起點圓點、海拔剖面描邊與填色、峰值圓點）；「文字顏色」只能選白或黑，控制所有文字（標題、數值、單位、label、峰值數字）。文字預設白、軌跡預設品牌黃。預覽底色**依文字顏色**自動配對（白字→深底、黑字→淺底），改軌跡色不影響底色。renderer options 為 `trackColor`／`textColor`／`shadowColor`（與文字色對比，僅 `trackOverlay` 用來畫文字陰影，shadow blur 不隨 canvas scale，故手動乘上 scale）
+- **軌跡顏色**：選項由左至右：自訂、品牌黃、白、黑（`SHARE_COLOR_IDS` 順序為 brand、white、black，自訂在最前；白、黑與下方文字色的白、黑對齊在同一欄，兩列 swatch wrapper 尺寸與間距一致且靠右）。自訂為（Popover 內 Mantine `ColorPicker`，hex、不透明；色值經 `parseOpaqueColor` 驗證，失敗不套用；打開時初始值為目前選中色，不寫死預設）。狀態為 `ShareColor`（preset id 或 custom 值）。預覽背景由文字色決定（`getBackdropForText`）；拖曳時輪播預覽以 60ms debounce 重繪（字型載入結果以 `loadShareFonts` 快取共用）、全尺寸 PNG 預產（軌跡色與文字色皆）debounce 250ms，期間下載／分享／複製維持 loading。Popover 開啟時按 Escape 只關 Popover：`ShareColorPicker` 經 `onOpenChange` 把開關狀態回報給 `ActivityShareDialog`，Modal 設 `closeOnEscape={!pickerOpened}`，第一次 Escape 關 Popover、第二次才關 Modal（Mantine Modal 在 window capture 監聽 Escape，無法用 `stopPropagation` 攔）。自訂色 swatch 因 Popover 受控，需自行掛 `onClick` 切換；虛線框畫在外層 wrapper（Mantine ColorSwatch 根節點 `border: none` 會蓋掉 Tailwind border）。預設色執行時從 Mantine CSS 變數（`--mantine-color-*`）讀值
 - **字型**：從 `<body>` 的 next/font 變數讀出實際 family，繪製前以 `document.fonts.load` 預載；next/font 的 `* Fallback` 面在沒有該系統字型的平台（Linux、多數 Android）會 reject，`loadShareFonts` 用 `Promise.allSettled`，失敗不阻斷繪製（canvas 退回下一個 family），整個頁面生命週期只 `console.warn` 一次
 - **Dialog 佈局**：Modal 以 `ActivityShareDialog.module.scss`（`classNames`）改為 flex column：header 與底部按鈕列固定，中間內容區 `overflow-y-auto`，手機全螢幕時提示文字也能完整捲出
 - **匯出**：下載 PNG、複製到剪貼簿（`ClipboardItem` 可用時）；三顆按鈕固定在 Dialog 底部；`navigator.canShare({ files })` 為 true 時才顯示系統分享，使用者取消（AbortError）不視為錯誤

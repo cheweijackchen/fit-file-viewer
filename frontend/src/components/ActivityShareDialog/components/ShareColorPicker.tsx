@@ -67,30 +67,6 @@ export function ShareColorPicker({ value, onChange, onOpenChange }: Props) {
 
   return (
     <div className="flex gap-3">
-      {SHARE_COLOR_IDS.map((id) => {
-        const selected = value.kind === 'preset' && value.id === id
-        return (
-          <div
-            key={id}
-            className={clsx(SWATCH_WRAPPER, selected && SELECTED_RING)}
-          >
-            <ColorSwatch
-              withShadow
-              component="button"
-              type="button"
-              size={28}
-              color={getShareColorVariable(id)}
-              aria-label={t(`colors.${id}`)}
-              aria-pressed={selected}
-              title={t(`colors.${id}`)}
-              onClick={() => onChange({
-                kind: 'preset',
-                id 
-              })}
-            />
-          </div>
-        )
-      })}
       <Popover
         withArrow
         opened={pickerOpened}
@@ -125,6 +101,30 @@ export function ShareColorPicker({ value, onChange, onOpenChange }: Props) {
           />
         </Popover.Dropdown>
       </Popover>
+      {SHARE_COLOR_IDS.map((id) => {
+        const selected = value.kind === 'preset' && value.id === id
+        return (
+          <div
+            key={id}
+            className={clsx(SWATCH_WRAPPER, selected && SELECTED_RING)}
+          >
+            <ColorSwatch
+              withShadow
+              component="button"
+              type="button"
+              size={28}
+              color={getShareColorVariable(id)}
+              aria-label={t(`colors.${id}`)}
+              aria-pressed={selected}
+              title={t(`colors.${id}`)}
+              onClick={() => onChange({
+                kind: 'preset',
+                id 
+              })}
+            />
+          </div>
+        )
+      })}
     </div>
   )
 }

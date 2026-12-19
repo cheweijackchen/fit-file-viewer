@@ -37,20 +37,22 @@ export interface ElevationProfile {
 }
 
 export const SHARE_TEMPLATE_IDS = [
-  'trackStats',
+  'trackOnly',
   'trackStatsColumn',
+  'trackStats',
   'trackStatsGrid',
   'trackOverlay',
   'statsColumn',
   'bigNumber',
   'bottomBar',
+  'bottomBarLandscape',
   'elevation',
   'trackElevation',
-  'trackOnly',
 ] as const
 export type ShareTemplateId = typeof SHARE_TEMPLATE_IDS[number]
 
-export const SHARE_COLOR_IDS = ['white', 'black', 'brand'] as const
+/** Display order of the track color presets (the custom swatch comes first in the UI). */
+export const SHARE_COLOR_IDS = ['brand', 'white', 'black'] as const
 export type ShareColorId = typeof SHARE_COLOR_IDS[number]
 
 /** Foreground color: one of the presets, or an opaque value the user picked at runtime. */
@@ -97,3 +99,6 @@ export interface ShareDrawOptions {
 
 export const SHARE_CANVAS_WIDTH = 1080
 export const SHARE_CANVAS_HEIGHT = 1920
+
+export const LANDSCAPE_CANVAS_WIDTH = 1920
+export const LANDSCAPE_CANVAS_HEIGHT = 1080

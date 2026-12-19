@@ -5,6 +5,7 @@ import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import { type ReactNode, useEffect, useRef } from 'react'
+import { getTemplateSize } from '@/lib/shareImage/templates'
 import type { ShareTemplateId } from '@/lib/shareImage/types'
 
 interface Props {
@@ -12,6 +13,16 @@ interface Props {
   value: ShareTemplateId;
   onChange: (value: ShareTemplateId) => void;
   renderSlide: (id: ShareTemplateId) => ReactNode;
+}
+
+function isLandscape(id: ShareTemplateId): boolean {
+  const { width, height } = getTemplateSize(id)
+  return width > height
+}
+
+// Half of a slide's width, used so the first and last slide can reach the center.
+function halfSlideWidth(id: ShareTemplateId | undefined): string {
+  return id && isLandscape(id) ? 'calc(var(--land-w)/2)' : 'calc(var(--slide-h)*9/32)'
 }
 
 function centerSlide(container: HTMLElement, slide: HTMLElement, behavior: ScrollBehavior) {
@@ -85,7 +96,7 @@ export function ShareTemplateCarousel({ templates, value, onChange, renderSlide 
       <div className="relative">
         <div
           ref={containerRef}
-          className="relative flex snap-x snap-mandatory gap-4 overflow-x-auto py-1 [--slide-h:min(52vh,560px)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="relative flex snap-x snap-mandatory gap-4 overflow-x-auto py-1 items-center [--land-w:min(calc(var(--slide-h)*16/9),640px,80vw)] [--slide-h:min(52vh,560px)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           onScroll={handleScroll}
           onPointerDown={() => {
             targetRef.current = null
@@ -94,7 +105,10 @@ export function ShareTemplateCarousel({ templates, value, onChange, renderSlide 
             targetRef.current = null
           }}
         >
-          <div className="w-[calc(50%_-_var(--slide-h)*9/32)] shrink-0" />
+          <div
+            className="shrink-0"
+            style={{ width: `calc(50% - ${halfSlideWidth(templates[0])})` }}
+          />
           {templates.map((id, i) => (
             <div
               key={id}
@@ -102,7 +116,8 @@ export function ShareTemplateCarousel({ templates, value, onChange, renderSlide 
                 slideRefs.current[i] = el
               }}
               className={clsx(
-                'h-(--slide-h) aspect-[9/16] shrink-0 cursor-pointer snap-center rounded-md transition-all',
+                'shrink-0 cursor-pointer snap-center rounded-md transition-all',
+                isLandscape(id) ? 'w-(--land-w) aspect-video' : 'h-(--slide-h) aspect-[9/16]',
                 id === value ? 'outline-2 outline-(--mantine-color-yellow-5)' : 'opacity-50 scale-95',
               )}
               onClick={() => scrollToIndex(i)}
@@ -110,7 +125,10 @@ export function ShareTemplateCarousel({ templates, value, onChange, renderSlide 
               {renderSlide(id)}
             </div>
           ))}
-          <div className="w-[calc(50%_-_var(--slide-h)*9/32)] shrink-0" />
+          <div
+            className="shrink-0"
+            style={{ width: `calc(50% - ${halfSlideWidth(templates.at(-1))})` }}
+          />
         </div>
         <div className="absolute top-1/2 left-1 -translate-y-1/2">
           <ActionIcon

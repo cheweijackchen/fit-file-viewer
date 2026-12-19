@@ -39,13 +39,14 @@ export function useShareExport(activityName: string) {
     typeof ClipboardItem !== 'undefined' &&
     !!navigator.clipboard?.write
   ))
-  const fileName = `${sanitizeFileName(activityName)}-share.png`
+  const baseName = sanitizeFileName(activityName)
 
   /** Encodes the canvas to a PNG File. The caller commits it with `setFile` once it is still current. */
   const createFile = useCallback(async (canvas: HTMLCanvasElement) => {
     const blob = await toBlob(canvas)
-    return new File([blob], fileName, { type: 'image/png' })
-  }, [fileName])
+    const suffix = canvas.width > canvas.height ? '-landscape' : ''
+    return new File([blob], `${baseName}-share${suffix}.png`, { type: 'image/png' })
+  }, [baseName])
 
   const setFile = useCallback((file: File | null) => {
     fileRef.current = file

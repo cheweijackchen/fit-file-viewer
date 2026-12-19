@@ -6,18 +6,19 @@ import {
   drawStack,
   drawTrack,
   fitStatValueSize,
-  leftTitleBlock,
   MARGIN_X,
   stackedStatBlock,
+  titleBlock,
   TRACK_METRICS,
   withTextShadow,
 } from './common'
 
 const TRACK_MAX_HEIGHT = 1700
-const TEXT_TOP = 150
+const CENTER_X = MARGIN_X + (CONTENT_WIDTH / 2)
+const TITLE_GAP = 90
 const ROW_GAP = 50
 
-/** The track fills the canvas as a backdrop; stats are listed top-down over it, left aligned. */
+/** The track fills the canvas as a backdrop; stats are listed top-down over it, centered in the middle of the canvas. */
 export function drawTrackOverlay(ctx: CanvasRenderingContext2D, data: ShareRenderData, options: ShareDrawOptions) {
   const size = measureTrack(data.trackPoints, CONTENT_WIDTH, TRACK_MAX_HEIGHT, TRACK_METRICS.padding)
   drawTrack(ctx, data.trackPoints, {
@@ -34,10 +35,10 @@ export function drawTrackOverlay(ctx: CanvasRenderingContext2D, data: ShareRende
     min: 56 
   })
   drawStack([
-    ...leftTitleBlock(ctx, options),
+    ...titleBlock(ctx, options, 52, TITLE_GAP),
     ...rows.map((row, i) => ({
-      ...stackedStatBlock(ctx, options, row, MARGIN_X, valueSize, 'left'),
+      ...stackedStatBlock(ctx, options, row, CENTER_X, valueSize),
       gapAfter: i < rows.length - 1 ? ROW_GAP : 0,
     })),
-  ].map(block => withTextShadow(ctx, options, block)), ROW_GAP, TEXT_TOP)
+  ].map(block => withTextShadow(ctx, options, block)), ROW_GAP)
 }

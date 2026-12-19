@@ -20,7 +20,7 @@ export function ShareTextColorPicker({ value, onChange }: Props) {
       {SHARE_TEXT_COLOR_IDS.map(id => (
         <div
           key={id}
-          className={clsx('rounded-full p-0.5', value === id && 'outline-2 outline-(--mantine-color-yellow-5)')}
+          className={clsx('rounded-full border border-transparent p-0.5', value === id && 'outline-2 outline-(--mantine-color-yellow-5)')}
         >
           <ColorSwatch
             withShadow

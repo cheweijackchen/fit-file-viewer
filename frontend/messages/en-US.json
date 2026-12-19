@@ -402,6 +402,7 @@
         "statsColumn": "Stats List",
         "bigNumber": "Big Number",
         "bottomBar": "Bottom Bar",
+        "bottomBarLandscape": "Bottom Bar (Landscape)",
         "elevation": "Elevation Profile",
         "trackElevation": "Track + Elevation",
         "trackOnly": "Track Only"

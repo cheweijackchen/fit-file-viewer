@@ -45,7 +45,7 @@ export function ActivityShareBody({ onColorPickerOpenChange }: Props) {
   const [selectedTemplate, setSelectedTemplate] = useState<ShareTemplateId | null>(null)
   const [color, setColor] = useState<ShareColor>({
     kind: 'preset',
-    id: 'white' 
+    id: 'brand' 
   })
   const [textColor, setTextColor] = useState<ShareTextColorId>('white')
   const [backdrop, setBackdrop] = useState<PreviewBackdrop>('dark')

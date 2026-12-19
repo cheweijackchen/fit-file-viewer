@@ -9,7 +9,7 @@ import {
   GRID_SUPPLEMENT_PRIORITY,
   pickSupplementalStat,
 } from './statItems'
-import { getAvailableTemplates } from './templates'
+import { getAvailableTemplates, getTemplateSize } from './templates'
 import { SHARE_TEMPLATE_IDS, type ShareLabels, type ShareStats } from './types'
 
 const LABELS: ShareLabels = {
@@ -119,7 +119,7 @@ describe('template availability', () => {
       distance: true,
       stats: true 
     })
-    expect(noTrack).toEqual(['statsColumn', 'bigNumber', 'bottomBar', 'elevation'])
+    expect(noTrack).toEqual(['statsColumn', 'bigNumber', 'bottomBar', 'bottomBarLandscape', 'elevation'])
 
     const trackOnly = getAvailableTemplates(ids, {
       track: true,
@@ -167,7 +167,27 @@ describe('template availability', () => {
       distance: false,
       stats: true 
     })
-    expect(timeOnly).toEqual(['statsColumn', 'bottomBar'])
+    expect(timeOnly).toEqual(['statsColumn', 'bottomBar', 'bottomBarLandscape'])
+  })
+})
+
+describe('template order and canvas size', () => {
+  it('lists pure track first and track + stats list second', () => {
+    expect(SHARE_TEMPLATE_IDS.slice(0, 2)).toEqual(['trackOnly', 'trackStatsColumn'])
+    expect(SHARE_TEMPLATE_IDS.indexOf('bottomBarLandscape')).toBe(SHARE_TEMPLATE_IDS.indexOf('bottomBar') + 1)
+  })
+
+  it('uses a 1920×1080 canvas for the landscape bar and 1080×1920 elsewhere', () => {
+    expect(getTemplateSize('bottomBarLandscape')).toEqual({
+      width: 1920,
+      height: 1080 
+    })
+    SHARE_TEMPLATE_IDS.filter(id => id !== 'bottomBarLandscape').forEach((id) => {
+      expect(getTemplateSize(id)).toEqual({
+        width: 1080,
+        height: 1920 
+      })
+    })
   })
 })
 
