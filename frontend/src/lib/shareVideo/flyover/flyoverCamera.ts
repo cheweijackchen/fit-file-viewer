@@ -3,7 +3,19 @@ import {
   FLYOVER_DEFAULT_CAMERA_DISTANCE,
   FLYOVER_DISTANCE_FACTORS,
   FLYOVER_FOLLOW_DISTANCE,
+  FLYOVER_MARKER_CLEARANCE_M,
+  FLYOVER_MARKER_FADE_GRID_MS,
+  FLYOVER_MARKER_FADE_SIGMA_SECONDS,
+  FLYOVER_MARKER_SCREEN_Y,
   FLYOVER_MAX_TURN_DEG_PER_SEC,
+  FLYOVER_OCCLUSION_CLEARANCE_M,
+  FLYOVER_OCCLUSION_GRID_MS,
+  FLYOVER_OCCLUSION_LEAD_SECONDS,
+  FLYOVER_OCCLUSION_RAY_SAMPLES,
+  FLYOVER_OCCLUSION_ROUTE_OFFSETS,
+  FLYOVER_PITCH_MIN,
+  FLYOVER_PITCH_SEARCH_STEP,
+  FLYOVER_ALTITUDE_SMOOTH_RATIO,
   FLYOVER_OUTRO_ORBIT_DEG,
   FLYOVER_FLAT_MARGIN,
   FLYOVER_PANORAMA_MARGIN,
@@ -12,9 +24,12 @@ import {
   FLYOVER_SPEED_RAMP,
   MAP_VERTICAL_FOV_RAD,
 } from './constants'
+import type { ElevationSampler } from './demSampler'
 import { computeFlyoverSegments } from './flyoverTimeline'
-import { lerp, lerpLog, normalizeDegrees } from './geo'
+import { lerp, lerpLog, normalizeDegrees, smoothGaussian } from './geo'
+import { toCameraPose } from './mapCamera'
 import { buildFlyoverRoute, type FlyoverGeoPoint, type FlyoverRoute, type FlyoverTrackPoint } from './route'
+import { TERRAIN_EXAGGERATION } from '../../mapTiles'
 import { clamp01, easeInOutCubic } from '../timeline'
 import type { FlyoverCameraDistance } from '../types'
 
@@ -24,13 +39,20 @@ export interface FlyoverCameraState {
   distanceM: number;
   /** Compass heading the camera faces, [0, 360). */
   bearingDeg: number;
+  /** Where the camera sits: `distanceM` away from `target` at this pitch. */
   pitchDeg: number;
+  /** Extra tilt of the view direction only (degrees), which moves the target down the screen without moving the camera. */
+  aimOffsetDeg: number;
 }
 
 export interface FlyoverFrame {
   camera: FlyoverCameraState;
   /** Share (0..1) of the route already flown; 0 during the intro, 1 during the outro. */
   progress: number;
+  /** 0..1 opacity of the moving point: it fades out while terrain hides it. */
+  markerAlpha: number;
+  /** true = `camera.target.altM` is the sampled terrain height (exact, deterministic); false = the GPS altitude only. */
+  groundFromTerrain: boolean;
 }
 
 export interface FlyoverCameraParams {
@@ -38,6 +60,8 @@ export interface FlyoverCameraParams {
   cameraDistance?: FlyoverCameraDistance;
   /** Frame width / height (9 / 16 for the share video); decides how far the panorama must pull back. */
   aspect: number;
+  /** Terrain heights for occlusion avoidance and aiming; absent = no avoidance (e.g. while the terrain is loading). */
+  terrain?: ElevationSampler | null;
 }
 
 export interface FlyoverCamera {
@@ -48,12 +72,16 @@ export interface FlyoverCamera {
   flatDistanceM: number;
   followDistanceM: number;
   route: FlyoverRoute;
+  /** Line-of-sight test against the same terrain the camera uses (for tests). */
+  isClear: (from: { lng: number; lat: number; altitudeM: number; }, to: FlyoverGeoPoint, clearanceM: number) => boolean;
   /** Pure and deterministic: the same `tMs` always yields the same frame. */
   frameAt: (tMs: number) => FlyoverFrame;
 }
 
 const TAN_HALF_V = Math.tan(MAP_VERTICAL_FOV_RAD / 2)
 const DEG = Math.PI / 180
+/** Tilt (degrees) that puts the target at FLYOVER_MARKER_SCREEN_Y of the frame height. */
+export const FLYOVER_AIM_OFFSET_DEG = Math.atan((FLYOVER_MARKER_SCREEN_Y - 0.5) * 2 * TAN_HALF_V) / DEG
 
 export function getFollowDistanceM(totalM: number, cameraDistance: FlyoverCameraDistance): number {
   const { ratio, minM, maxM } = FLYOVER_FOLLOW_DISTANCE
@@ -95,8 +123,28 @@ export function travelProgress(tau: number, ramp = FLYOVER_SPEED_RAMP): number {
   return cruise * ((ramp / 2) + (x - ramp))
 }
 
+/** Smoothed `values` sampled at `index` (linear between entries). */
+function sampleTable(values: readonly number[], index: number): number {
+  const clamped = Math.min(values.length - 1, Math.max(0, index))
+  const i = Math.floor(clamped)
+  const next = Math.min(i + 1, values.length - 1)
+  return lerp(values[i], values[next], clamped - i)
+}
+
+/** Minimum over +-`radius` entries (a camera that must rise at some moment has to start rising `radius` earlier). */
+function erodeMin(values: readonly number[], radius: number): number[] {
+  return values.map((_, i) => {
+    let min = Infinity
+    for (let j = Math.max(0, i - radius); j <= Math.min(values.length - 1, i + radius); j++) {
+      min = Math.min(min, values[j])
+    }
+    return min
+  })
+}
+
 export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params: FlyoverCameraParams): FlyoverCamera {
   const { durationMs, aspect } = params
+  const terrain = params.terrain ?? null
   const cameraDistance = params.cameraDistance ?? FLYOVER_DEFAULT_CAMERA_DISTANCE
   const route = buildFlyoverRoute(points)
   const { totalM } = route
@@ -104,8 +152,34 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
   const followDistanceM = getFollowDistanceM(totalM, cameraDistance)
   const { introEnd, travelEnd, outroEnd, flatTransitionEnd } = computeFlyoverSegments(durationMs)
 
-  const startPoint = route.pointAt(0)
-  const endPoint = route.pointAt(totalM)
+  // Ground height under the route as the map draws it: sampled terrain, else the exaggerated GPS altitude.
+  const sampleCount = route.samples.length
+  const stepM = totalM / (sampleCount - 1)
+  const groundRaw = route.samples.map((_, k) => {
+    const at = route.pointAt(k * stepM)
+    return terrain?.(at.lng, at.lat) ?? (at.altM * TERRAIN_EXAGGERATION)
+  })
+  const ground = smoothGaussian(groundRaw, (FLYOVER_ALTITUDE_SMOOTH_RATIO * (sampleCount - 1)) / 4)
+  const centerGround = ground.reduce((sum, g) => sum + g, 0) / sampleCount
+
+  function groundAt(distanceM: number): number {
+    return sampleTable(ground, stepM > 0 ? distanceM / stepM : 0)
+  }
+
+  function pointOnRoute(distanceM: number): FlyoverGeoPoint {
+    const clamped = Math.min(totalM, Math.max(0, distanceM))
+    return {
+      ...route.pointAt(clamped),
+      altM: groundAt(clamped) 
+    }
+  }
+
+  const center: FlyoverGeoPoint = {
+    ...route.center,
+    altM: centerGround 
+  }
+  const startPoint = pointOnRoute(0)
+  const endPoint = pointOnRoute(totalM)
   const startHeading = route.headingAt(0)
   const endHeading = route.headingAt(totalM)
   const endBearing = endHeading + FLYOVER_OUTRO_ORBIT_DEG
@@ -167,56 +241,151 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
     }
   }
 
-  function frameAt(rawMs: number): FlyoverFrame {
-    const tMs = Math.min(durationMs, Math.max(0, Number.isFinite(rawMs) ? rawMs : 0))
+  /** A route point at its raw terrain height: sight lines end on the real ground, not on the smoothed profile. */
+  function sightPoint(distanceM: number): FlyoverGeoPoint {
+    const point = pointOnRoute(distanceM)
+    return {
+      ...point,
+      altM: terrain?.(point.lng, point.lat) ?? point.altM 
+    }
+  }
+
+  /** true when the straight line from the camera to `to` stays `clearanceM` above the sampled terrain. */
+  function isClear(from: { lng: number; lat: number; altitudeM: number; }, to: FlyoverGeoPoint, clearanceM: number): boolean {
+    if (!terrain) {
+      return true
+    }
+    // Stop short of the end: the point itself sits on the ground.
+    const reach = 0.92
+    for (let i = 1; i <= FLYOVER_OCCLUSION_RAY_SAMPLES; i++) {
+      const u = (i / FLYOVER_OCCLUSION_RAY_SAMPLES) * reach
+      const height = terrain(lerp(from.lng, to.lng, u), lerp(from.lat, to.lat, u))
+      if (height !== null && height + clearanceM > lerp(from.altitudeM, to.altM, u)) {
+        return false
+      }
+    }
+    return true
+  }
+
+  /** Largest pitch (<= the follow pitch) from which the moving point and the route around it stay in sight. */
+  function requiredPitchAt(distanceAlongM: number, bearingDeg: number): number {
+    const marker = pointOnRoute(distanceAlongM)
+    const targets = FLYOVER_OCCLUSION_ROUTE_OFFSETS.map(offset => sightPoint(distanceAlongM + (offset * followDistanceM)))
+    for (let pitch: number = FLYOVER_PITCH.follow; pitch > FLYOVER_PITCH_MIN; pitch -= FLYOVER_PITCH_SEARCH_STEP) {
+      const pose = toCameraPose({
+        target: marker,
+        distanceM: followDistanceM,
+        bearingDeg,
+        pitchDeg: pitch,
+        aimOffsetDeg: 0,
+      }, marker.altM)
+      if (targets.every(target => isClear(pose, target, FLYOVER_OCCLUSION_CLEARANCE_M))) {
+        return pitch
+      }
+    }
+    return FLYOVER_PITCH_MIN
+  }
+
+  // Follow pitch over the travel: lowered (camera higher) where terrain would hide the route, computed for the
+  // whole travel up front so the camera can start rising early and settle smoothly.
+  const travelMs = travelEnd - introEnd
+  const pitchGridCount = Math.max(2, Math.ceil(travelMs / FLYOVER_OCCLUSION_GRID_MS) + 1)
+  const pitchGridMs = travelMs / (pitchGridCount - 1)
+  let pitchTable: number[] | null = null
+  if (terrain) {
+    const required = Array.from({ length: pitchGridCount }, (_, i) => {
+      const t = introEnd + (i * pitchGridMs)
+      return requiredPitchAt(travelProgress((t - introEnd) / travelMs) * totalM, bearingAt(t))
+    })
+    const leadSamples = Math.max(1, Math.round((FLYOVER_OCCLUSION_LEAD_SECONDS * 1000) / pitchGridMs))
+    pitchTable = smoothGaussian(erodeMin(required, leadSamples), leadSamples / 3)
+  }
+
+  function followPitchAt(tMs: number): number {
+    return pitchTable ? sampleTable(pitchTable, (tMs - introEnd) / pitchGridMs) : FLYOVER_PITCH.follow
+  }
+
+  function baseFrameAt(tMs: number): Omit<FlyoverFrame, 'markerAlpha'> {
     const bearingDeg = bearingAt(tMs)
+    const base = { groundFromTerrain: terrain !== null }
 
     if (tMs < introEnd) {
       const e = easeInOutCubic(tMs / introEnd)
       return {
+        ...base,
         progress: 0,
         camera: {
-          target: lerpGeo(route.center, startPoint, e),
+          target: lerpGeo(center, startPoint, e),
           distanceM: lerpLog(panoramaDistanceM, followDistanceM, e),
           bearingDeg,
-          pitchDeg: lerp(FLYOVER_PITCH.introStart, FLYOVER_PITCH.follow, e),
+          pitchDeg: lerp(FLYOVER_PITCH.introStart, followPitchAt(introEnd), e),
+          aimOffsetDeg: FLYOVER_AIM_OFFSET_DEG * e,
         },
       }
     }
     if (tMs < travelEnd) {
       const progress = travelProgress((tMs - introEnd) / (travelEnd - introEnd))
       return {
+        ...base,
         progress,
         camera: {
-          target: route.pointAt(progress * totalM),
+          target: pointOnRoute(progress * totalM),
           distanceM: followDistanceM,
           bearingDeg,
-          pitchDeg: FLYOVER_PITCH.follow,
+          pitchDeg: followPitchAt(tMs),
+          aimOffsetDeg: FLYOVER_AIM_OFFSET_DEG,
         },
       }
     }
     if (tMs < outroEnd) {
       const e = easeInOutCubic((tMs - travelEnd) / (outroEnd - travelEnd))
       return {
+        ...base,
         progress: 1,
         camera: {
-          target: lerpGeo(endPoint, route.center, e),
+          target: lerpGeo(endPoint, center, e),
           distanceM: lerpLog(followDistanceM, panoramaDistanceM, e),
           bearingDeg,
-          pitchDeg: lerp(FLYOVER_PITCH.follow, FLYOVER_PITCH.outroEnd, e),
+          pitchDeg: lerp(followPitchAt(travelEnd), FLYOVER_PITCH.outroEnd, e),
+          aimOffsetDeg: FLYOVER_AIM_OFFSET_DEG * (1 - e),
         },
       }
     }
     // Flat transition, then hold: top-down, north up, route centered and still.
     const e = easeInOutCubic(flatTransitionEnd > outroEnd ? (tMs - outroEnd) / (flatTransitionEnd - outroEnd) : 1)
     return {
+      ...base,
       progress: 1,
       camera: {
-        target: route.center,
+        target: center,
         distanceM: lerpLog(panoramaDistanceM, flatDistanceM, e),
         bearingDeg,
         pitchDeg: lerp(FLYOVER_PITCH.outroEnd, FLYOVER_PITCH.flat, e),
+        aimOffsetDeg: 0,
       },
+    }
+  }
+
+  // The moving point fades out while terrain hides it. Blocked / clear is sampled on a grid, then smoothed
+  // so the opacity never flickers.
+  const fadeCount = Math.max(2, Math.ceil(durationMs / FLYOVER_MARKER_FADE_GRID_MS) + 1)
+  const fadeGridMs = durationMs / (fadeCount - 1)
+  let alphaTable: number[] | null = null
+  if (terrain) {
+    const blocked = Array.from({ length: fadeCount }, (_, i) => {
+      const frame = baseFrameAt(i * fadeGridMs)
+      const pose = toCameraPose(frame.camera, frame.camera.target.altM)
+      return isClear(pose, sightPoint(frame.progress * totalM), FLYOVER_MARKER_CLEARANCE_M) ? 0 : 1
+    })
+    const smoothed = smoothGaussian(blocked, (FLYOVER_MARKER_FADE_SIGMA_SECONDS * 1000) / fadeGridMs)
+    alphaTable = smoothed.map(v => 1 - v)
+  }
+
+  function frameAt(rawMs: number): FlyoverFrame {
+    const tMs = Math.min(durationMs, Math.max(0, Number.isFinite(rawMs) ? rawMs : 0))
+    return {
+      ...baseFrameAt(tMs),
+      markerAlpha: alphaTable ? sampleTable(alphaTable, tMs / fadeGridMs) : 1,
     }
   }
 
@@ -227,6 +396,7 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
     flatDistanceM,
     followDistanceM,
     route,
+    isClear,
     frameAt 
   }
 }

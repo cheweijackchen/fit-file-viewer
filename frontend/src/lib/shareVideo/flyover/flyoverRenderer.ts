@@ -1,3 +1,4 @@
+import { type ElevationSampler, type LoadedElevation, loadElevationSampler } from './demSampler'
 import { computeFlatView, lngLatToViewPixel, loadSatelliteBackdrop } from './flatView'
 import { createFlyoverCamera } from './flyoverCamera'
 import { createFlyoverMap, type FlyoverMapHandle, type FlyoverMapParams } from './flyoverMap'
@@ -23,6 +24,9 @@ const THUMBNAIL_VIEW = {
   height: 960 
 }
 
+/** Terrain by activity, so rebuilt renderers (option changes) do not fetch it again. */
+const elevationCache = new WeakMap<ShareRenderData, Promise<LoadedElevation>>()
+
 /** Backdrops by activity, so rebuilt renderers (option changes) do not fetch the tiles again. */
 const backdropCache = new WeakMap<ShareRenderData, Promise<HTMLCanvasElement>>()
 
@@ -46,17 +50,41 @@ function toTrackPoints(data: ShareRenderData): FlyoverTrackPoint[] {
  * (the renderer can be drawn again afterwards, which re-creates the map).
  */
 export function createFlyoverRenderer({ data, options, size }: Params): VideoFrameRenderer {
-  const camera = createFlyoverCamera(toTrackPoints(data), {
+  const trackPoints = toTrackPoints(data)
+  const buildCamera = (terrain: ElevationSampler | null) => createFlyoverCamera(trackPoints, {
     durationMs: options.durationMs,
     cameraDistance: options.cameraDistance,
     aspect: size.width / size.height,
+    terrain,
   })
+  // Starts without terrain data (no occlusion avoidance); swapped for the full camera once the terrain is loaded.
+  let camera = buildCamera(null)
+  let terrainRequested = false
+  let terrainFailure: unknown = null
   const routeLngLat = data.trackPoints.map(p => [p.lng, p.lat] as [number, number])
 
   const colors = {
     track: options.trackColor,
     base: options.baseRouteColors.image,
   }
+  /** Loads the terrain once per activity, then rebuilds the camera with it. The map is not touched. */
+  function ensureTerrain(): Promise<void> {
+    let loading = elevationCache.get(data)
+    if (!loading) {
+      loading = loadElevationSampler(trackPoints)
+      elevationCache.set(data, loading)
+      // A failed load must not be cached.
+      loading.catch(() => elevationCache.delete(data))
+    }
+    terrainRequested = true
+    return loading.then(({ sampler }) => {
+      camera = buildCamera(sampler)
+    }, (error: unknown) => {
+      terrainFailure = error
+      throw error
+    })
+  }
+
   let lease: MapLease<FlyoverMapHandle> | null = null
   let failed = false
 
@@ -95,10 +123,14 @@ export function createFlyoverRenderer({ data, options, size }: Params): VideoFra
     })
   }
 
-  function drawMarker(ctx: VideoContext2D, map: FlyoverMapHandle, progress: number, scale: number) {
+  function drawMarker(ctx: VideoContext2D, map: FlyoverMapHandle, progress: number, alpha: number, scale: number) {
+    if (alpha <= 0.01) {
+      return
+    }
     const at = camera.route.pointAt(progress * camera.totalM)
     const point = map.project(at.lng, at.lat)
     ctx.save()
+    ctx.globalAlpha = alpha
     ctx.beginPath()
     ctx.arc(point.x * scale, point.y * scale, MARKER_RADIUS, 0, Math.PI * 2)
     ctx.fillStyle = options.markerColor
@@ -165,6 +197,11 @@ export function createFlyoverRenderer({ data, options, size }: Params): VideoFra
       // Map pixels = the canvas being drawn on (preview is smaller than the export).
       const width = ctx.canvas.width
       const height = ctx.canvas.height
+      if (!terrainRequested && !terrainFailure) {
+        ensureTerrain().catch((error: unknown) => {
+          console.error('Flyover terrain could not be loaded; the camera will not avoid hills', error)
+        })
+      }
       const handle = lease?.handle
       if (!handle) {
         if (!failed) {
@@ -181,9 +218,11 @@ export function createFlyoverRenderer({ data, options, size }: Params): VideoFra
       ctx.fillStyle = options.backgroundColors.dark
       ctx.fillRect(0, 0, size.width, size.height)
       ctx.drawImage(handle.canvas, 0, 0, width, height, 0, 0, size.width, size.height)
-      drawMarker(ctx, handle, frame.progress, size.width / width)
+      drawMarker(ctx, handle, frame.progress, frame.markerAlpha, size.width / width)
     },
     async prepareFrame(tMs) {
+      // The exported camera must not depend on how far the terrain happened to load.
+      await ensureTerrain()
       const map = await ensureMap(size.width, size.height)
       map.setColors(colors)
       map.setSize(size.width, size.height)

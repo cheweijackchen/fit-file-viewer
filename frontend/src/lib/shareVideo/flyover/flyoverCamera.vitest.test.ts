@@ -289,7 +289,8 @@ describe('toCameraPose', () => {
       target,
       distanceM: 1000,
       bearingDeg: 0,
-      pitchDeg: 60 
+      pitchDeg: 60,
+      aimOffsetDeg: 0 
     }, 3000)
     expect(pose.lng).toBeCloseTo(121, 9)
     expect(pose.lat).toBeLessThan(24)
@@ -305,7 +306,8 @@ describe('toCameraPose', () => {
       target,
       distanceM: 1000,
       bearingDeg: 90,
-      pitchDeg: 45 
+      pitchDeg: 45,
+      aimOffsetDeg: 0 
     }, 2000)
     expect(pose.lng).toBeLessThan(121)
     expect(pose.lat).toBeCloseTo(24, 6)
@@ -316,7 +318,8 @@ describe('toCameraPose', () => {
       target,
       distanceM: 800,
       bearingDeg: 123,
-      pitchDeg: 0 
+      pitchDeg: 0,
+      aimOffsetDeg: 0 
     }, 2000)
     expect(pose.lng).toBeCloseTo(121, 9)
     expect(pose.lat).toBeCloseTo(24, 9)

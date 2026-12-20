@@ -15,7 +15,7 @@ export interface FlyoverCameraPose {
 
 /**
  * Orbit camera -> absolute camera position. The camera sits `distanceM` from the target, behind it
- * (opposite to the bearing) and above it. `groundAltitudeM` is the altitude of the
+ * (opposite to the bearing) and above it; the view direction is tilted by `aimOffsetDeg` more than the orbit (see FlyoverCameraState). `groundAltitudeM` is the altitude of the
  * target as the map draws it (terrain exaggeration included).
  *
  * This (position + rotation) is fed to MapLibre's `calculateCameraOptionsFromCameraLngLatAltRotation`, which makes
@@ -33,6 +33,6 @@ export function toCameraPose(camera: FlyoverCameraState, groundAltitudeM: number
     lat,
     altitudeM: groundAltitudeM + (camera.distanceM * Math.cos(pitch)),
     bearingDeg: camera.bearingDeg,
-    pitchDeg: camera.pitchDeg,
+    pitchDeg: camera.pitchDeg + camera.aimOffsetDeg,
   }
 }

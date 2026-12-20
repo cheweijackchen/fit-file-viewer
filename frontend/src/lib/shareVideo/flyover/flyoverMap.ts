@@ -195,10 +195,12 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
   }
 
   function render(frame: FlyoverFrame) {
-    // Aim at the ground the map really draws: GPS altitude can be off by tens of meters (or be missing).
-    // Until the DEM tile is loaded, fall back to the (exaggerated) track altitude.
+    // With sampled terrain the camera already knows the ground height (exact, same for preview and export).
+    // Before that, aim at what the map draws now: GPS altitude can be off by tens of meters.
     const { target } = frame.camera
-    const ground = map.queryTerrainElevation([target.lng, target.lat]) ?? (target.altM * TERRAIN_EXAGGERATION)
+    const ground = frame.groundFromTerrain
+      ? target.altM
+      : (map.queryTerrainElevation([target.lng, target.lat]) ?? target.altM)
     const pose = toCameraPose(frame.camera, ground)
     const options = map.calculateCameraOptionsFromCameraLngLatAltRotation(
       [pose.lng, pose.lat],
