@@ -54,9 +54,9 @@ export function VideoPreview({ template, renderer, paused, onPan, onZoom }: Prop
         ref={canvasRef}
         className="pointer-events-none size-full"
       />
-      {/* Top-left: the bottom is covered by the phone sheet, the top-right by the floating close button. */}
+      {/* Bottom-right of the preview, as requested; on phones the preview ends above the collapsed sheet. */}
       {/* Wrapper positions it: Mantine's unlayered `position: relative` beats Tailwind's `absolute` on the button itself. */}
-      <div className="absolute top-2 left-2">
+      <div className="absolute right-2 bottom-2">
         <ActionIcon
           variant="transparent"
           size="lg"
