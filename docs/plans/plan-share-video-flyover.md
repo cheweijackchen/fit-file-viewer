@@ -2,7 +2,7 @@
 
 讀者：人（同職能：前端開發，本功能維護者）
 
-狀態：第一階段實作中（2026-12-20）
+狀態：第一階段完成，等使用者檢視鏡頭（2026-12-20）
 
 ## 結論與閱讀順序
 
@@ -25,7 +25,7 @@ fit-file-viewer 的分享影片新增第 4 個模板 `flyover`，在 3D 地形�
 | 決策 | 選擇 | 理由 | 沒選的做法 |
 |---|---|---|---|
 | 鏡頭邏輯來源 | 在 `lib/shareVideo/flyover/` 全新撰寫 | 既有 `useTrackPlayback` 的鏡頭朝向是「起點到終點的方位」整段線性轉 180°，跟實際行進方向無關；它每幀串接 200ms 的 `easeTo`，結果不固定，不能逐幀匯出 | 沿用或修改 `useTrackPlayback`：會牽動 Trail Map |
-| 渲染架構 | 擴充現有 renderer 介面（加 `prepareFrame`、`dispose`），匯出 pipeline共用 | 編碼、取消、進度、分享流程全部沿用；其他三個模板行為不變 | flyover 另寫一條匯出 pipeline：匯出、取消、進度邏輯會重複一份 |
+| 渲染架構 | 擴充現有 renderer 介面（加 `prepareFrame`、`dispose`、`drawThumbnail`），匯出 pipeline 共用 | 編碼、取消、進度、分享流程全部沿用；其他三個模板行為不變 | flyover 另寫一條匯出 pipeline：匯出、取消、進度邏輯會重複一份 |
 | 鏡頭控制項 | 只開放「近 / 標準 / 遠」三種 preset | 一個控制項同時涵蓋「想看清地形」與「想看細節」兩種需求 | 全自動：使用者沒有調整空間；開放俯角與距離 slider：容易調出看了會暈的畫面 |
 | 行進段推進方式 | 依距離等速推進 | 休息停留的時段不會讓畫面卡住；影片長度與活動時間脫鉤 | 依活動時間推進：Strava 就是這樣，長活動被抱怨太慢 |
 | 最高點 | 不放慢 | 使用者決定（2026-12-20） | 在最高點前後放慢到約 0.4 倍速 |
@@ -58,7 +58,9 @@ fit-file-viewer 的分享影片新增第 4 個模板 `flyover`，在 3D 地形�
 
 鏡頭用「繞目標點的球座標」表示，由一個純函式依影片時間算出：
 
-- **target**：鏡頭看的點（經度、緯度、高度）；高度取軌跡海拔並平滑過
+- **target**：鏡頭看的點（經度、緯度、高度）
+  - 高度優先用 DEM 的實際地面高度（`map.queryTerrainElevation`），DEM 還沒載入時退回平滑過的軌跡海拔 × 1.5（地形誇張度）
+  - 理由：GPS 海拔和 DEM 可能差幾十公尺，用軌跡海拔時鏡頭會明顯瞄偏
 - **distance**：鏡頭到 target 的距離（公尺）
 - **bearing**：鏡頭朝向的方位角
 - **pitch**：MapLibre 的俯仰角，0° 是正上方往下看，60° 是看向水平線下方 30°
@@ -66,6 +68,7 @@ fit-file-viewer 的分享影片新增第 4 個模板 `flyover`，在 3D 地形�
 兩個衍生距離：
 
 - **全景距離**：能把整條路線框進 9:16 畫面的距離，畫面寬度是限制邊
+  - 以起點方位與結尾方位各算一次取大值，再乘 1.2 留邊；下限為追蹤距離 × 1.5
 - **追蹤距離**：行進段鏡頭跟在移動點後方的距離，由鏡頭距離 preset 決定
 
 ### 三段時間軸
@@ -74,19 +77,22 @@ fit-file-viewer 的分享影片新增第 4 個模板 `flyover`，在 3D 地形�
 |---|---|---|---|---|---|
 | 開場 | 0–12% | 路線中心 → 起點 | 全景距離 → 追蹤距離（對數空間內插） | 起點的行進方向 | 40° → 60° |
 | 行進 | 12–82% | 沿路線依距離等速前進 | 追蹤距離 | 平滑後的行進方向 | 60° |
-| 結尾 | 82–100% | 終點 → 路線中心 | 追蹤距離 → 全景距離 | 從當下角度再環繞 +30–45° | 60° → 45° |
+| 結尾 | 82–100% | 終點 → 路線中心 | 追蹤距離 → 全景距離 | 從當下角度再環繞 +40° | 60° → 45° |
 
 - 開場與結尾用 ease-in-out
-- 行進段只在頭尾約 5% 做速度銜接，讓三段交界處的速度連續；其餘時間等速，最高點不放慢
+- 行進段頭尾各 5% 線性升降速，讓三段交界處的速度連續；中間等速，最高點不放慢
+- 鏡頭函式的單元測試確認：相同輸入輸出相同；以 1/30 秒取樣時，三段交界處的速度、距離、pitch、bearing 都連續（`frontend/src/lib/shareVideo/flyover/flyoverCamera.vitest.test.ts`）
 
 ### 行進方向的計算
 
 行進方向不用逐點方向，而是先往前看、再平滑、再限速，讓之字坡時鏡頭朝大方向：
 
 - **往前看**：每個取樣點取「往前 lookAhead 距離的點」的方位
-  - lookAhead 為總距離的 3–5%，下限 200 m
+  - lookAhead 為總距離的 4%，下限 200 m
 - **平滑**：角度 unwrap 後沿距離做 Gaussian 平滑，視窗約總距離的 8%
 - **限速**：影片時間每秒最多轉 30°
+  - 先以 5ms 為間隔跑一遍限速器再查表，讓任意時間點的結果都相同
+- 單元測試以合成的之字坡軌跡確認：行進段 bearing 的標準差小於逐點方向的 1/4，且大方向不變
 
 ### 鏡頭距離 preset
 
@@ -96,7 +102,7 @@ fit-file-viewer 的分享影片新增第 4 個模板 `flyover`，在 3D 地形�
 | 標準（預設） | clamp(總距離 × 0.08, 400 m, 3000 m) | 800 m |
 | 遠 | 標準 × 1.6 | 1280 m |
 
-🚧 實際常數放在哪個檔案、實作時是否微調過，等第一階段完成後補上。
+本節所有鏡頭常數（時間佔比、pitch、lookAhead、平滑視窗、轉速、preset 倍率、環繞角度）集中在 `frontend/src/lib/shareVideo/flyover/constants.ts`，調整運鏡先改那裡。
 
 ## 畫面組成
 
@@ -106,8 +112,8 @@ fit-file-viewer 的分享影片新增第 4 個模板 `flyover`，在 3D 地形�
 |---|---|---|
 | 底圖 | 衛星影像（Esri World Imagery）＋ 3D 地形（AWS Terrarium，誇張度 1.5） | 第一階段 |
 | 整條路線 | 淡色細線，開場就顯示，讓觀眾先看懂全貌 | 第一階段 |
-| 已走過的軌跡 | 使用者選的軌跡顏色、較粗，用 `line-gradient` 依進度畫出 | 第一階段 |
-| 移動點 | 軌跡前端的圓點 | 第一階段 |
+| 已走過的軌跡 | 使用者選的軌跡顏色、較粗，用 `line-gradient` 依進度畫出；線寬隨畫布高度等比縮放 | 第一階段 |
+| 移動點 | 軌跡前端的圓點，在 2D 疊加層用 `map.project` 畫（不用地圖的 circle layer，因為 GeoJSON 更新是非同步，位置會落後） | 第一階段 |
 | 標題、即時數據 | 白字加陰影 | 第二階段 |
 | 海拔剖面 | 畫面底部，標出目前位置 | 第二階段 |
 | 結尾統計卡 | 結尾段淡入 | 第二階段 |
@@ -143,38 +149,55 @@ fit-file-viewer 的分享影片新增第 4 個模板 `flyover`，在 3D 地形�
 
 這節說明 flyover 怎麼接進現有的影片 pipeline，改程式前先看這節。
 
-- **現有 pipeline是純 Canvas 2D、同步逐幀畫**
+本節以下的路徑都相對於 `frontend/src/`。
+
+- **現有 pipeline 是純 Canvas 2D、同步逐幀畫**
   - renderer 介面：`lib/shareVideo/types.ts` 的 `VideoTemplate`，`drawFrame(ctx, tMs)` 是同步函式
   - 編碼：`lib/shareVideo/encode.ts` 逐幀呼叫 `drawFrame`，用 mediabunny（WebCodecs）輸出 1080×1920、30fps 的 MP4
-- **flyover 需要 MapLibre 的 WebGL 與 3D 地形，每幀可能要等圖磚載入**
-  - renderer 介面加上兩個可選方法，沒有實作的模板行為不變：
-    - `prepareFrame(tMs)`：非同步，匯出時每幀先等它完成
-    - `dispose()`：釋放 MapLibre 與 WebGL context
-- **flyover renderer 內部持有一個畫面外的 MapLibre map**
+- **flyover 需要 MapLibre 的 WebGL 與 3D 地形，每幀可能要等圖磚載入，所以 renderer 介面加了三個可選方法**
+  - 沒有實作這些方法的模板，行為不變
+  - `prepareFrame(tMs)`：非同步；`encode.ts` 每幀先 await 它，再檢查是否取消，最後才 `drawFrame`
+  - `dispose()`：釋放 MapLibre 與 WebGL context；`useVideoRenderers` 在 renderer 被取代或元件 unmount 時呼叫
+  - `drawThumbnail(ctx)`：模板輪播中未選取的卡片用它畫縮圖；flyover 用純 Canvas 2D 畫深色底加軌跡，不開 WebGL context
+- **模板用旗標決定編輯器顯示哪些控制項，不在元件裡判斷模板 ID**
+  - 新增 `supportsBackground`、`supportsCameraDistance`，既有三個模板也補上
+- **flyover renderer 內部持有一個畫面外的 MapLibre map**（`lib/shareVideo/flyover/flyoverMap.ts`）
   - 掛在移出畫面的固定定位 div 上，`pixelRatio: 1`、開啟 preserveDrawingBuffer、不可互動、關閉內建版權控制項（第二階段改由疊加層畫）
-  - map 在第一次 `drawFrame` 時才建立，避免模板輪播的每張卡片各開一個 WebGL context
+  - `maplibre-gl` 動態載入，第一次 `drawFrame` 或 `prepareFrame` 時才建立 map；建好前先畫簡易軌跡圖
+  - 預覽（540×960）與匯出（1080×1920）共用同一個 map，依輸出 canvas 的像素尺寸 resize
+  - 關閉圖磚淡入（`fadeDuration`、`raster-fade-duration`），避免匯出到半透明的圖磚
+  - 每幀先填深色底再畫地圖，避免圖磚未載入時透出上一幀殘影
+  - 衛星影像、Terrarium 地形的 URL 與誇張度抽到 `lib/mapTiles.ts`，與 Trail Map 的 `lib/baseMap.ts` 共用
+- **鏡頭換算**（`lib/shareVideo/flyover/mapCamera.ts`）
+  - 球座標先換成鏡頭的絕對位置（經緯度＋高度），再用 MapLibre 的 `calculateCameraOptionsFromCameraLngLatAltRotation` 轉成 `jumpTo` 參數（roll 要傳 0，否則會得到 NaN）
+  - 理由：開啟地形後，用 center / zoom 的 `jumpTo` 會受上一幀的地形高度影響，結果不固定；絕對位置不受影響，也不受畫布尺寸影響
 - **每幀的流程**
-  - `drawFrame`：算鏡頭 → `jumpTo` → 更新軌跡進度 → `map.redraw()` → 把地圖 canvas 畫到輸出 canvas
-  - `prepareFrame`：`jumpTo` 後等 `idle` 或 `areTilesLoaded()`，單幀最多等約 5 秒，逾時就照畫不中斷
+  - `drawFrame`：算鏡頭 → `jumpTo` → 更新軌跡進度 → `map.redraw()` → 把地圖 canvas 畫到輸出 canvas → 用 `map.project` 畫移動點
+  - `prepareFrame`：`jumpTo` 後每 40ms 輪詢一次 `redraw()`、`loaded()`、`areTilesLoaded()`，單幀最多等 5 秒，逾時就照畫不中斷
+  - 用 setTimeout 輪詢而不用 requestAnimationFrame，讓分頁不在前景時也能繼續跑
 - **預覽與匯出的差別**
-  - 預覽：即時播放，直接呼叫 `drawFrame`，不等圖磚
+  - 預覽：即時播放，直接呼叫 `drawFrame`，不等圖磚；鏡頭移動比圖磚載入快時會看到空白或拉伸條紋
   - 匯出：每幀先 `prepareFrame` 再 `drawFrame`
-
-🚧 以下三項由第一階段實作決定，完成後補上：預覽（0.5 倍解析度）與匯出（1080×1920）兩種尺寸怎麼處理、輪播中未選取卡片的縮圖做法、鏡頭球座標換成 MapLibre 參數的方式。
 
 ## 實作階段與狀態
 
 這節記錄每個階段的範圍與進度。
 
-- **第一階段：鏡頭原型**（實作中，2026-12-20 開始）
-  - renderer 介面擴充、`encode.ts` 支援 `prepareFrame`
-  - 鏡頭純函式與單元測試
-  - flyover 模板：衛星底圖、3D 地形、整條路線、已走過的軌跡、移動點
-  - 控制項：影片長度、鏡頭距離 preset、軌跡顏色
-- **第二階段：疊加資訊與匯出強化**（未開始，等使用者看過第一階段的鏡頭）
+- **第一階段：鏡頭原型**（2026-12-20 完成，等使用者檢視鏡頭）
+  - 範圍：renderer 介面擴充、鏡頭純函式與單元測試、flyover 模板（衛星底圖、3D 地形、整條路線、已走過的軌跡、移動點）、控制項（影片長度、鏡頭距離 preset、軌跡顏色）
+  - 驗證：container 內 lint、單元測試、build 通過；在 headless Chromium 看過預覽的開場與行進段
+  - 沒驗證：實際按「建立影片」匯出 MP4（逐幀等圖磚的耗時、編碼結果）；預覽的結尾段
+- **第一階段發現的問題**（排進第二階段）
+  - **山稜擋住軌跡**：標準距離下鏡頭只比 target 高約 400 m，台灣陡峭地形常擋在鏡頭與軌跡之間；移動點畫在 2D 疊加層，被擋住時仍浮在山前
+  - **移動點在畫面正中央**：前方路線露出太少，可考慮把移動點往畫面下方移
+  - **改選項會重建 map**：改軌跡顏色或長度時 renderer 整個重建，map 被釋放後重開，期間只顯示簡易軌跡圖；應改成更新選項、不重建 map
+  - **切換模板時長度不重設**：從其他模板切過來會沿用原本的長度（再被限制到 10–30 秒），不會回到預設 15 秒
+  - **背景分頁匯出很慢**：瀏覽器會把背景分頁的 setTimeout 節流到約每秒一次
+- **第二階段：疊加資訊與匯出強化**（未開始）
   - 疊加層：標題、即時數據、海拔剖面、結尾統計卡、圖資版權標示
   - 地圖樣式切換
   - 地形遮擋避讓：鏡頭與 target 之間被山擋住時，平滑地加大俯視角度
+  - 上面「第一階段發現的問題」各項
   - 匯出前沿鏡頭路徑預先載入圖磚
   - 更新 `docs/features/fit-file-viewer.md` 的分享影片段落
 
@@ -212,8 +235,13 @@ fit-file-viewer 的分享影片新增第 4 個模板 `flyover`，在 3D 地形�
    作者決定：渲染架構、鏡頭控制項只開放 preset、最高點不放慢（2026-12-20）。以下由 AI 提出，作者在 2026-12-20 整體同意照建議實作，但具體數值與做法未逐項確認：
    - 鏡頭用繞目標點的球座標表示（target、distance、bearing、pitch）。作者確認：
    - 三段時間佔比 12% / 70% / 18%。作者確認：
-   - 開場 pitch 40° → 60°、結尾 60° → 45° 並環繞 +30–45°。作者確認：
-   - 行進方向的 lookAhead（總距離 3–5%，下限 200 m）、平滑視窗（8%）、最大轉速（每秒 30°）。作者確認：
+   - 開場 pitch 40° → 60°、結尾 60° → 45° 並環繞 +40°。作者確認：
+   - 行進方向的 lookAhead（總距離 4%，下限 200 m）、平滑視窗（8%）、最大轉速（每秒 30°）。作者確認：
+   - 全景距離取起點與結尾方位的大值再乘 1.2，下限為追蹤距離 × 1.5。作者確認：
+   - 鏡頭瞄準高度優先用 DEM 地面高度，不用 GPS 海拔。作者確認：
+   - 鏡頭換算用絕對鏡頭位置（`calculateCameraOptionsFromCameraLngLatAltRotation`），不用 center / zoom。作者確認：
+   - 移動點畫在 2D 疊加層，不用地圖的 circle layer。作者確認：
+   - 預覽與匯出共用同一個 map、依輸出尺寸 resize；未選取的輪播卡片用純 2D 縮圖。作者確認：
    - 鏡頭距離 preset 的數值（標準 = clamp(總距離 × 0.08, 400 m, 3000 m)，近 × 0.6、遠 × 1.6）。作者確認：
    - 影片長度 10–30 秒、預設 15 秒。作者確認：
    - 整條路線以淡色細線先顯示。作者確認：
