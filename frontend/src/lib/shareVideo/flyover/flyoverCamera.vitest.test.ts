@@ -230,7 +230,7 @@ describe('toCameraPose', () => {
       distanceM: 1000,
       bearingDeg: 0,
       pitchDeg: 60 
-    }, 1.5)
+    }, 3000)
     expect(pose.lng).toBeCloseTo(121, 9)
     expect(pose.lat).toBeLessThan(24)
     const southM = (24 - pose.lat) * 111_195
@@ -246,7 +246,7 @@ describe('toCameraPose', () => {
       distanceM: 1000,
       bearingDeg: 90,
       pitchDeg: 45 
-    }, 1)
+    }, 2000)
     expect(pose.lng).toBeLessThan(121)
     expect(pose.lat).toBeCloseTo(24, 6)
   })
@@ -257,7 +257,7 @@ describe('toCameraPose', () => {
       distanceM: 800,
       bearingDeg: 123,
       pitchDeg: 0 
-    }, 1)
+    }, 2000)
     expect(pose.lng).toBeCloseTo(121, 9)
     expect(pose.lat).toBeCloseTo(24, 9)
     expect(pose.altitudeM).toBeCloseTo(2800, 6)

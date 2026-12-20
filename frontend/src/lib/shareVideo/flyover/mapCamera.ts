@@ -15,14 +15,14 @@ export interface FlyoverCameraPose {
 
 /**
  * Orbit camera -> absolute camera position. The camera sits `distanceM` from the target, behind it
- * (opposite to the bearing) and above it. `terrainExaggeration` scales the target altitude because the
- * map draws the terrain exaggerated.
+ * (opposite to the bearing) and above it. `groundAltitudeM` is the altitude of the
+ * target as the map draws it (terrain exaggeration included).
  *
  * This (position + rotation) is fed to MapLibre's `calculateCameraOptionsFromCameraLngLatAltRotation`, which makes
  * the result independent of the previous frame's terrain elevation (a plain center / zoom `jumpTo` is not) and of
  * the canvas size (the vertical field of view is fixed).
  */
-export function toCameraPose(camera: FlyoverCameraState, terrainExaggeration: number): FlyoverCameraPose {
+export function toCameraPose(camera: FlyoverCameraState, groundAltitudeM: number): FlyoverCameraPose {
   const pitch = camera.pitchDeg * DEG
   const horizontalM = camera.distanceM * Math.sin(pitch)
   const behind = bearingToOffset(camera.bearingDeg + 180, horizontalM)
@@ -31,7 +31,7 @@ export function toCameraPose(camera: FlyoverCameraState, terrainExaggeration: nu
   return {
     lng,
     lat,
-    altitudeM: (camera.target.altM * terrainExaggeration) + (camera.distanceM * Math.cos(pitch)),
+    altitudeM: groundAltitudeM + (camera.distanceM * Math.cos(pitch)),
     bearingDeg: camera.bearingDeg,
     pitchDeg: camera.pitchDeg,
   }

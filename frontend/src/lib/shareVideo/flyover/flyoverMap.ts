@@ -11,8 +11,8 @@ const LAYER_PROGRESS = 'flyover-route-progress'
 
 /** Line widths are designed for a 1920 px tall frame and scaled with the real canvas height. */
 const REFERENCE_HEIGHT_PX = 1920
-const BASE_LINE_WIDTH = 5
-const PROGRESS_LINE_WIDTH = 10
+const BASE_LINE_WIDTH = 8
+const PROGRESS_LINE_WIDTH = 14
 const BASE_LINE_OPACITY = 0.55
 const TRANSPARENT = 'rgba(0, 0, 0, 0)'
 const SETTLE_POLL_MS = 40
@@ -186,12 +186,17 @@ export async function createFlyoverMap(params: FlyoverMapParams, loadTimeoutMs =
   }
 
   function render(frame: FlyoverFrame) {
-    const pose = toCameraPose(frame.camera, TERRAIN_EXAGGERATION)
+    // Aim at the ground the map really draws: GPS altitude can be off by tens of meters (or be missing).
+    // Until the DEM tile is loaded, fall back to the (exaggerated) track altitude.
+    const { target } = frame.camera
+    const ground = map.queryTerrainElevation([target.lng, target.lat]) ?? (target.altM * TERRAIN_EXAGGERATION)
+    const pose = toCameraPose(frame.camera, ground)
     const options = map.calculateCameraOptionsFromCameraLngLatAltRotation(
       [pose.lng, pose.lat],
       pose.altitudeM,
       pose.bearingDeg,
       pose.pitchDeg,
+      0,
     )
     map.jumpTo(options)
     if (frame.progress !== lastProgress) {

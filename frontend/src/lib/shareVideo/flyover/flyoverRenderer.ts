@@ -121,6 +121,9 @@ export function createFlyoverRenderer({ data, options, size }: Params): VideoFra
       const frame = camera.frameAt(tMs)
       handle.setSize(width, height)
       handle.render(frame)
+      // The map canvas can have transparent gaps (tiles not loaded yet); never show the previous frame through them.
+      ctx.fillStyle = options.backgroundColors.dark
+      ctx.fillRect(0, 0, size.width, size.height)
       ctx.drawImage(handle.canvas, 0, 0, width, height, 0, 0, size.width, size.height)
       drawMarker(ctx, handle, frame.progress, size.width / width)
     },
