@@ -19,6 +19,18 @@ export interface BackgroundTransform {
   centerY: number;
 }
 
+/** A point in preview (CSS) pixels, relative to the preview element's top-left. */
+export interface PreviewPoint {
+  x: number;
+  y: number;
+}
+
+/** Size of the preview element in CSS pixels. */
+export interface PreviewSize {
+  width: number;
+  height: number;
+}
+
 export type VideoBackground =
   | { kind: 'light'; }
   | { kind: 'dark'; }

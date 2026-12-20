@@ -4,8 +4,8 @@ import { notifications } from '@mantine/notifications'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { clampBackgroundTransform, DEFAULT_BACKGROUND_TRANSFORM } from '@/lib/shareVideo/background'
-import { panBackgroundTransform, previewDeltaToFrame } from '@/lib/shareVideo/backgroundPan'
-import type { BackgroundTransform } from '@/lib/shareVideo/types'
+import { panBackgroundTransform, previewDeltaToFrame, zoomBackgroundTransformAt } from '@/lib/shareVideo/backgroundPan'
+import type { BackgroundTransform, PreviewPoint, PreviewSize } from '@/lib/shareVideo/types'
 
 /** Long side of the stored bitmap; larger photos are downscaled to save memory. */
 export const MAX_BACKGROUND_IMAGE_SIDE = 2160
@@ -93,12 +93,22 @@ export function useBackgroundImage(frame: { width: number; height: number; }) {
   }, [frame.width, frame.height])
 
   /** Pans by a pointer delta measured in preview pixels. */
-  const pan = useCallback((deltaX: number, deltaY: number, previewSize: { width: number; height: number; }) => {
+  const pan = useCallback((deltaX: number, deltaY: number, previewSize: PreviewSize) => {
     const dx = previewDeltaToFrame(deltaX, previewSize.width, frame.width)
     const dy = previewDeltaToFrame(deltaY, previewSize.height, frame.height)
     setLoaded(current => current && {
       ...current,
       transform: panBackgroundTransform(current.width, current.height, frame.width, frame.height, current.transform, dx, dy),
+    })
+  }, [frame.width, frame.height])
+
+  /** Zooms by `scale` around an anchor measured in preview pixels (relative to the preview's top-left). */
+  const zoomAt = useCallback((scale: number, anchor: PreviewPoint, previewSize: PreviewSize) => {
+    const ax = previewDeltaToFrame(anchor.x, previewSize.width, frame.width)
+    const ay = previewDeltaToFrame(anchor.y, previewSize.height, frame.height)
+    setLoaded(current => current && {
+      ...current,
+      transform: zoomBackgroundTransformAt(current.width, current.height, frame.width, frame.height, current.transform, current.transform.zoom * scale, ax, ay),
     })
   }, [frame.width, frame.height])
 
@@ -115,6 +125,7 @@ export function useBackgroundImage(frame: { width: number; height: number; }) {
     loadFile,
     setZoom,
     pan,
+    zoomAt,
     resetTransform 
   }
 }

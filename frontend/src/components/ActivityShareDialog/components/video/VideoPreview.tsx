@@ -1,8 +1,9 @@
 'use client'
 
 import clsx from 'clsx'
-import { type PointerEvent as ReactPointerEvent, useRef } from 'react'
-import type { VideoFrameRenderer, VideoTemplate } from '@/lib/shareVideo/types'
+import { useRef } from 'react'
+import type { PreviewPoint, PreviewSize, VideoFrameRenderer, VideoTemplate } from '@/lib/shareVideo/types'
+import { useBackgroundGestures } from '../../useBackgroundGestures'
 import { useVideoPreviewLoop } from '../../useVideoPreviewLoop'
 
 const PREVIEW_SCALE = 0.5
@@ -12,13 +13,18 @@ interface Props {
   renderer: VideoFrameRenderer | null;
   paused: boolean;
   /** Set while the background image can be dragged; receives the delta in preview (CSS) pixels. */
-  onPan?: (deltaX: number, deltaY: number, previewSize: { width: number; height: number; }) => void;
+  onPan?: (deltaX: number, deltaY: number, previewSize: PreviewSize) => void;
+  /** Set while the background image can be zoomed (pinch / wheel); anchor is in preview pixels from the top-left. */
+  onZoom?: (scale: number, anchor: PreviewPoint, previewSize: PreviewSize) => void;
 }
 
-/** Looping preview of the selected video template; drag pans the background image when `onPan` is set. */
-export function VideoPreview({ template, renderer, paused, onPan }: Props) {
+/** Looping preview of the selected video template; drag pans and pinch / wheel zooms the background image when set. */
+export function VideoPreview({ template, renderer, paused, onPan, onZoom }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const lastPointRef = useRef<{ x: number; y: number; } | null>(null)
+  const { containerRef, handlers } = useBackgroundGestures({
+    onPan,
+    onZoom 
+  })
 
   useVideoPreviewLoop(canvasRef, {
     renderer,
@@ -28,49 +34,11 @@ export function VideoPreview({ template, renderer, paused, onPan }: Props) {
     paused,
   })
 
-  function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!onPan) {
-      return
-    }
-    // Stop the browser from starting a text selection while the photo is dragged.
-    event.preventDefault()
-    event.currentTarget.setPointerCapture(event.pointerId)
-    lastPointRef.current = {
-      x: event.clientX,
-      y: event.clientY 
-    }
-  }
-
-  function handlePointerMove(event: ReactPointerEvent<HTMLDivElement>) {
-    const last = lastPointRef.current
-    if (!onPan || !last) {
-      return
-    }
-    const rect = event.currentTarget.getBoundingClientRect()
-    lastPointRef.current = {
-      x: event.clientX,
-      y: event.clientY 
-    }
-    onPan(event.clientX - last.x, event.clientY - last.y, {
-      width: rect.width,
-      height: rect.height 
-    })
-  }
-
-  function handlePointerEnd(event: ReactPointerEvent<HTMLDivElement>) {
-    lastPointRef.current = null
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId)
-    }
-  }
-
   return (
     <div
-      className={clsx('size-full overflow-hidden rounded-md bg-(--mantine-color-dark-8)', onPan && 'cursor-grab touch-none select-none active:cursor-grabbing')}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerEnd}
-      onPointerCancel={handlePointerEnd}
+      ref={containerRef}
+      className={clsx('size-full overflow-hidden rounded-md bg-(--mantine-color-dark-8)', (onPan || onZoom) && 'cursor-grab touch-none select-none active:cursor-grabbing')}
+      {...handlers}
     >
       <canvas
         ref={canvasRef}

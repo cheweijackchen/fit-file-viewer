@@ -499,7 +499,7 @@
         "replaceImage": "Replace photo",
         "zoom": "Zoom",
         "resetImage": "Reset",
-        "dragHint": "Drag the preview to reposition the photo.",
+        "dragHint": "Drag to reposition the photo; pinch or scroll to zoom.",
         "hint": "The video is rendered frame by frame in your browser. Creating it takes a few seconds; changing any option afterwards means creating it again.",
         "create": "Create video",
         "creating": "Creating video",

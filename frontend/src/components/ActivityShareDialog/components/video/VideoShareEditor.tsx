@@ -129,6 +129,7 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
                   renderer={renderers?.[slideTemplate.id] ?? null}
                   paused={encoding}
                   onPan={backgroundKind === 'image' && image && !encoding ? backgroundImage.pan : undefined}
+                  onZoom={backgroundKind === 'image' && image && !encoding ? backgroundImage.zoomAt : undefined}
                 />
               )
               : (
