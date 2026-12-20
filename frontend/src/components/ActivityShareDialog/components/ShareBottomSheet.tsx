@@ -104,7 +104,7 @@ export function ShareBottomSheet({ preview, headerLabel, headerAction, controls,
               aria-expanded={expanded}
               aria-controls={controlsId}
               aria-label={expanded ? t('sheet.collapse') : t('sheet.expand')}
-              className="flex h-6 w-full cursor-grab items-center justify-center border-0 bg-transparent p-0 active:cursor-grabbing"
+              className="flex h-3.5 w-full cursor-grab items-end justify-center border-0 bg-transparent p-0 active:cursor-grabbing"
               onClick={toggle}
             >
               <span className="h-1 w-10 rounded-full bg-(--mantine-color-gray-5)" />
