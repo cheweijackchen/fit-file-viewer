@@ -35,6 +35,8 @@ export interface FlyoverMapParams {
 }
 
 export interface FlyoverMapHandle {
+  /** Changes the route colors without rebuilding the map. */
+  setColors: (colors: FlyoverMapColors) => void;
   /** Resizes the map (and thus its canvas, `pixelRatio` is 1) if needed. */
   setSize: (width: number, height: number) => void;
   /** Applies the frame (camera + travelled share) and renders synchronously. */
@@ -129,13 +131,16 @@ function buildStyle({ route, colors }: Pick<FlyoverMapParams, 'route' | 'colors'
   } as StyleSpecification
 }
 
-function waitForLoad(map: MapLibreMap, timeoutMs: number): Promise<void> {
+function waitForLoad(map: MapLibreMap, timeoutMs: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
-    const timer = setTimeout(resolve, timeoutMs)
-    map.once('load', () => {
+    const finish = () => {
       clearTimeout(timer)
+      signal?.removeEventListener('abort', finish)
       resolve()
-    })
+    }
+    const timer = setTimeout(finish, timeoutMs)
+    signal?.addEventListener('abort', finish)
+    map.once('load', finish)
   })
 }
 
@@ -143,8 +148,11 @@ function waitForLoad(map: MapLibreMap, timeoutMs: number): Promise<void> {
  * An off-screen MapLibre map (satellite + 3D terrain + the route) whose canvas the flyover template copies
  * into the video frame. `pixelRatio` is 1 so the canvas is exactly `width x height`.
  */
-export async function createFlyoverMap(params: FlyoverMapParams, loadTimeoutMs = 10_000): Promise<FlyoverMapHandle> {
+export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortSignal, loadTimeoutMs = 10_000): Promise<FlyoverMapHandle> {
   const { Map: MapLibre } = await import('maplibre-gl')
+  if (signal?.aborted) {
+    throw new DOMException('Aborted', 'AbortError')
+  }
 
   // Kept in the layout (not display: none) so it has a size, but far outside the viewport.
   const container = document.createElement('div')
@@ -178,6 +186,7 @@ export async function createFlyoverMap(params: FlyoverMapParams, loadTimeoutMs =
   let height = params.height
   let lastProgress = -1
   let disposed = false
+  let colors = params.colors
 
   function applyLineWidths() {
     const scale = height / REFERENCE_HEIGHT_PX
@@ -201,17 +210,31 @@ export async function createFlyoverMap(params: FlyoverMapParams, loadTimeoutMs =
     map.jumpTo(options)
     if (frame.progress !== lastProgress) {
       lastProgress = frame.progress
-      map.setPaintProperty(LAYER_PROGRESS, 'line-gradient', progressGradient(frame.progress, params.colors.track))
+      map.setPaintProperty(LAYER_PROGRESS, 'line-gradient', progressGradient(frame.progress, colors.track))
     }
     map.redraw()
   }
 
-  await waitForLoad(map, loadTimeoutMs)
+  await waitForLoad(map, loadTimeoutMs, signal)
+  if (signal?.aborted) {
+    // Released while loading: free the WebGL context right away instead of keeping it until the load finished.
+    map.remove()
+    container.remove()
+    throw new DOMException('Aborted', 'AbortError')
+  }
   applyLineWidths()
   render(params.initial)
 
   return {
     canvas: map.getCanvas(),
+    setColors(next) {
+      if (next.track === colors.track && next.base === colors.base) {
+        return
+      }
+      colors = next
+      lastProgress = -1
+      map.setPaintProperty(LAYER_BASE, 'line-color', colors.base)
+    },
     setSize(nextWidth, nextHeight) {
       if (nextWidth === width && nextHeight === height) {
         return

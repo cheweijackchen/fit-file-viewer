@@ -1,5 +1,6 @@
 import { createFlyoverCamera } from './flyoverCamera'
-import { createFlyoverMap, type FlyoverMapHandle } from './flyoverMap'
+import { createFlyoverMap, type FlyoverMapHandle, type FlyoverMapParams } from './flyoverMap'
+import { createMapPool, type MapLease } from './flyoverMapPool'
 import type { FlyoverTrackPoint } from './route'
 import { drawRouteThumbnail } from './routeThumbnail'
 import type { ShareRenderData } from '../../shareImage/types'
@@ -10,6 +11,9 @@ export const FLYOVER_FRAME_SETTLE_TIMEOUT_MS = 5000
 
 const MARKER_RADIUS = 22
 const MARKER_RING_WIDTH = 8
+
+/** One map per activity, shared by the renderers that option changes keep rebuilding. */
+const flyoverMapPool = createMapPool<FlyoverMapHandle, ShareRenderData, FlyoverMapParams>(createFlyoverMap)
 
 interface Params {
   data: ShareRenderData;
@@ -38,45 +42,35 @@ export function createFlyoverRenderer({ data, options, size }: Params): VideoFra
   })
   const routeLngLat = data.trackPoints.map(p => [p.lng, p.lat] as [number, number])
 
-  let generation = 0
-  let pending: Promise<FlyoverMapHandle> | null = null
-  let handle: FlyoverMapHandle | null = null
+  const colors = {
+    track: options.trackColor,
+    base: options.baseRouteColors.image,
+  }
+  let lease: MapLease<FlyoverMapHandle> | null = null
   let failed = false
 
+  /** Joins (or starts) the map shared by every renderer of this activity. */
   function ensureMap(width: number, height: number): Promise<FlyoverMapHandle> {
-    if (pending) {
-      return pending
-    }
-    const mine = generation
-    const creation = createFlyoverMap({
-      route: routeLngLat,
-      colors: {
-        track: options.trackColor,
-        base: options.baseRouteColors.image 
-      },
-      initial: camera.frameAt(0),
-      width,
-      height,
-    }).then((created) => {
-      if (mine !== generation) {
-        // Disposed while the map was loading.
-        created.dispose()
-        throw new DOMException('Renderer disposed', 'AbortError')
-      }
-      handle = created
-      return created
-    })
-    pending = creation
-    creation.catch((error: unknown) => {
-      if (mine === generation) {
-        pending = null
-        failed = true
+    if (!lease) {
+      lease = flyoverMapPool.acquire(data, {
+        route: routeLngLat,
+        colors,
+        initial: camera.frameAt(0),
+        width,
+        height,
+      })
+      const mine = lease
+      mine.promise.catch((error: unknown) => {
+        if (lease === mine) {
+          lease = null
+          failed = true
+        }
         if (!(error instanceof DOMException && error.name === 'AbortError')) {
           console.error('Flyover map could not be created', error)
         }
-      }
-    })
-    return creation
+      })
+    }
+    return lease.promise
   }
 
   function drawPlaceholder(ctx: VideoContext2D) {
@@ -111,6 +105,7 @@ export function createFlyoverRenderer({ data, options, size }: Params): VideoFra
       // Map pixels = the canvas being drawn on (preview is smaller than the export).
       const width = ctx.canvas.width
       const height = ctx.canvas.height
+      const handle = lease?.handle
       if (!handle) {
         if (!failed) {
           ensureMap(width, height).catch(() => undefined)
@@ -119,6 +114,7 @@ export function createFlyoverRenderer({ data, options, size }: Params): VideoFra
         return
       }
       const frame = camera.frameAt(tMs)
+      handle.setColors(colors)
       handle.setSize(width, height)
       handle.render(frame)
       // The map canvas can have transparent gaps (tiles not loaded yet); never show the previous frame through them.
@@ -129,17 +125,16 @@ export function createFlyoverRenderer({ data, options, size }: Params): VideoFra
     },
     async prepareFrame(tMs) {
       const map = await ensureMap(size.width, size.height)
+      map.setColors(colors)
       map.setSize(size.width, size.height)
       const frame = camera.frameAt(tMs)
       map.render(frame)
       await map.settle(FLYOVER_FRAME_SETTLE_TIMEOUT_MS)
     },
     dispose() {
-      generation++
-      pending = null
+      lease?.release()
+      lease = null
       failed = false
-      handle?.dispose()
-      handle = null
     },
   }
 }
