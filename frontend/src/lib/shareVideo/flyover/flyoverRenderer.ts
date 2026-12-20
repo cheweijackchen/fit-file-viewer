@@ -1,3 +1,4 @@
+import { computeFlatView, lngLatToViewPixel, loadSatelliteBackdrop } from './flatView'
 import { createFlyoverCamera } from './flyoverCamera'
 import { createFlyoverMap, type FlyoverMapHandle, type FlyoverMapParams } from './flyoverMap'
 import { createMapPool, type MapLease } from './flyoverMapPool'
@@ -11,9 +12,19 @@ export const FLYOVER_FRAME_SETTLE_TIMEOUT_MS = 5000
 
 const MARKER_RADIUS = 22
 const MARKER_RING_WIDTH = 8
+const THUMBNAIL_LINE_WIDTH = 10
 
 /** One map per activity, shared by the renderers that option changes keep rebuilding. */
 const flyoverMapPool = createMapPool<FlyoverMapHandle, ShareRenderData, FlyoverMapParams>(createFlyoverMap)
+
+/** Pixel size of the satellite thumbnail backdrop (half the video size is plenty for a carousel card). */
+const THUMBNAIL_VIEW = {
+  width: 540,
+  height: 960 
+}
+
+/** Backdrops by activity, so rebuilt renderers (option changes) do not fetch the tiles again. */
+const backdropCache = new WeakMap<ShareRenderData, Promise<HTMLCanvasElement>>()
 
 interface Params {
   data: ShareRenderData;
@@ -98,9 +109,58 @@ export function createFlyoverRenderer({ data, options, size }: Params): VideoFra
     ctx.restore()
   }
 
+  let backdrop: HTMLCanvasElement | null = null
+  const thumbnailView = computeFlatView(camera.route.center.lat, camera.route.center.lng, camera.flatDistanceM, THUMBNAIL_VIEW.width, THUMBNAIL_VIEW.height)
+
+  /** The final top-down shot without WebGL: satellite tiles, the whole route and its end point. */
+  function drawThumbnail(ctx: VideoContext2D) {
+    if (!backdrop) {
+      drawPlaceholder(ctx)
+      return
+    }
+    const toCanvas = size.width / THUMBNAIL_VIEW.width
+    ctx.drawImage(backdrop, 0, 0, size.width, size.height)
+    ctx.save()
+    ctx.lineWidth = THUMBNAIL_LINE_WIDTH
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    ctx.strokeStyle = options.trackColor
+    ctx.beginPath()
+    routeLngLat.forEach(([lng, lat], i) => {
+      const p = lngLatToViewPixel(thumbnailView, lng, lat)
+      if (i === 0) {
+        ctx.moveTo(p.x * toCanvas, p.y * toCanvas)
+      } else {
+        ctx.lineTo(p.x * toCanvas, p.y * toCanvas)
+      }
+    })
+    ctx.stroke()
+    ctx.restore()
+    const end = routeLngLat[routeLngLat.length - 1]
+    const p = lngLatToViewPixel(thumbnailView, end[0], end[1])
+    ctx.save()
+    ctx.beginPath()
+    ctx.arc(p.x * toCanvas, p.y * toCanvas, MARKER_RADIUS, 0, Math.PI * 2)
+    ctx.fillStyle = options.markerColor
+    ctx.fill()
+    ctx.lineWidth = MARKER_RING_WIDTH
+    ctx.stroke()
+    ctx.restore()
+  }
+
   return {
     durationMs: camera.durationMs,
-    drawThumbnail: drawPlaceholder,
+    drawThumbnail,
+    async loadThumbnail() {
+      let pendingBackdrop = backdropCache.get(data)
+      if (!pendingBackdrop) {
+        pendingBackdrop = loadSatelliteBackdrop(thumbnailView)
+        backdropCache.set(data, pendingBackdrop)
+        // A failed load must not be cached, or the card would never recover.
+        pendingBackdrop.catch(() => backdropCache.delete(data))
+      }
+      backdrop = await pendingBackdrop
+    },
     drawFrame(ctx, tMs) {
       // Map pixels = the canvas being drawn on (preview is smaller than the export).
       const width = ctx.canvas.width

@@ -103,6 +103,11 @@ export interface VideoFrameRenderer {
    * Renderers without it are purely synchronous.
    */
   prepareFrame?: (tMs: number) => Promise<void>;
+  /**
+   * Loads whatever `drawThumbnail` needs beyond the simple version (e.g. map tiles). Resolves once the richer
+   * thumbnail can be drawn; rejects if it cannot, in which case the simple version stays.
+   */
+  loadThumbnail?: () => Promise<void>;
   /** Cheap stand-in for `drawFrame(ctx, durationMs)` used for carousel thumbnails (no heavy resources). */
   drawThumbnail?: (ctx: VideoContext2D) => void;
   /** Releases resources held by the renderer (e.g. a WebGL map). The renderer may be drawn again afterwards. */

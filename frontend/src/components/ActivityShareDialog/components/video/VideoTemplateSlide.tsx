@@ -22,14 +22,32 @@ export function VideoTemplateSlide({ template, renderer }: Props) {
     }
     canvas.width = Math.round(template.size.width * THUMBNAIL_SCALE)
     canvas.height = Math.round(template.size.height * THUMBNAIL_SCALE)
-    ctx.save()
-    ctx.scale(THUMBNAIL_SCALE, THUMBNAIL_SCALE)
-    if (renderer.drawThumbnail) {
-      renderer.drawThumbnail(ctx)
-    } else {
-      renderer.drawFrame(ctx, renderer.durationMs)
+    function draw() {
+      ctx!.save()
+      ctx!.scale(THUMBNAIL_SCALE, THUMBNAIL_SCALE)
+      if (renderer!.drawThumbnail) {
+        renderer!.drawThumbnail(ctx!)
+      } else {
+        renderer!.drawFrame(ctx!, renderer!.durationMs)
+      }
+      ctx!.restore()
     }
-    ctx.restore()
+    draw()
+
+    // Some thumbnails get richer once their resources (e.g. map tiles) arrive; redraw then.
+    let cancelled = false
+    renderer.loadThumbnail?.()
+      .then(() => {
+        if (!cancelled) {
+          draw()
+        }
+      })
+      .catch((error: unknown) => {
+        console.warn(`Thumbnail of "${template.id}" could not be loaded, keeping the simple one.`, error)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [template, renderer])
 
   return (
