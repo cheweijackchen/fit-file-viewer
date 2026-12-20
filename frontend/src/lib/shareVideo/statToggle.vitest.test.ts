@@ -10,11 +10,11 @@ describe('canToggleStat', () => {
     expect(canToggleStat(['distance', 'pace'], 'distance')).toBe(true)
   })
 
-  it('blocks checking more than 4', () => {
-    const four: ShareStatKey[] = ['distance', 'duration', 'ascent', 'pace']
-    expect(canToggleStat(four, 'speed')).toBe(false)
-    expect(canToggleStat(four, 'pace')).toBe(true)
-    expect(canToggleStat(four.slice(0, 3), 'speed')).toBe(true)
+  it('blocks checking more than 5', () => {
+    const five: ShareStatKey[] = ['distance', 'duration', 'ascent', 'pace', 'speed']
+    expect(canToggleStat(five, 'avgHeartRate')).toBe(false)
+    expect(canToggleStat(five, 'pace')).toBe(true)
+    expect(canToggleStat(five.slice(0, 4), 'avgHeartRate')).toBe(true)
   })
 })
 
@@ -30,8 +30,8 @@ describe('toggleStat', () => {
   it('ignores illegal toggles and does not mutate', () => {
     const one: ShareStatKey[] = ['distance']
     expect(toggleStat(one, 'distance', ORDER)).toEqual(['distance'])
-    const four: ShareStatKey[] = ['distance', 'duration', 'ascent', 'pace']
-    expect(toggleStat(four, 'speed', ORDER)).toEqual(four)
-    expect(four).toHaveLength(4)
+    const five: ShareStatKey[] = ['distance', 'duration', 'ascent', 'pace', 'speed']
+    expect(toggleStat(five, 'avgHeartRate', ORDER)).toEqual(five)
+    expect(five).toHaveLength(5)
   })
 })

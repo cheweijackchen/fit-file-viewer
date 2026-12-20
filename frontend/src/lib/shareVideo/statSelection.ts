@@ -1,7 +1,7 @@
 import type { ShareStatKey } from './types'
 import type { ShareStats } from '../shareImage/types'
 
-export const MAX_SELECTED_STATS = 4
+export const MAX_SELECTED_STATS = 5
 export const HIKING_ASCENT_M_PER_KM = 25
 
 /** Display / fallback order. */

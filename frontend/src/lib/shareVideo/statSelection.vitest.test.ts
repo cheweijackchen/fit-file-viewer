@@ -76,7 +76,7 @@ describe('getDefaultStatKeys', () => {
 
   it('never exceeds the max', () => {
     expect(getDefaultStatKeys(stats()).length).toBeLessThanOrEqual(MAX_SELECTED_STATS)
-    expect(MAX_SELECTED_STATS).toBe(4)
+    expect(MAX_SELECTED_STATS).toBe(5)
   })
 })
 
