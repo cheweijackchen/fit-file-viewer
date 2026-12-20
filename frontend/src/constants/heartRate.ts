@@ -9,3 +9,8 @@ export const HeartRateZoneLowerBounds = {
 
 export const DEFAULT_RESTING_HEART_RATE = 60
 export const DEFAULT_MAX_HEART_RATE = 200
+
+export const MIN_RESTING_HEART_RATE = 30
+export const MAX_RESTING_HEART_RATE = 100
+export const MIN_MAX_HEART_RATE = 100
+export const MAX_MAX_HEART_RATE = 220

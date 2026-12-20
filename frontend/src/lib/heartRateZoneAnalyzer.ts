@@ -1,4 +1,10 @@
-import { HeartRateZoneLowerBounds } from '@/constants/heartRate'
+import {
+  HeartRateZoneLowerBounds,
+  MAX_MAX_HEART_RATE,
+  MAX_RESTING_HEART_RATE,
+  MIN_MAX_HEART_RATE,
+  MIN_RESTING_HEART_RATE
+} from '@/constants/heartRate'
 
 type HeartRateZone = 'zone1' | 'zone2' | 'zone3' | 'zone4' | 'zone5' | null
 
@@ -42,10 +48,10 @@ interface ZoneStatistics {
 type HeartRateGetter<T> = (record: T) => number
 
 class HeartRateZoneAnalyzer {
-  private static readonly MIN_RESTING_HR = 30
-  private static readonly MAX_RESTING_HR = 100
-  private static readonly MIN_MAX_HR = 100
-  private static readonly MAX_MAX_HR = 220
+  private static readonly MIN_RESTING_HR = MIN_RESTING_HEART_RATE
+  private static readonly MAX_RESTING_HR = MAX_RESTING_HEART_RATE
+  private static readonly MIN_MAX_HR = MIN_MAX_HEART_RATE
+  private static readonly MAX_MAX_HR = MAX_MAX_HEART_RATE
 
   private restingHR: number
   private maxHR: number

@@ -365,6 +365,7 @@
     },
     "heartRate": {
       "title": "Heart Rate Zones",
+      "defaultRestingHeartRateNote": "No resting heart rate found in this file. Heart rate zones use a default of {restingHeartRate} bpm.",
       "zone1": "Zone 1",
       "zone2": "Zone 2",
       "zone3": "Zone 3",

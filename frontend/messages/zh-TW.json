@@ -365,6 +365,7 @@
     },
     "heartRate": {
       "title": "心率區間",
+      "defaultRestingHeartRateNote": "檔案中沒有靜止心率資料，心率區間以預設值 {restingHeartRate} bpm 計算。",
       "zone1": "區間 1",
       "zone2": "區間 2",
       "zone3": "區間 3",
