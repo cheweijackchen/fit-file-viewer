@@ -1,6 +1,6 @@
 import type { ShareFonts, ShareLabels, ShareRenderData } from '../shareImage/types'
 
-export const SHARE_VIDEO_TEMPLATE_IDS = ['routeReveal', 'routeRevealIcons', 'routeOnly'] as const
+export const SHARE_VIDEO_TEMPLATE_IDS = ['routeReveal', 'routeRevealIcons', 'routeOnly', 'flyover'] as const
 export type ShareVideoTemplateId = typeof SHARE_VIDEO_TEMPLATE_IDS[number]
 
 export type ShareStatKey =
@@ -52,6 +52,9 @@ export interface VideoBackgroundColors {
 /** Vertical placement of the route in templates that support it (see VideoTemplate.supportsTrackPosition). */
 export type VideoTrackPosition = 'top' | 'center' | 'bottom'
 
+/** How far the flyover camera trails behind the moving point. */
+export type FlyoverCameraDistance = 'near' | 'standard' | 'far'
+
 /** Resolved (concrete) colors and fonts, same idea as ShareDrawOptions. */
 export interface ShareVideoOptions {
   /** Travelled route, start dot and marker ring/glow. */
@@ -72,6 +75,8 @@ export interface ShareVideoOptions {
   durationMs: number;
   /** Only read by templates with `supportsTrackPosition`; absent = 'center'. */
   trackPosition?: VideoTrackPosition;
+  /** Only read by templates with `supportsCameraDistance`; absent = 'standard'. */
+  cameraDistance?: FlyoverCameraDistance;
 }
 
 /** Selectable total video length of a template. */
@@ -112,6 +117,10 @@ export interface VideoTemplate {
   showsText: boolean;
   /** Reads `ShareVideoOptions.trackPosition`. */
   supportsTrackPosition: boolean;
+  /** Draws its own backdrop, so the light / dark / photo background controls do not apply. */
+  supportsBackground: boolean;
+  /** Reads `ShareVideoOptions.cameraDistance`. */
+  supportsCameraDistance: boolean;
   createRenderer: (data: ShareRenderData, options: ShareVideoOptions) => VideoFrameRenderer;
 }
 

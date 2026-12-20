@@ -1,0 +1,244 @@
+import type { Map as MapLibreMap, StyleSpecification } from 'maplibre-gl'
+import type { FlyoverFrame } from './flyoverCamera'
+import { toCameraPose } from './mapCamera'
+import { SATELLITE_TILES, TERRAIN_EXAGGERATION, TERRARIUM_TILES } from '../../mapTiles'
+
+const SOURCE_SATELLITE = 'flyover-satellite'
+const SOURCE_TERRAIN = 'flyover-terrain'
+const SOURCE_ROUTE = 'flyover-route'
+const LAYER_BASE = 'flyover-route-base'
+const LAYER_PROGRESS = 'flyover-route-progress'
+
+/** Line widths are designed for a 1920 px tall frame and scaled with the real canvas height. */
+const REFERENCE_HEIGHT_PX = 1920
+const BASE_LINE_WIDTH = 5
+const PROGRESS_LINE_WIDTH = 10
+const BASE_LINE_OPACITY = 0.55
+const TRANSPARENT = 'rgba(0, 0, 0, 0)'
+const SETTLE_POLL_MS = 40
+
+export interface FlyoverMapColors {
+  /** Travelled part of the route. */
+  track: string;
+  /** Faint full route. */
+  base: string;
+}
+
+export interface FlyoverMapParams {
+  /** [lng, lat] of every track point, in order. */
+  route: [number, number][];
+  colors: FlyoverMapColors;
+  /** Where the camera starts (the first frame), to avoid loading tiles of the wrong place first. */
+  initial: FlyoverFrame;
+  width: number;
+  height: number;
+}
+
+export interface FlyoverMapHandle {
+  /** Resizes the map (and thus its canvas, `pixelRatio` is 1) if needed. */
+  setSize: (width: number, height: number) => void;
+  /** Applies the frame (camera + travelled share) and renders synchronously. */
+  render: (frame: FlyoverFrame) => void;
+  /** Re-renders until all tiles and terrain are loaded, or `timeoutMs` passed. Resolves either way. */
+  settle: (timeoutMs: number) => Promise<void>;
+  /** Screen position (map canvas pixels) of a coordinate, terrain-aware. */
+  project: (lng: number, lat: number) => { x: number; y: number; };
+  canvas: HTMLCanvasElement;
+  dispose: () => void;
+}
+
+function progressGradient(progress: number, color: string): unknown {
+  if (progress <= 0) {
+    return TRANSPARENT
+  }
+  if (progress >= 1) {
+    return color
+  }
+  return ['step', ['line-progress'], color, progress, TRANSPARENT]
+}
+
+function buildStyle({ route, colors }: Pick<FlyoverMapParams, 'route' | 'colors'>): StyleSpecification {
+  return {
+    version: 8,
+    sources: {
+      [SOURCE_SATELLITE]: {
+        type: 'raster',
+        tiles: [SATELLITE_TILES],
+        tileSize: 256,
+        maxzoom: 19,
+      },
+      [SOURCE_TERRAIN]: {
+        type: 'raster-dem',
+        encoding: 'terrarium',
+        tiles: [TERRARIUM_TILES],
+        tileSize: 256,
+        maxzoom: 15,
+      },
+      [SOURCE_ROUTE]: {
+        type: 'geojson',
+        lineMetrics: true,
+        data: {
+          type: 'Feature',
+          properties: {},
+          geometry: {
+            type: 'LineString',
+            coordinates: route 
+          },
+        },
+      },
+    },
+    layers: [
+      {
+        id: 'flyover-satellite',
+        type: 'raster',
+        source: SOURCE_SATELLITE,
+        paint: { 'raster-fade-duration': 0 }
+      },
+      {
+        id: LAYER_BASE,
+        type: 'line',
+        source: SOURCE_ROUTE,
+        layout: {
+          'line-cap': 'round',
+          'line-join': 'round' 
+        },
+        paint: {
+          'line-color': colors.base,
+          'line-opacity': BASE_LINE_OPACITY,
+          'line-width': BASE_LINE_WIDTH,
+        },
+      },
+      {
+        id: LAYER_PROGRESS,
+        type: 'line',
+        source: SOURCE_ROUTE,
+        layout: {
+          'line-cap': 'round',
+          'line-join': 'round' 
+        },
+        paint: {
+          'line-width': PROGRESS_LINE_WIDTH,
+          'line-gradient': TRANSPARENT,
+        },
+      },
+    ],
+    terrain: {
+      source: SOURCE_TERRAIN,
+      exaggeration: TERRAIN_EXAGGERATION 
+    },
+  } as StyleSpecification
+}
+
+function waitForLoad(map: MapLibreMap, timeoutMs: number): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, timeoutMs)
+    map.once('load', () => {
+      clearTimeout(timer)
+      resolve()
+    })
+  })
+}
+
+/**
+ * An off-screen MapLibre map (satellite + 3D terrain + the route) whose canvas the flyover template copies
+ * into the video frame. `pixelRatio` is 1 so the canvas is exactly `width x height`.
+ */
+export async function createFlyoverMap(params: FlyoverMapParams, loadTimeoutMs = 10_000): Promise<FlyoverMapHandle> {
+  const { Map: MapLibre } = await import('maplibre-gl')
+
+  // Kept in the layout (not display: none) so it has a size, but far outside the viewport.
+  const container = document.createElement('div')
+  container.setAttribute('aria-hidden', 'true')
+  container.style.cssText = 'position:fixed;left:-100000px;top:0;pointer-events:none;'
+  container.style.width = `${params.width}px`
+  container.style.height = `${params.height}px`
+  document.body.appendChild(container)
+
+  let map: MapLibreMap
+  try {
+    map = new MapLibre({
+      container,
+      style: buildStyle(params),
+      interactive: false,
+      attributionControl: false,
+      pixelRatio: 1,
+      fadeDuration: 0,
+      maxPitch: 85,
+      canvasContextAttributes: {
+        preserveDrawingBuffer: true,
+        antialias: true 
+      },
+    })
+  } catch (error) {
+    container.remove()
+    throw error
+  }
+
+  let width = params.width
+  let height = params.height
+  let lastProgress = -1
+  let disposed = false
+
+  function applyLineWidths() {
+    const scale = height / REFERENCE_HEIGHT_PX
+    map.setPaintProperty(LAYER_BASE, 'line-width', BASE_LINE_WIDTH * scale)
+    map.setPaintProperty(LAYER_PROGRESS, 'line-width', PROGRESS_LINE_WIDTH * scale)
+  }
+
+  function render(frame: FlyoverFrame) {
+    const pose = toCameraPose(frame.camera, TERRAIN_EXAGGERATION)
+    const options = map.calculateCameraOptionsFromCameraLngLatAltRotation(
+      [pose.lng, pose.lat],
+      pose.altitudeM,
+      pose.bearingDeg,
+      pose.pitchDeg,
+    )
+    map.jumpTo(options)
+    if (frame.progress !== lastProgress) {
+      lastProgress = frame.progress
+      map.setPaintProperty(LAYER_PROGRESS, 'line-gradient', progressGradient(frame.progress, params.colors.track))
+    }
+    map.redraw()
+  }
+
+  await waitForLoad(map, loadTimeoutMs)
+  applyLineWidths()
+  render(params.initial)
+
+  return {
+    canvas: map.getCanvas(),
+    setSize(nextWidth, nextHeight) {
+      if (nextWidth === width && nextHeight === height) {
+        return
+      }
+      width = nextWidth
+      height = nextHeight
+      container.style.width = `${width}px`
+      container.style.height = `${height}px`
+      map.resize()
+      applyLineWidths()
+    },
+    render,
+    async settle(timeoutMs) {
+      const deadline = performance.now() + timeoutMs
+      while (!disposed && !(map.loaded() && map.areTilesLoaded()) && performance.now() < deadline) {
+        await new Promise(resolve => setTimeout(resolve, SETTLE_POLL_MS))
+        if (!disposed) {
+          map.redraw()
+        }
+      }
+    },
+    project(lng, lat) {
+      const point = map.project([lng, lat])
+      return {
+        x: point.x,
+        y: point.y 
+      }
+    },
+    dispose() {
+      disposed = true
+      map.remove()
+      container.remove()
+    },
+  }
+}

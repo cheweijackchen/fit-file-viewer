@@ -1,6 +1,7 @@
 import mlcontour from 'maplibre-contour'
 import maplibregl, { type Map } from 'maplibre-gl'
 import { BaseMapMode } from '@/constants/vectorMap'
+import { SATELLITE_TILES, TERRAIN_EXAGGERATION, TERRARIUM_TILES } from './mapTiles'
 
 
 // ---------------------------------------------------------------------------
@@ -28,12 +29,6 @@ export const BASE_MAP_OPTIONS: BaseMapOption[] = [
 ]
 
 export const DEFAULT_BASE_MAP: BaseMapMode = BaseMapMode.Standard
-
-const SATELLITE_TILES =
-  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
-
-const TERRARIUM_TILES =
-  'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
 
 const SOURCE_SATELLITE = 'esri-satellite'
 const LAYER_SATELLITE = 'esri-satellite-layer'
@@ -259,7 +254,7 @@ function applyTerrainInternal(map: Map, { terrain, hillshade }: TerrainOptions):
     if (!currentTerrain) {
       map.setTerrain({
         source: SOURCE_TERRAIN,
-        exaggeration: 1.5 
+        exaggeration: TERRAIN_EXAGGERATION 
       })
     }
   } else {

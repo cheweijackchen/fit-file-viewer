@@ -114,5 +114,7 @@ export const routeRevealIconsTemplate: VideoTemplate = {
   requirements: ['track'],
   showsText: true,
   supportsTrackPosition: false,
+  supportsBackground: true,
+  supportsCameraDistance: false,
   createRenderer: (data, options) => createRouteAnimationRenderer(data, options, { createStatsBlock }),
 }

@@ -472,7 +472,8 @@
       "videoTemplates": {
         "routeReveal": "Route Reveal",
         "routeRevealIcons": "Route Reveal · Icons",
-        "routeOnly": "Route Only"
+        "routeOnly": "Route Only",
+        "flyover": "Flyover"
       },
       "video": {
         "noTrack": "This file has no GPS track, so no share video can be created.",
@@ -501,6 +502,12 @@
           "image": "Photo"
         },
         "trackPosition": "Route position",
+        "cameraDistance": "Camera distance",
+        "cameraDistances": {
+          "near": "Near",
+          "standard": "Standard",
+          "far": "Far"
+        },
         "trackPositions": {
           "top": "Top",
           "center": "Center",

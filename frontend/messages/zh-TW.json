@@ -472,7 +472,8 @@
       "videoTemplates": {
         "routeReveal": "軌跡動畫",
         "routeRevealIcons": "軌跡動畫・圖示",
-        "routeOnly": "純軌跡"
+        "routeOnly": "純軌跡",
+        "flyover": "空拍飛越"
       },
       "video": {
         "noTrack": "此檔案沒有 GPS 軌跡，無法產生分享影片。",
@@ -501,6 +502,12 @@
           "image": "照片"
         },
         "trackPosition": "軌跡位置",
+        "cameraDistance": "鏡頭距離",
+        "cameraDistances": {
+          "near": "近",
+          "standard": "標準",
+          "far": "遠"
+        },
         "trackPositions": {
           "top": "上",
           "center": "中",

@@ -9,6 +9,7 @@ import type { ShareLabels, ShareRenderData, ShareTextColorId } from '@/lib/share
 import { getAvailableStatKeys, getDefaultStatKeys } from '@/lib/shareVideo/statSelection'
 import { VIDEO_TEMPLATES } from '@/lib/shareVideo/templates'
 import type {
+  FlyoverCameraDistance,
   ShareStatKey,
   ShareVideoTemplateId,
   VideoBackground,
@@ -28,6 +29,7 @@ import { ShareOptionRow } from '../ShareOptionRow'
 import { ShareTemplateCarousel } from '../ShareTemplateCarousel'
 import { ShareTitleControls } from '../ShareTitleControls'
 import { VideoBackgroundControls } from './VideoBackgroundControls'
+import { VideoCameraDistanceControls } from './VideoCameraDistanceControls'
 import { VideoExportBar } from './VideoExportBar'
 import { VideoPreview } from './VideoPreview'
 import { VideoStatsPicker } from './VideoStatsPicker'
@@ -55,6 +57,7 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
 
   const [backgroundKind, setBackgroundKind] = useState<VideoBackgroundKind>('light')
   const [trackPosition, setTrackPosition] = useState<VideoTrackPosition>('center')
+  const [cameraDistance, setCameraDistance] = useState<FlyoverCameraDistance>('standard')
   const [selectedStats, setSelectedStats] = useState<ShareStatKey[]>(() => getDefaultStatKeys(data.stats))
   // `draftMs` follows the slider live; the renderer is rebuilt only for the released value.
   const [durationMs, setDurationMs] = useState(template.duration.defaultMs)
@@ -99,6 +102,7 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
     statKeys,
     durationMs,
     trackPosition,
+    cameraDistance,
     fontsKey,
   })
 
@@ -135,8 +139,8 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
                   template={slideTemplate}
                   renderer={renderers?.[slideTemplate.id] ?? null}
                   paused={encoding}
-                  onPan={backgroundKind === 'image' && image && !encoding ? backgroundImage.pan : undefined}
-                  onZoom={backgroundKind === 'image' && image && !encoding ? backgroundImage.zoomAt : undefined}
+                  onPan={template.supportsBackground && backgroundKind === 'image' && image && !encoding ? backgroundImage.pan : undefined}
+                  onZoom={template.supportsBackground && backgroundKind === 'image' && image && !encoding ? backgroundImage.zoomAt : undefined}
                 />
               )
               : (
@@ -176,6 +180,12 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
                   onChange={setTrackPosition}
                 />
               )}
+              {template.supportsCameraDistance && (
+                <VideoCameraDistanceControls
+                  value={cameraDistance}
+                  onChange={setCameraDistance}
+                />
+              )}
             </div>
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-1">
@@ -213,19 +223,21 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
                   onOpenChange={onColorPickerOpenChange}
                 />
               </ShareOptionRow>
-              <VideoBackgroundControls
-                kind={backgroundKind}
-                hasImage={!!image}
-                loadingImage={backgroundImage.loading}
-                zoom={image?.transform.zoom ?? 1}
-                textColor={textColor}
-                showTextColor={template.showsText}
-                onKindChange={setBackgroundKind}
-                onImageSelect={file => void backgroundImage.loadFile(file)}
-                onZoomChange={backgroundImage.setZoom}
-                onReset={backgroundImage.resetTransform}
-                onTextColorChange={setTextColor}
-              />
+              {template.supportsBackground && (
+                <VideoBackgroundControls
+                  kind={backgroundKind}
+                  hasImage={!!image}
+                  loadingImage={backgroundImage.loading}
+                  zoom={image?.transform.zoom ?? 1}
+                  textColor={textColor}
+                  showTextColor={template.showsText}
+                  onKindChange={setBackgroundKind}
+                  onImageSelect={file => void backgroundImage.loadFile(file)}
+                  onZoomChange={backgroundImage.setZoom}
+                  onReset={backgroundImage.resetTransform}
+                  onTextColorChange={setTextColor}
+                />
+              )}
             </div>
           </div>
           <Text

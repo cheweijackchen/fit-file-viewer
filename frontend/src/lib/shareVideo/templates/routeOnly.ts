@@ -15,6 +15,8 @@ export const routeOnlyTemplate: VideoTemplate = {
   requirements: ['track'],
   showsText: false,
   supportsTrackPosition: true,
+  supportsBackground: true,
+  supportsCameraDistance: false,
   createRenderer: (data, options) => createRouteAnimationRenderer(data, options, {
     showTitle: false,
     verticalAnchor: options.trackPosition ?? 'center',
