@@ -1,12 +1,12 @@
 import { renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { VideoTemplate } from '@/lib/shareVideo/types'
+import type { ShareVideoCapability, VideoTemplate } from '@/lib/shareVideo/types'
 import { useVideoCapability } from './useVideoCapability'
 
-const canEncodeShareVideo = vi.fn<(size: { width: number; height: number; }, fps: number) => Promise<boolean>>()
+const checkShareVideoCapability = vi.fn<(size: { width: number; height: number; }, fps: number) => Promise<ShareVideoCapability>>()
 
 vi.mock('@/lib/shareVideo/encode', () => ({
-  canEncodeShareVideo: (size: { width: number; height: number; }, fps: number) => canEncodeShareVideo(size, fps),
+  checkShareVideoCapability: (size: { width: number; height: number; }, fps: number) => checkShareVideoCapability(size, fps),
 }))
 
 function fakeTemplate(id: string, width = 1080, height = 1920, fps = 30): VideoTemplate {
@@ -22,14 +22,14 @@ function fakeTemplate(id: string, width = 1080, height = 1920, fps = 30): VideoT
 
 describe('useVideoCapability', () => {
   beforeEach(() => {
-    canEncodeShareVideo.mockReset()
-    canEncodeShareVideo.mockResolvedValue(true)
+    checkShareVideoCapability.mockReset()
+    checkShareVideoCapability.mockResolvedValue('supported')
   })
 
   it('is null while the first check runs, then reports support', async () => {
     const { result } = renderHook(() => useVideoCapability(fakeTemplate('a')))
     expect(result.current).toBeNull()
-    await waitFor(() => expect(result.current).toBe(true))
+    await waitFor(() => expect(result.current).toBe('supported'))
   })
 
   it('keeps the answer when switching to a template with the same encoding config', async () => {
@@ -38,25 +38,25 @@ describe('useVideoCapability', () => {
     const { result, rerender } = renderHook(({ template }) => useVideoCapability(template), {
       initialProps: { template: fakeTemplate('a') },
     })
-    await waitFor(() => expect(result.current).toBe(true))
+    await waitFor(() => expect(result.current).toBe('supported'))
 
     rerender({ template: fakeTemplate('b') })
 
-    expect(result.current).toBe(true)
-    expect(canEncodeShareVideo).toHaveBeenCalledTimes(1)
+    expect(result.current).toBe('supported')
+    expect(checkShareVideoCapability).toHaveBeenCalledTimes(1)
   })
 
   it('checks again when the encoding config differs', async () => {
     const { result, rerender } = renderHook(({ template }) => useVideoCapability(template), {
       initialProps: { template: fakeTemplate('a') },
     })
-    await waitFor(() => expect(result.current).toBe(true))
+    await waitFor(() => expect(result.current).toBe('supported'))
 
-    canEncodeShareVideo.mockResolvedValue(false)
+    checkShareVideoCapability.mockResolvedValue('no-webcodecs')
     rerender({ template: fakeTemplate('b', 1920, 1080) })
 
-    await waitFor(() => expect(result.current).toBe(false))
-    expect(canEncodeShareVideo).toHaveBeenCalledTimes(2)
+    await waitFor(() => expect(result.current).toBe('no-webcodecs'))
+    expect(checkShareVideoCapability).toHaveBeenCalledTimes(2)
   })
 
   it('is null without a template', () => {

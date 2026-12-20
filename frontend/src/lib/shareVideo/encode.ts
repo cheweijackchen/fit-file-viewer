@@ -1,4 +1,4 @@
-import type { VideoContext2D, VideoFrameRenderer, VideoTemplate } from './types'
+import type { ShareVideoCapability, VideoContext2D, VideoFrameRenderer, VideoTemplate } from './types'
 import { sanitizeFileName } from '../shareImage/sanitizeFileName'
 
 export const SHARE_VIDEO_BITRATE = 8_000_000
@@ -13,22 +13,30 @@ export interface EncodeShareVideoParams {
   signal?: AbortSignal;
 }
 
-/** Whether this browser can encode H.264 at the given size and frame rate (WebCodecs). */
-export async function canEncodeShareVideo(size: { width: number; height: number; }, fps: number): Promise<boolean> {
+/**
+ * Whether this environment can encode H.264 at the given size and frame rate (WebCodecs), and if not, why.
+ * The secure-context check comes first: WebCodecs is hidden outside secure contexts, which would otherwise
+ * be misreported as an outdated browser.
+ */
+export async function checkShareVideoCapability(size: { width: number; height: number; }, fps: number): Promise<ShareVideoCapability> {
+  if (globalThis.isSecureContext === false) {
+    return 'insecure-context'
+  }
   if (typeof VideoEncoder === 'undefined') {
-    return false
+    return 'no-webcodecs'
   }
   try {
     const { canEncodeVideo, Quality } = await import('mediabunny')
-    return await canEncodeVideo(SHARE_VIDEO_CODEC, {
+    const canEncode = await canEncodeVideo(SHARE_VIDEO_CODEC, {
       width: size.width,
       height: size.height,
       frameRate: fps,
       quality: new Quality({ bitrate: SHARE_VIDEO_BITRATE }),
     })
+    return canEncode ? 'supported' : 'config-unsupported'
   } catch (error) {
     console.warn('Share video encoding capability check failed.', error)
-    return false
+    return 'config-unsupported'
   }
 }
 

@@ -34,7 +34,7 @@ vi.mock('mediabunny', () => ({
   canEncodeVideo: mocks.canEncodeVideo,
 }))
 
-const { canEncodeShareVideo, encodeShareVideo, getShareVideoFileName } = await import('./encode')
+const { checkShareVideoCapability, encodeShareVideo, getShareVideoFileName } = await import('./encode')
 
 const template = {
   id: 'routeReveal',
@@ -151,37 +151,55 @@ describe('encodeShareVideo', () => {
   })
 })
 
-describe('canEncodeShareVideo', () => {
-  it('returns false without VideoEncoder', async () => {
+describe('checkShareVideoCapability', () => {
+  const size = {
+    width: 4,
+    height: 4,
+  }
+
+  afterEach(() => {
+    mocks.canEncodeVideo.mockReset()
+  })
+
+  it('reports insecure-context before checking WebCodecs', async () => {
+    vi.stubGlobal('isSecureContext', false)
     vi.stubGlobal('VideoEncoder', undefined)
-    expect(await canEncodeShareVideo({
-      width: 4,
-      height: 4 
-    }, 10)).toBe(false)
+    expect(await checkShareVideoCapability(size, 10)).toBe('insecure-context')
     expect(mocks.canEncodeVideo).not.toHaveBeenCalled()
   })
 
-  it('delegates to canEncodeVideo for avc', async () => {
+  it('reports no-webcodecs without VideoEncoder', async () => {
+    vi.stubGlobal('isSecureContext', true)
+    vi.stubGlobal('VideoEncoder', undefined)
+    expect(await checkShareVideoCapability(size, 10)).toBe('no-webcodecs')
+    expect(mocks.canEncodeVideo).not.toHaveBeenCalled()
+  })
+
+  it('reports supported when canEncodeVideo accepts avc', async () => {
+    vi.stubGlobal('isSecureContext', true)
     vi.stubGlobal('VideoEncoder', class {})
-    expect(await canEncodeShareVideo({
-      width: 4,
-      height: 4 
-    }, 10)).toBe(true)
+    mocks.canEncodeVideo.mockResolvedValue(true)
+    expect(await checkShareVideoCapability(size, 10)).toBe('supported')
     expect(mocks.canEncodeVideo).toHaveBeenCalledWith('avc', expect.objectContaining({
       width: 4,
       height: 4,
-      frameRate: 10 
+      frameRate: 10,
     }))
   })
 
-  it('returns false and warns when the check throws', async () => {
+  it('reports config-unsupported when canEncodeVideo rejects the config', async () => {
+    vi.stubGlobal('isSecureContext', true)
+    vi.stubGlobal('VideoEncoder', class {})
+    mocks.canEncodeVideo.mockResolvedValue(false)
+    expect(await checkShareVideoCapability(size, 10)).toBe('config-unsupported')
+  })
+
+  it('reports config-unsupported and warns when the check throws', async () => {
+    vi.stubGlobal('isSecureContext', true)
     vi.stubGlobal('VideoEncoder', class {})
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     mocks.canEncodeVideo.mockRejectedValueOnce(new Error('boom'))
-    expect(await canEncodeShareVideo({
-      width: 4,
-      height: 4 
-    }, 10)).toBe(false)
+    expect(await checkShareVideoCapability(size, 10)).toBe('config-unsupported')
     expect(warn).toHaveBeenCalled()
     warn.mockRestore()
   })

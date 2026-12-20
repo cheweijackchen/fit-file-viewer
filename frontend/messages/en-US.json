@@ -471,8 +471,20 @@
       "video": {
         "noTrack": "This file has no GPS track, so no share video can be created.",
         "checking": "Checking video support",
-        "unsupportedTitle": "Video is not supported in this browser",
-        "unsupported": "This browser cannot create videos. Please try the latest version of Chrome or Safari.",
+        "unsupported": {
+          "insecureContext": {
+            "title": "A secure connection is required",
+            "message": "Videos can only be created over HTTPS. Please open this page with an https:// address."
+          },
+          "noWebCodecs": {
+            "title": "Video is not supported in this browser",
+            "message": "This browser is too old to create videos. On Android, update Chrome to version 94 or later; on iPhone, update to iOS 16.4 or later."
+          },
+          "configUnsupported": {
+            "title": "Video is not supported on this device",
+            "message": "This device cannot encode {width}×{height} video. Please try another device, or share an image instead."
+          }
+        },
         "stats": "Stats to show (up to {max})",
         "duration": "Video length",
         "durationValue": "{seconds} s",

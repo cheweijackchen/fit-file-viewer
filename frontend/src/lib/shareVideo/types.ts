@@ -84,3 +84,6 @@ export interface VideoTemplate {
   requirements: readonly VideoRequirement[];
   createRenderer: (data: ShareRenderData, options: ShareVideoOptions) => VideoFrameRenderer;
 }
+
+/** Why (or whether) this environment can encode share videos. */
+export type ShareVideoCapability = 'supported' | 'insecure-context' | 'no-webcodecs' | 'config-unsupported'

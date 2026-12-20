@@ -18,6 +18,12 @@ interface Props {
   onColorPickerOpenChange?: (opened: boolean) => void;
 }
 
+const UNSUPPORTED_REASON_KEYS = {
+  'insecure-context': 'insecureContext',
+  'no-webcodecs': 'noWebCodecs',
+  'config-unsupported': 'configUnsupported',
+} as const
+
 /** Video mode: picks the template and gates the editor on browser encoding support. */
 export function VideoSharePanel({ data, labels, settings, modeToggle, onColorPickerOpenChange }: Props) {
   const t = useTranslations('fit-file-viewer.share')
@@ -25,7 +31,7 @@ export function VideoSharePanel({ data, labels, settings, modeToggle, onColorPic
   const [selectedId, setSelectedId] = useState<ShareVideoTemplateId | null>(null)
   const templateId = selectedId && templateIds.includes(selectedId) ? selectedId : (templateIds[0] ?? null)
   const template = templateId ? VIDEO_TEMPLATES[templateId] : null
-  const supported = useVideoCapability(template)
+  const capability = useVideoCapability(template)
 
   if (!template) {
     return (
@@ -36,7 +42,7 @@ export function VideoSharePanel({ data, labels, settings, modeToggle, onColorPic
     )
   }
 
-  if (supported === null) {
+  if (capability === null) {
     return (
       <div className="flex flex-1 flex-col px-4 pb-4">
         <div className="flex flex-1 items-center justify-center p-4">
@@ -49,14 +55,18 @@ export function VideoSharePanel({ data, labels, settings, modeToggle, onColorPic
     )
   }
 
-  if (!supported) {
+  if (capability !== 'supported') {
+    const reasonKey = UNSUPPORTED_REASON_KEYS[capability]
     return (
       <div className="flex flex-col gap-3 px-4 pb-4">
         <Alert
           color="yellow"
-          title={t('video.unsupportedTitle')}
+          title={t(`video.unsupported.${reasonKey}.title`)}
         >
-          {t('video.unsupported')}
+          {t(`video.unsupported.${reasonKey}.message`, {
+            width: template.size.width,
+            height: template.size.height,
+          })}
         </Alert>
         <div className="flex justify-end">{modeToggle}</div>
       </div>
