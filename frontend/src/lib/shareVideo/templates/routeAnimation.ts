@@ -55,7 +55,7 @@ export const MIN_VERTICAL_MARGIN = 150
 const ROUTE_SHRINK_STEP = 8
 
 const TRAVELLED_LINE_WIDTH = 18
-const BASE_LINE_WIDTH = TRAVELLED_LINE_WIDTH * 4
+const BASE_LINE_WIDTH = TRAVELLED_LINE_WIDTH * 3
 const START_DOT_RADIUS = 16
 // The marker's coloured ring matches the travelled route's stroke.
 const MARKER_RING_WIDTH = TRAVELLED_LINE_WIDTH

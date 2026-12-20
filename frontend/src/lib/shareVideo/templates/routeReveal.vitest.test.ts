@@ -249,13 +249,13 @@ describe('routeReveal duration', () => {
     expect(Math.max(...scaleAt(durationMs))).toBeCloseTo(1, 5)
   })
 
-  it('draws the base route stroke 4x as wide as the colored one', () => {
+  it('draws the base route stroke 3x as wide as the colored one', () => {
     const renderer = template().createRenderer(data, options())
     const { ctx, calls } = createRecordingContext()
     renderer.drawFrame(ctx, 5000)
     const widths = calls.filter(call => call[0] === 'set' && call[1] === 'lineWidth').map(call => call[2] as number)
     expect(widths).toHaveLength(2)
-    expect(widths[0]).toBe(widths[1] * 4)
+    expect(widths[0]).toBe(widths[1] * 3)
   })
 })
 
