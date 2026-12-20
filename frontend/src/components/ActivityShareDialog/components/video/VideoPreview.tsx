@@ -40,7 +40,8 @@ export function VideoPreview({ template, renderer, paused, onPan, onZoom }: Prop
   }
   const preload = useVideoPreload({
     renderer,
-    size: previewSize 
+    size: previewSize,
+    enabled: !paused,
   })
   const [overlayDue, setOverlayDue] = useState(false)
   useEffect(() => {

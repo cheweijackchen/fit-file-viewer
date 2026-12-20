@@ -25,6 +25,7 @@ import { useVideoExport } from '../../useVideoExport'
 import { useVideoRenderers } from '../../useVideoRenderers'
 import { ShareColorPicker } from '../ShareColorPicker'
 import { ShareEditorLayout } from '../ShareEditorLayout'
+import { ShareLockedRegion } from '../ShareLockedRegion'
 import { ShareOptionRow } from '../ShareOptionRow'
 import { ShareTemplateCarousel } from '../ShareTemplateCarousel'
 import { ShareTitleControls } from '../ShareTitleControls'
@@ -123,6 +124,14 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
   })
   const encoding = state.status === 'encoding'
 
+  // Everything that changes the output is locked while encoding (only Cancel in the action bar stays usable).
+  const lockedModeToggle = (
+    <ShareLockedRegion
+      dim
+      locked={encoding}
+    >{modeToggle}</ShareLockedRegion>
+  )
+
   const carouselItems = useMemo(() => templateIds.map(id => ({
     id,
     landscape: VIDEO_TEMPLATES[id].size.width > VIDEO_TEMPLATES[id].size.height,
@@ -132,36 +141,45 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
   return (
     <ShareEditorLayout
       headerLabel={carouselItems.find(item => item.id === template.id)?.label}
-      headerAction={modeToggle}
+      headerAction={lockedModeToggle}
       preview={(
-        <ShareTemplateCarousel
-          items={carouselItems}
-          value={template.id}
-          renderSlide={(id) => {
-            const slideTemplate = VIDEO_TEMPLATES[id as ShareVideoTemplateId]
-            return id === template.id
-              ? (
-                <VideoPreview
-                  template={slideTemplate}
-                  renderer={renderers?.[slideTemplate.id] ?? null}
-                  paused={encoding}
-                  onPan={template.supportsBackground && backgroundKind === 'image' && image && !encoding ? backgroundImage.pan : undefined}
-                  onZoom={template.supportsBackground && backgroundKind === 'image' && image && !encoding ? backgroundImage.zoomAt : undefined}
-                />
-              )
-              : (
-                <VideoTemplateSlide
-                  template={slideTemplate}
-                  renderer={renderers?.[slideTemplate.id] ?? null}
-                />
-              )
-          }}
-          labelAction={modeToggle}
-          onChange={id => onTemplateChange(id as ShareVideoTemplateId)}
-        />
+        <ShareLockedRegion
+          locked={encoding}
+          className="h-full"
+        >
+          <ShareTemplateCarousel
+            items={carouselItems}
+            value={template.id}
+            renderSlide={(id) => {
+              const slideTemplate = VIDEO_TEMPLATES[id as ShareVideoTemplateId]
+              return id === template.id
+                ? (
+                  <VideoPreview
+                    template={slideTemplate}
+                    renderer={renderers?.[slideTemplate.id] ?? null}
+                    paused={encoding}
+                    onPan={template.supportsBackground && backgroundKind === 'image' && image && !encoding ? backgroundImage.pan : undefined}
+                    onZoom={template.supportsBackground && backgroundKind === 'image' && image && !encoding ? backgroundImage.zoomAt : undefined}
+                  />
+                )
+                : (
+                  <VideoTemplateSlide
+                    template={slideTemplate}
+                    renderer={renderers?.[slideTemplate.id] ?? null}
+                  />
+                )
+            }}
+            labelAction={lockedModeToggle}
+            onChange={id => onTemplateChange(id as ShareVideoTemplateId)}
+          />
+        </ShareLockedRegion>
       )}
       controls={(
-        <>
+        <ShareLockedRegion
+          dim
+          locked={encoding}
+          className="flex flex-col gap-5"
+        >
           <div className="grid gap-5 md:grid-cols-2">
             <div className="flex flex-col gap-5">
               {template.showsText && (
@@ -259,7 +277,7 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
             size="xs"
             c="dimmed"
           >{t('video.hint')}</Text>
-        </>
+        </ShareLockedRegion>
       )}
       actions={(
         <VideoExportBar

@@ -77,6 +77,17 @@ describe('useVideoPreload', () => {
     expect(signals[1].aborted).toBe(true)
   })
 
+  it('does not preload while disabled', () => {
+    const preload = vi.fn<Preload>(() => new Promise<void>(() => undefined))
+    const { result } = renderHook(() => useVideoPreload({
+      renderer: rendererWith(preload),
+      size: SIZE,
+      enabled: false,
+    }))
+    expect(preload).not.toHaveBeenCalled()
+    expect(result.current.loading).toBe(false)
+  })
+
   it('plays anyway when the preload fails', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const renderer = rendererWith(() => Promise.reject(new Error('tiles down')))

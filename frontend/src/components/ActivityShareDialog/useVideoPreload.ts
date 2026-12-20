@@ -7,6 +7,8 @@ interface Params {
   renderer: VideoFrameRenderer | null;
   /** Pixel size the preview draws at. */
   size: { width: number; height: number; };
+  /** false stops (aborts) the preload and reports not loading, e.g. while the video is exported with the same map. */
+  enabled?: boolean;
 }
 
 export interface VideoPreloadState {
@@ -26,7 +28,7 @@ interface Tracked {
  * Runs `renderer.preload` for the selected template whenever the renderer changes. The previous run is aborted
  * (template switch, option change, unmount). A failed preload only logs: the preview then plays without warm-up.
  */
-export function useVideoPreload({ renderer, size }: Params): VideoPreloadState {
+export function useVideoPreload({ renderer, size, enabled = true }: Params): VideoPreloadState {
   const { width, height } = size
   const [tracked, setTracked] = useState<Tracked>({
     renderer: null,
@@ -35,7 +37,7 @@ export function useVideoPreload({ renderer, size }: Params): VideoPreloadState {
   })
 
   useEffect(() => {
-    if (!renderer?.preload) {
+    if (!renderer?.preload || !enabled) {
       return
     }
     const controller = new AbortController()
@@ -72,9 +74,9 @@ export function useVideoPreload({ renderer, size }: Params): VideoPreloadState {
       },
     )
     return () => controller.abort()
-  }, [renderer, width, height])
+  }, [renderer, width, height, enabled])
 
-  if (!renderer?.preload) {
+  if (!renderer?.preload || !enabled) {
     return {
       loading: false,
       progress: 1 
