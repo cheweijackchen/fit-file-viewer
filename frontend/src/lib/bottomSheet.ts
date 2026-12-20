@@ -1,7 +1,7 @@
 export type SheetSnap = 'collapsed' | 'half'
 
 /** Where the sheet rests when the dialog opens. */
-export const DEFAULT_SHEET_SNAP: SheetSnap = 'half'
+export const DEFAULT_SHEET_SNAP: SheetSnap = 'collapsed'
 
 /** Release velocity is measured over the last stretch of the drag (ms). */
 export const SHEET_VELOCITY_WINDOW_MS = 100
