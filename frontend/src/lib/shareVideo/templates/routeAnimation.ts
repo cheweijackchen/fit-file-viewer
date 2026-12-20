@@ -59,8 +59,8 @@ const BASE_LINE_WIDTH = TRAVELLED_LINE_WIDTH * 4
 const START_DOT_RADIUS = 16
 // The marker's coloured ring matches the travelled route's stroke.
 const MARKER_RING_WIDTH = TRAVELLED_LINE_WIDTH
-// The white centre is at least as wide as the base stroke, so the marker reads on top of it.
-const MARKER_RADIUS = (BASE_LINE_WIDTH / 2) + (MARKER_RING_WIDTH / 2)
+// The ring's centre line sits on the base stroke's edge, so the marker still covers its width.
+const MARKER_RADIUS = BASE_LINE_WIDTH / 2
 const MARKER_OUTER_RADIUS = MARKER_RADIUS + (MARKER_RING_WIDTH / 2)
 const MARKER_GLOW_BLUR = 36
 // Room for the marker and its glow at the route's edge, so nothing is cut off while popping.
