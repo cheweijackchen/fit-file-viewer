@@ -466,7 +466,8 @@
       },
       "videoTemplates": {
         "routeReveal": "軌跡動畫",
-        "routeRevealIcons": "軌跡動畫・圖示"
+        "routeRevealIcons": "軌跡動畫・圖示",
+        "routeOnly": "純軌跡"
       },
       "video": {
         "noTrack": "此檔案沒有 GPS 軌跡，無法產生分享影片。",
@@ -493,6 +494,12 @@
           "light": "淺色",
           "dark": "深色",
           "image": "照片"
+        },
+        "trackPosition": "軌跡位置",
+        "trackPositions": {
+          "top": "上",
+          "center": "中",
+          "bottom": "下"
         },
         "image": "背景照片",
         "chooseImage": "選擇照片",

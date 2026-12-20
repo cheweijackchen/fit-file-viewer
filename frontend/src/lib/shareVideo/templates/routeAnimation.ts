@@ -9,6 +9,7 @@ import { easeOutCubic, phaseProgress, popScale } from '../timeline'
 import type {
   ShareStatKey,
   ShareVideoOptions,
+  VideoTrackPosition,
   VideoContext2D,
   VideoDurationRange,
   VideoFrameRenderer,
@@ -61,13 +62,13 @@ const START_DOT_RADIUS = 16
 const MARKER_RING_WIDTH = TRAVELLED_LINE_WIDTH
 // The ring's centre line sits on the base stroke's edge, so the marker still covers its width.
 const MARKER_RADIUS = BASE_LINE_WIDTH / 2
-const MARKER_OUTER_RADIUS = MARKER_RADIUS + (MARKER_RING_WIDTH / 2)
+export const MARKER_OUTER_RADIUS = MARKER_RADIUS + (MARKER_RING_WIDTH / 2)
 const MARKER_GLOW_BLUR = 36
 // Room for the marker and its glow at the route's edge, so nothing is cut off while popping.
 const ROUTE_PADDING = Math.ceil(MARKER_OUTER_RADIUS + (MARKER_GLOW_BLUR / 2))
 const IMAGE_BASE_ALPHA = 0.5
 const INTRO_START_SCALE = 0.94
-const POP_PEAK = 1.12
+export const POP_PEAK = 1.12
 
 type StatItemKey = keyof ReturnType<typeof buildShareStatItems>
 
@@ -116,7 +117,15 @@ export interface StatsBlock {
 export type StatsBlockFactory = (stats: KeyedStatItem[], options: ShareVideoOptions) => StatsBlock
 
 export interface RouteAnimationConfig {
-  createStatsBlock: StatsBlockFactory;
+  /** Absent = no stats at all (no block, no live stats). */
+  createStatsBlock?: StatsBlockFactory;
+  /** false = never draws the title, even if `options.title` is set. Default true. */
+  showTitle?: boolean;
+  /**
+   * Where the group sits vertically. 'top' / 'bottom' put the group's ink at the pop's peak exactly
+   * MIN_VERTICAL_MARGIN from that edge. Absent or 'center' = centred in the frame.
+   */
+  verticalAnchor?: VideoTrackPosition;
   /** Largest route area (x / width / height are used; the y is decided by the vertical layout). */
   routeBox?: (hasTitle: boolean) => RouteBox;
 }
@@ -201,6 +210,7 @@ function inkBounds(points: Point[]) {
   }
 }
 
+/** The group stacked and centred vertically (see planRouteLayout for the anchoring). */
 function buildLayout(
   data: ShareRenderData,
   routeBox: RouteBox,
@@ -269,9 +279,36 @@ function buildLayout(
   }
 }
 
+function shiftLayout(layout: RouteLayout, dy: number): RouteLayout {
+  return {
+    points: layout.points.map(p => ({
+      x: p.x,
+      y: p.y + dy,
+    })),
+    routeCenter: {
+      x: layout.routeCenter.x,
+      y: layout.routeCenter.y + dy,
+    },
+    statsTop: layout.statsTop + dy,
+    statsCenter: {
+      x: layout.statsCenter.x,
+      y: layout.statsCenter.y + dy,
+    },
+    titleBaselineY: layout.titleBaselineY + dy,
+    top: layout.top + dy,
+    bottom: layout.bottom + dy,
+    peakTop: layout.peakTop + dy,
+    peakBottom: layout.peakBottom + dy,
+  }
+}
+
 /**
- * Stacks title → route → stats as one group centred vertically in the frame. If the group would get
- * closer than MIN_VERTICAL_MARGIN to an edge (even at the pop's peak) the route area shrinks first.
+ * Stacks title → route → stats as one group, centred vertically. If the group would get closer than
+ * MIN_VERTICAL_MARGIN to an edge (even at the pop's peak) the route area shrinks first. The fit does not
+ * depend on where the group sits, so it is decided on the centred layout; a 'top' / 'bottom' anchor then
+ * translates the result once (no re-check afterwards: it can only move into space the centred one has).
+ * The edges used are the marker's outer radius at the pop's peak: the marker rests on the route's end then,
+ * so it is the conservative bound (the same convention as the other templates).
  */
 export function planRouteLayout(
   data: ShareRenderData,
@@ -279,7 +316,8 @@ export function planRouteLayout(
   config: RouteAnimationConfig,
   statsHeight: number,
 ): RouteLayout {
-  const hasTitle = options.title !== null && options.title !== ''
+  const hasTitle = config.showTitle !== false && options.title !== null && options.title !== ''
+  const anchor = config.verticalAnchor ?? 'center'
   const routeBox = (config.routeBox ?? defaultRouteBox)(hasTitle)
   const minHeight = ROUTE_PADDING * 2
   let height = routeBox.height
@@ -291,7 +329,16 @@ export function planRouteLayout(
     height -= ROUTE_SHRINK_STEP
     layout = buildLayout(data, routeBox, height, hasTitle, statsHeight)
   }
-  return layout
+  if (anchor === 'center') {
+    return layout
+  }
+  const toTop = MIN_VERTICAL_MARGIN - layout.peakTop
+  const toBottom = (ROUTE_VIDEO_HEIGHT - MIN_VERTICAL_MARGIN) - layout.peakBottom
+  // Even the smallest route overflows both edges: stay centred rather than push one side further out.
+  if (toTop > 0 && toBottom < 0) {
+    return layout
+  }
+  return shiftLayout(layout, anchor === 'top' ? toTop : toBottom)
 }
 
 /**
@@ -307,8 +354,10 @@ export function createRouteAnimationRenderer(
   const popEndMs = durationMs - HOLD_MS
   const travelEndMs = popEndMs - POP_MS
   const frame = ROUTE_VIDEO_SIZE
-  const keyedStats = resolveKeyedStats(data, options)
-  const series = data.timeline && data.timeline.length === data.trackPoints.length
+  const { createStatsBlock } = config
+  const keyedStats = createStatsBlock ? resolveKeyedStats(data, options) : []
+  // Only stats need the activity series; a route-only template skips both it and the live stats.
+  const series = createStatsBlock && data.timeline && data.timeline.length === data.trackPoints.length
     ? createActivitySeries(data.timeline, {
       distanceKm: data.stats.distanceKm,
       durationSec: data.stats.durationSec,
@@ -316,15 +365,18 @@ export function createRouteAnimationRenderer(
       maxElevationM: data.stats.maxElevationM,
     })
     : null
-  const liveStats = createLiveStats(keyedStats, options.labels, series)
-  const statsBlock = config.createStatsBlock(
-    keyedStats.map((stat, i) => ({
-      ...stat,
-      reserve: liveStats.reservations[i] 
-    })),
-    options,
-  )
-  const layout = planRouteLayout(data, options, config, statsBlock.height)
+  const liveStats = createStatsBlock ? createLiveStats(keyedStats, options.labels, series) : null
+  const statsBlock = createStatsBlock && liveStats
+    ? createStatsBlock(
+      keyedStats.map((stat, i) => ({
+        ...stat,
+        reserve: liveStats.reservations[i] 
+      })),
+      options,
+    )
+    : null
+  const layout = planRouteLayout(data, options, config, statsBlock?.height ?? 0)
+  const showTitle = config.showTitle !== false
   const { points, routeCenter, statsCenter, statsTop, titleBaselineY } = layout
   const path = createPathProgress(points)
   const baseRouteColor = options.baseRouteColors[options.background.kind]
@@ -372,7 +424,7 @@ export function createRouteAnimationRenderer(
   }
 
   function drawTitle(ctx: VideoContext2D) {
-    if (!options.title) {
+    if (!showTitle || !options.title) {
       return
     }
     ctx.save()
@@ -405,17 +457,19 @@ export function createRouteAnimationRenderer(
       drawRoute(ctx, travel)
       ctx.restore()
 
-      ctx.save()
-      scaleAround(ctx, statsCenter, scale)
-      statsBlock.draw(ctx, statsTop, series
-        ? liveStats.frameAt({
-          started: t >= INTRO_END_MS,
-          finished: t >= travelEndMs,
-          segment: path.segmentAt(travel),
-          swap: phaseProgress(t, travelEndMs, popEndMs),
-        })
-        : undefined, phaseProgress(t, travelEndMs, popEndMs))
-      ctx.restore()
+      if (statsBlock) {
+        ctx.save()
+        scaleAround(ctx, statsCenter, scale)
+        statsBlock.draw(ctx, statsTop, series && liveStats
+          ? liveStats.frameAt({
+            started: t >= INTRO_END_MS,
+            finished: t >= travelEndMs,
+            segment: path.segmentAt(travel),
+            swap: phaseProgress(t, travelEndMs, popEndMs),
+          })
+          : undefined, phaseProgress(t, travelEndMs, popEndMs))
+        ctx.restore()
+      }
       ctx.restore()
     },
   }

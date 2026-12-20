@@ -112,5 +112,7 @@ export const routeRevealIconsTemplate: VideoTemplate = {
   fps: ROUTE_VIDEO_FPS,
   duration: ROUTE_VIDEO_DURATION,
   requirements: ['track'],
+  showsText: true,
+  supportsTrackPosition: false,
   createRenderer: (data, options) => createRouteAnimationRenderer(data, options, { createStatsBlock }),
 }

@@ -1,5 +1,6 @@
 import type { ShareRenderData } from '../../shareImage/types'
 import { SHARE_VIDEO_TEMPLATE_IDS, type ShareVideoTemplateId, type VideoRequirement, type VideoTemplate } from '../types'
+import { routeOnlyTemplate } from './routeOnly'
 import { routeRevealTemplate } from './routeReveal'
 import { routeRevealIconsTemplate } from './routeRevealIcons'
 
@@ -8,6 +9,7 @@ export const MIN_VIDEO_TRACK_POINTS = 2
 export const VIDEO_TEMPLATES: Record<ShareVideoTemplateId, VideoTemplate> = {
   routeReveal: routeRevealTemplate,
   routeRevealIcons: routeRevealIconsTemplate,
+  routeOnly: routeOnlyTemplate,
 }
 
 export function getAvailableVideoTemplates(data: ShareRenderData | null | undefined): ShareVideoTemplateId[] {

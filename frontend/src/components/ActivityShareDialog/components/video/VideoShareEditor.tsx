@@ -14,6 +14,7 @@ import type {
   VideoBackground,
   VideoBackgroundKind,
   VideoTemplate,
+  VideoTrackPosition,
 } from '@/lib/shareVideo/types'
 import { useBackgroundImage } from '../../useBackgroundImage'
 import { useShareExport } from '../../useShareExport'
@@ -30,6 +31,7 @@ import { VideoExportBar } from './VideoExportBar'
 import { VideoPreview } from './VideoPreview'
 import { VideoStatsPicker } from './VideoStatsPicker'
 import { VideoTemplateSlide } from './VideoTemplateSlide'
+import { VideoTrackPositionControls } from './VideoTrackPositionControls'
 
 const VIDEO_MIME_TYPE = 'video/mp4'
 const DURATION_MARK_SECONDS = [6, 10, 20, 30]
@@ -51,6 +53,7 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
   const { color, setColor, textColor, setTextColor, title } = settings
 
   const [backgroundKind, setBackgroundKind] = useState<VideoBackgroundKind>('light')
+  const [trackPosition, setTrackPosition] = useState<VideoTrackPosition>('center')
   const [selectedStats, setSelectedStats] = useState<ShareStatKey[]>(() => getDefaultStatKeys(data.stats))
   // `draftMs` follows the slider live; the renderer is rebuilt only for the released value.
   const [durationMs, setDurationMs] = useState(template.duration.defaultMs)
@@ -94,6 +97,7 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
     background,
     statKeys,
     durationMs,
+    trackPosition,
     fontsKey,
   })
 
@@ -145,18 +149,28 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
 
         <div className="grid gap-5 md:grid-cols-2">
           <div className="flex flex-col gap-5">
-            <ShareTitleControls
-              showTitle={settings.showTitle}
-              titleText={settings.titleText}
-              onShowTitleChange={settings.setShowTitle}
-              onTitleTextChange={settings.setTitleText}
-            />
-            <VideoStatsPicker
-              available={availableStats}
-              selected={statKeys}
-              labels={labels}
-              onChange={setSelectedStats}
-            />
+            {template.showsText && (
+              <>
+                <ShareTitleControls
+                  showTitle={settings.showTitle}
+                  titleText={settings.titleText}
+                  onShowTitleChange={settings.setShowTitle}
+                  onTitleTextChange={settings.setTitleText}
+                />
+                <VideoStatsPicker
+                  available={availableStats}
+                  selected={statKeys}
+                  labels={labels}
+                  onChange={setSelectedStats}
+                />
+              </>
+            )}
+            {template.supportsTrackPosition && (
+              <VideoTrackPositionControls
+                value={trackPosition}
+                onChange={setTrackPosition}
+              />
+            )}
           </div>
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-1">
@@ -200,6 +214,7 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
               loadingImage={backgroundImage.loading}
               zoom={image?.transform.zoom ?? 1}
               textColor={textColor}
+              showTextColor={template.showsText}
               onKindChange={setBackgroundKind}
               onImageSelect={file => void backgroundImage.loadFile(file)}
               onZoomChange={backgroundImage.setZoom}

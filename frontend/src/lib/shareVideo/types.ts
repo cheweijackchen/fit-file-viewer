@@ -1,6 +1,6 @@
 import type { ShareFonts, ShareLabels, ShareRenderData } from '../shareImage/types'
 
-export const SHARE_VIDEO_TEMPLATE_IDS = ['routeReveal', 'routeRevealIcons'] as const
+export const SHARE_VIDEO_TEMPLATE_IDS = ['routeReveal', 'routeRevealIcons', 'routeOnly'] as const
 export type ShareVideoTemplateId = typeof SHARE_VIDEO_TEMPLATE_IDS[number]
 
 export type ShareStatKey =
@@ -49,6 +49,9 @@ export interface VideoBackgroundColors {
   dark: string;
 }
 
+/** Vertical placement of the route in templates that support it (see VideoTemplate.supportsTrackPosition). */
+export type VideoTrackPosition = 'top' | 'center' | 'bottom'
+
 /** Resolved (concrete) colors and fonts, same idea as ShareDrawOptions. */
 export interface ShareVideoOptions {
   /** Travelled route, start dot and marker ring/glow. */
@@ -67,6 +70,8 @@ export interface ShareVideoOptions {
   statKeys: ShareStatKey[];
   /** Total video length; the renderer clamps it into the template's `duration` range. */
   durationMs: number;
+  /** Only read by templates with `supportsTrackPosition`; absent = 'center'. */
+  trackPosition?: VideoTrackPosition;
 }
 
 /** Selectable total video length of a template. */
@@ -94,6 +99,10 @@ export interface VideoTemplate {
   fps: number;
   duration: VideoDurationRange;
   requirements: readonly VideoRequirement[];
+  /** Draws a title / stats text (false = the title, stats and text color controls are irrelevant). */
+  showsText: boolean;
+  /** Reads `ShareVideoOptions.trackPosition`. */
+  supportsTrackPosition: boolean;
   createRenderer: (data: ShareRenderData, options: ShareVideoOptions) => VideoFrameRenderer;
 }
 

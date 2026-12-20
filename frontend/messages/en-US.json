@@ -466,7 +466,8 @@
       },
       "videoTemplates": {
         "routeReveal": "Route Reveal",
-        "routeRevealIcons": "Route Reveal · Icons"
+        "routeRevealIcons": "Route Reveal · Icons",
+        "routeOnly": "Route Only"
       },
       "video": {
         "noTrack": "This file has no GPS track, so no share video can be created.",
@@ -493,6 +494,12 @@
           "light": "Light",
           "dark": "Dark",
           "image": "Photo"
+        },
+        "trackPosition": "Route position",
+        "trackPositions": {
+          "top": "Top",
+          "center": "Center",
+          "bottom": "Bottom"
         },
         "image": "Background photo",
         "chooseImage": "Choose photo",

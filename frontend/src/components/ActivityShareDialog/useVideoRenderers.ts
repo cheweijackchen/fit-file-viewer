@@ -6,7 +6,13 @@ import { resolvePresetColor, resolveShareColor } from '@/lib/shareImage/resolveS
 import type { ShareColor, ShareLabels, ShareRenderData, ShareTextColorId } from '@/lib/shareImage/types'
 import { resolveVideoStyle } from '@/lib/shareVideo/resolveVideoStyle'
 import { VIDEO_TEMPLATES } from '@/lib/shareVideo/templates'
-import type { ShareStatKey, ShareVideoTemplateId, VideoBackground, VideoFrameRenderer } from '@/lib/shareVideo/types'
+import type {
+  ShareStatKey,
+  ShareVideoTemplateId,
+  VideoBackground,
+  VideoFrameRenderer,
+  VideoTrackPosition,
+} from '@/lib/shareVideo/types'
 
 // Dragging the color picker emits a stream of values; renderers are rebuilt for the settled one.
 const COLOR_DEBOUNCE_MS = 60
@@ -21,12 +27,13 @@ interface Params {
   background: VideoBackground;
   statKeys: ShareStatKey[];
   durationMs: number;
+  trackPosition: VideoTrackPosition;
   /** Renderers are created only once the fonts are loaded (null before that). */
   fontsKey: string | null;
 }
 
 /** One renderer per available template, recreated only when an input changes. */
-export function useVideoRenderers({ templateIds, data, labels, color, textColor, title, background, statKeys, durationMs, fontsKey }: Params) {
+export function useVideoRenderers({ templateIds, data, labels, color, textColor, title, background, statKeys, durationMs, trackPosition, fontsKey }: Params) {
   const [trackColor] = useDebouncedValue(color, COLOR_DEBOUNCE_MS)
   const [textColorId] = useDebouncedValue(textColor, COLOR_DEBOUNCE_MS)
 
@@ -43,6 +50,7 @@ export function useVideoRenderers({ templateIds, data, labels, color, textColor,
       background,
       statKeys,
       durationMs,
+      trackPosition,
     }
     const renderers: Partial<Record<ShareVideoTemplateId, VideoFrameRenderer>> = {}
     for (const id of templateIds) {
@@ -50,5 +58,5 @@ export function useVideoRenderers({ templateIds, data, labels, color, textColor,
     }
     return renderers
     // `fontsKey` is part of the deps on purpose: loaded fonts need a redraw.
-  }, [templateIds, data, labels, trackColor, textColorId, title, background, statKeys, durationMs, fontsKey])
+  }, [templateIds, data, labels, trackColor, textColorId, title, background, statKeys, durationMs, trackPosition, fontsKey])
 }

@@ -22,6 +22,8 @@ interface Props {
   onZoomChange: (zoom: number) => void;
   onReset: () => void;
   textColor: ShareTextColorId;
+  /** false = the template draws no text, so the text color is hidden. */
+  showTextColor: boolean;
   onTextColorChange: (value: ShareTextColorId) => void;
 }
 
@@ -36,6 +38,7 @@ export function VideoBackgroundControls({
   onZoomChange,
   onReset,
   textColor,
+  showTextColor,
   onTextColorChange,
 }: Props) {
   const t = useTranslations('fit-file-viewer.share')
@@ -105,12 +108,14 @@ export function VideoBackgroundControls({
               >{t('video.dragHint')}</Text>
             </>
           )}
-          <ShareOptionRow label={t('textColor')}>
-            <ShareTextColorPicker
-              value={textColor}
-              onChange={onTextColorChange}
-            />
-          </ShareOptionRow>
+          {showTextColor && (
+            <ShareOptionRow label={t('textColor')}>
+              <ShareTextColorPicker
+                value={textColor}
+                onChange={onTextColorChange}
+              />
+            </ShareOptionRow>
+          )}
         </>
       )}
     </div>
