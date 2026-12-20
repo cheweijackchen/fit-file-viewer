@@ -99,7 +99,7 @@ export function ShareTemplateCarousel({ items, value, onChange, renderSlide, lab
       <div className="relative">
         <div
           ref={containerRef}
-          className="relative flex snap-x snap-mandatory gap-4 overflow-x-auto py-1 items-center [--land-w:min(calc(var(--slide-h)*16/9),640px,80vw)] [--slide-h:min(52vh,560px)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="relative flex snap-x snap-mandatory gap-4 overflow-x-auto py-1.5 items-center [--land-w:min(calc(var(--slide-h)*16/9),640px,80vw)] [--slide-h:min(52vh,560px)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           onScroll={handleScroll}
           onPointerDown={() => {
             targetRef.current = null
@@ -119,9 +119,9 @@ export function ShareTemplateCarousel({ items, value, onChange, renderSlide, lab
                 slideRefs.current[i] = el
               }}
               className={clsx(
-                'shrink-0 cursor-pointer snap-center rounded-md transition-all',
+                'shrink-0 cursor-pointer snap-center rounded-(--mantine-radius-md) transition-all',
                 landscape ? 'w-(--land-w) aspect-video' : 'h-(--slide-h) aspect-[9/16]',
-                id === value ? 'outline-2 outline-(--mantine-color-yellow-5)' : 'opacity-50 scale-95',
+                id === value ? 'outline-3 outline-(--mantine-color-yellow-5)' : 'opacity-50 scale-95',
               )}
               onClick={() => scrollToIndex(i)}
             >

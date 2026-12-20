@@ -29,7 +29,7 @@ export function VideoTemplateSlide({ template, renderer }: Props) {
   }, [template, renderer])
 
   return (
-    <div className="size-full overflow-hidden rounded-md bg-(--mantine-color-dark-8)">
+    <div className="size-full overflow-hidden rounded-(--mantine-radius-md) bg-(--mantine-color-dark-8)">
       <canvas
         ref={canvasRef}
         className="size-full"
