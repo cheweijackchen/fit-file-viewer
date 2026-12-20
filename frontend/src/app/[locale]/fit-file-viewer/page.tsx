@@ -9,6 +9,7 @@ import { RecordsCard } from '@/components/RecordsCard'
 import { type TrackData } from '@/model/map'
 import { useFitDataStore } from '@/store/app/useFitDataStore'
 import { Banner } from './components/Banner'
+import { FileSourceGuide } from './components/FileSourceGuide'
 import { SummarySection } from './components/SummarySection'
 
 const MapNoSSR = dynamic(() => import('@/components/FitTrackMap').then((mod) => mod.FitTrackMap), {
@@ -72,9 +73,10 @@ export default function FitFileViewerPage() {
             px={0}
           >
             <Banner className="pt-20 px-6 pb-12"></Banner>
-            <Center className="pt-6 pb-20 px-6">
+            <Center className="pt-6 pb-4 px-6">
               <FitFileUploader className="w-full"></FitFileUploader>
             </Center>
+            <FileSourceGuide className="pb-20 px-6"></FileSourceGuide>
           </Container>
         )}
     </>

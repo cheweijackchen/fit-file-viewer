@@ -395,6 +395,22 @@
     },
     "emptyState": {
       "noDataFound": "找不到資料"
+    },
+    "sourceGuide": {
+      "prompt": "不知道怎麼取得檔案？",
+      "garmin-connect": {
+        "buttonLabel": "Garmin Connect",
+        "title": "從 Garmin Connect 匯出 FIT 檔",
+        "imageAlt": "Garmin Connect 活動頁面截圖，顯示齒輪選單中的「匯出檔案」選項",
+        "steps": {
+          "1": "用瀏覽器開啟 Garmin Connect 網頁版（connect.garmin.com）並登入。Garmin Connect App 沒有匯出功能。",
+          "2": "打開要查看的活動頁面。",
+          "3": "點活動標題下方的齒輪圖示，選「匯出檔案」。",
+          "4": "下載的會是 .zip 壓縮檔，解壓縮後取出裡面的 .fit 檔（手機可以在「檔案」App 點開 zip 來解壓縮）。",
+          "5": "把 .fit 檔拖進上方上傳區，或點上傳區選擇檔案。"
+        },
+        "tip": "選單裡的「匯出 GPX 檔案」也能上傳，但 FIT 檔的資料最完整，建議優先選「匯出檔案」。"
+      }
     }
   },
   "not-found": {
