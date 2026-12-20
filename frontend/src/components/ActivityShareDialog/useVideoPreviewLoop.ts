@@ -15,8 +15,9 @@ interface Params {
 
 /** Loops the animation on `canvasRef`; stops on unmount and while the tab is hidden. */
 export function useVideoPreviewLoop(canvasRef: RefObject<HTMLCanvasElement | null>, { renderer, size, durationMs, scale, paused = false }: Params) {
-  // Survives renderer swaps (dragging the background) so the animation does not restart.
-  const startRef = useRef<number | null>(null)
+  // Position on the looping timeline. Kept across renderer swaps (dragging the background) and pauses,
+  // so the animation neither restarts nor jumps; only frames actually shown advance it.
+  const elapsedRef = useRef(0)
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -35,21 +36,25 @@ export function useVideoPreviewLoop(canvasRef: RefObject<HTMLCanvasElement | nul
     }
     let frame = 0
 
-    function draw(now: number) {
-      startRef.current ??= now
+    let lastNow: number | null = null
+
+    function draw() {
       ctx!.save()
       ctx!.scale(scale, scale)
-      renderer!.drawFrame(ctx!, (now - startRef.current) % durationMs)
+      renderer!.drawFrame(ctx!, elapsedRef.current % durationMs)
       ctx!.restore()
     }
 
     function tick(now: number) {
-      draw(now)
+      elapsedRef.current += lastNow === null ? 0 : now - lastNow
+      lastNow = now
+      draw()
       frame = requestAnimationFrame(tick)
     }
 
     function start() {
       cancelAnimationFrame(frame)
+      lastNow = null
       if (!paused && !document.hidden) {
         frame = requestAnimationFrame(tick)
       }
@@ -64,7 +69,7 @@ export function useVideoPreviewLoop(canvasRef: RefObject<HTMLCanvasElement | nul
     }
 
     // Paint right away so a changed option shows up even while paused.
-    draw(startRef.current ?? performance.now())
+    draw()
     start()
     document.addEventListener('visibilitychange', handleVisibility)
     return () => {

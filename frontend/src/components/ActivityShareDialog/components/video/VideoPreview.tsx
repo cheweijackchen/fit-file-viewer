@@ -1,7 +1,10 @@
 'use client'
 
+import { ActionIcon } from '@mantine/core'
+import { IconPlayerPauseFilled, IconPlayerPlayFilled } from '@tabler/icons-react'
 import clsx from 'clsx'
-import { useRef } from 'react'
+import { useTranslations } from 'next-intl'
+import { useState, useRef } from 'react'
 import type { PreviewPoint, PreviewSize, VideoFrameRenderer, VideoTemplate } from '@/lib/shareVideo/types'
 import { useBackgroundGestures } from '../../useBackgroundGestures'
 import { useVideoPreviewLoop } from '../../useVideoPreviewLoop'
@@ -20,7 +23,14 @@ interface Props {
 
 /** Looping preview of the selected video template; drag pans and pinch / wheel zooms the background image when set. */
 export function VideoPreview({ template, renderer, paused, onPan, onZoom }: Props) {
+  const t = useTranslations('fit-file-viewer.share.video')
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  // The user's pause belongs to one renderer: any rebuild (option change) or template switch plays again.
+  const [pause, setPause] = useState<{ renderer: VideoFrameRenderer | null; paused: boolean; }>({
+    renderer: null,
+    paused: false 
+  })
+  const userPaused = pause.renderer === renderer && pause.paused
   const { containerRef, handlers } = useBackgroundGestures({
     onPan,
     onZoom 
@@ -31,19 +41,38 @@ export function VideoPreview({ template, renderer, paused, onPan, onZoom }: Prop
     size: template.size,
     durationMs: renderer?.durationMs ?? template.duration.defaultMs,
     scale: PREVIEW_SCALE,
-    paused,
+    paused: paused || userPaused,
   })
 
   return (
     <div
       ref={containerRef}
-      className={clsx('size-full overflow-hidden rounded-md bg-(--mantine-color-dark-8)', (onPan || onZoom) && 'cursor-grab touch-none select-none active:cursor-grabbing')}
+      className={clsx('relative size-full overflow-hidden rounded-md bg-(--mantine-color-dark-8)', (onPan || onZoom) && 'cursor-grab touch-none select-none active:cursor-grabbing')}
       {...handlers}
     >
       <canvas
         ref={canvasRef}
         className="pointer-events-none size-full"
       />
+      {/* Top-left: the bottom is covered by the phone sheet, the top-right by the floating close button. */}
+      {/* Wrapper positions it: Mantine's unlayered `position: relative` beats Tailwind's `absolute` on the button itself. */}
+      <div className="absolute top-2 left-2">
+        <ActionIcon
+          variant="transparent"
+          size="lg"
+          radius="xl"
+          disabled={paused}
+          aria-label={userPaused ? t('play') : t('pause')}
+          className="bg-white/25! text-white! backdrop-blur-sm hover:bg-white/40!"
+          onPointerDown={event => event.stopPropagation()}
+          onClick={() => setPause({
+            renderer,
+            paused: !userPaused 
+          })}
+        >
+          {userPaused ? <IconPlayerPlayFilled size={18} /> : <IconPlayerPauseFilled size={18} />}
+        </ActionIcon>
+      </div>
     </div>
   )
 }
