@@ -1,12 +1,14 @@
-import { FLYOVER_DEFAULT_CAMERA_DISTANCE } from '../flyover/constants'
+import { FLYOVER_DEFAULT_CAMERA_DISTANCE, FLYOVER_DURATION_SECONDS } from '../flyover/constants'
 import { createFlyoverRenderer } from '../flyover/flyoverRenderer'
-import type { VideoTemplate } from '../types'
+import { getFlyoverDefaultDurationMs } from '../flyover/flyoverTimeline'
+import type { VideoDurationRange, VideoTemplate } from '../types'
 
-const FLYOVER_DURATION = {
-  minMs: 10_000,
-  maxMs: 30_000,
-  stepMs: 1000,
-  defaultMs: 15_000,
+const FLYOVER_DURATION: VideoDurationRange = {
+  minMs: FLYOVER_DURATION_SECONDS.min * 1000,
+  maxMs: FLYOVER_DURATION_SECONDS.max * 1000,
+  stepMs: FLYOVER_DURATION_SECONDS.step * 1000,
+  defaultMs: getFlyoverDefaultDurationMs(0),
+  marksSeconds: FLYOVER_DURATION_SECONDS.marks,
 }
 
 const FLYOVER_VIDEO_SIZE = {
@@ -20,6 +22,7 @@ export const flyoverTemplate: VideoTemplate = {
   size: FLYOVER_VIDEO_SIZE,
   fps: 30,
   duration: FLYOVER_DURATION,
+  defaultDurationMs: data => getFlyoverDefaultDurationMs(data.stats.distanceKm),
   requirements: ['track'],
   showsText: false,
   supportsTrackPosition: false,

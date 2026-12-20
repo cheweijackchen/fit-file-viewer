@@ -27,7 +27,8 @@ interface Params {
   title: string | null;
   background: VideoBackground;
   statKeys: ShareStatKey[];
-  durationMs: number;
+  /** Chosen length per template (ms). */
+  durations: Record<ShareVideoTemplateId, number>;
   trackPosition: VideoTrackPosition;
   cameraDistance: FlyoverCameraDistance;
   /** Renderers are created only once the fonts are loaded (null before that). */
@@ -35,7 +36,7 @@ interface Params {
 }
 
 /** One renderer per available template, recreated only when an input changes. */
-export function useVideoRenderers({ templateIds, data, labels, color, textColor, title, background, statKeys, durationMs, trackPosition, cameraDistance, fontsKey }: Params) {
+export function useVideoRenderers({ templateIds, data, labels, color, textColor, title, background, statKeys, durations, trackPosition, cameraDistance, fontsKey }: Params) {
   const [trackColor] = useDebouncedValue(color, COLOR_DEBOUNCE_MS)
   const [textColorId] = useDebouncedValue(textColor, COLOR_DEBOUNCE_MS)
 
@@ -51,17 +52,19 @@ export function useVideoRenderers({ templateIds, data, labels, color, textColor,
       title,
       background,
       statKeys,
-      durationMs,
       trackPosition,
       cameraDistance,
     }
     const renderers: Partial<Record<ShareVideoTemplateId, VideoFrameRenderer>> = {}
     for (const id of templateIds) {
-      renderers[id] = VIDEO_TEMPLATES[id].createRenderer(data, options)
+      renderers[id] = VIDEO_TEMPLATES[id].createRenderer(data, {
+        ...options,
+        durationMs: durations[id] 
+      })
     }
     return renderers
     // `fontsKey` is part of the deps on purpose: loaded fonts need a redraw.
-  }, [templateIds, data, labels, trackColor, textColorId, title, background, statKeys, durationMs, trackPosition, cameraDistance, fontsKey])
+  }, [templateIds, data, labels, trackColor, textColorId, title, background, statKeys, durations, trackPosition, cameraDistance, fontsKey])
 
   // Renderers may hold heavy resources (a WebGL map); release them once replaced or on unmount.
   useEffect(() => () => {

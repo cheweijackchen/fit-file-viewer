@@ -59,9 +59,15 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
   const [trackPosition, setTrackPosition] = useState<VideoTrackPosition>('center')
   const [cameraDistance, setCameraDistance] = useState<FlyoverCameraDistance>('standard')
   const [selectedStats, setSelectedStats] = useState<ShareStatKey[]>(() => getDefaultStatKeys(data.stats))
-  // `draftMs` follows the slider live; the renderer is rebuilt only for the released value.
-  const [durationMs, setDurationMs] = useState(template.duration.defaultMs)
-  const [draftMs, setDraftMs] = useState(durationMs)
+  // Each template remembers its own length. `draft` follows the slider live; renderers are rebuilt only for the released value.
+  const [chosenDurations, setChosenDurations] = useState<Partial<Record<ShareVideoTemplateId, number>>>({})
+  const [draft, setDraft] = useState<{ id: ShareVideoTemplateId; ms: number; } | null>(null)
+  const durations = useMemo(() => Object.fromEntries(templateIds.map(id => [
+    id,
+    chosenDurations[id] ?? VIDEO_TEMPLATES[id].defaultDurationMs?.(data) ?? VIDEO_TEMPLATES[id].duration.defaultMs,
+  ])) as Record<ShareVideoTemplateId, number>, [templateIds, chosenDurations, data])
+  const durationMs = durations[template.id]
+  const draftMs = draft?.id === template.id ? draft.ms : durationMs
   const backgroundImage = useBackgroundImage(template.size)
   const { image } = backgroundImage
 
@@ -100,7 +106,7 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
     title,
     background,
     statKeys,
-    durationMs,
+    durations,
     trackPosition,
     cameraDistance,
     fontsKey,
@@ -207,13 +213,22 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
                   step={template.duration.stepMs}
                   value={draftMs}
                   label={null}
-                  marks={DURATION_MARK_SECONDS.map(seconds => ({
+                  marks={(template.duration.marksSeconds ?? DURATION_MARK_SECONDS).map(seconds => ({
                     value: seconds * 1000,
                     label: `${seconds}`,
                   }))}
                   thumbLabel={t('video.duration')}
-                  onChange={setDraftMs}
-                  onChangeEnd={setDurationMs}
+                  onChange={ms => setDraft({
+                    id: template.id,
+                    ms 
+                  })}
+                  onChangeEnd={(ms) => {
+                    setChosenDurations(previous => ({
+                      ...previous,
+                      [template.id]: ms 
+                    }))
+                    setDraft(null)
+                  }}
                 />
               </div>
               <ShareOptionRow label={t('color')}>

@@ -85,6 +85,8 @@ export interface VideoDurationRange {
   maxMs: number;
   stepMs: number;
   defaultMs: number;
+  /** Slider tick marks in seconds; absent = the editor's default ticks. */
+  marksSeconds?: readonly number[];
 }
 
 export type VideoRequirement = 'track'
@@ -112,6 +114,8 @@ export interface VideoTemplate {
   size: { width: number; height: number; };
   fps: number;
   duration: VideoDurationRange;
+  /** Default length for this activity (e.g. longer for longer routes); absent = `duration.defaultMs`. */
+  defaultDurationMs?: (data: ShareRenderData) => number;
   requirements: readonly VideoRequirement[];
   /** Draws a title / stats text (false = the title, stats and text color controls are irrelevant). */
   showsText: boolean;
