@@ -51,14 +51,15 @@ export interface FlyoverMapHandle {
   dispose: () => void;
 }
 
-function progressGradient(progress: number, color: string): unknown {
-  if (progress <= 0) {
-    return TRANSPARENT
-  }
-  if (progress >= 1) {
-    return color
-  }
-  return ['step', ['line-progress'], color, progress, TRANSPARENT]
+/**
+ * Everything before `progress` (a fraction of the line) in `color`, the rest transparent. Always a step expression:
+ * MapLibre lays out and reuses a line's gradient texture differently for steps and plain colors, and switching between
+ * them at the ends of the route (progress 0 / 1) left stale pieces of the previous loop's gradient on screen.
+ */
+export function progressGradient(progress: number, color: string): unknown {
+  // line-progress is within [0, 1]: a stop at 0 colors nothing, a stop above 1 colors everything.
+  const stop = progress <= 0 ? 0 : (progress >= 1 ? 2 : progress)
+  return ['step', ['line-progress'], color, stop, TRANSPARENT]
 }
 
 function buildStyle({ route, colors, withoutRoute }: Pick<FlyoverMapParams, 'route' | 'colors' | 'withoutRoute'>): StyleSpecification {
@@ -103,7 +104,7 @@ function buildStyle({ route, colors, withoutRoute }: Pick<FlyoverMapParams, 'rou
       },
       paint: {
         'line-width': PROGRESS_LINE_WIDTH,
-        'line-gradient': TRANSPARENT,
+        'line-gradient': progressGradient(0, colors.track),
       },
     },
   ]
