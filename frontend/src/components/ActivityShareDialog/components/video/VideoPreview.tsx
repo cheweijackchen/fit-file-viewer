@@ -63,7 +63,7 @@ export function VideoPreview({ template, renderer, paused, onPan, onZoom }: Prop
           radius="xl"
           disabled={paused}
           aria-label={userPaused ? t('play') : t('pause')}
-          className="bg-white/25! text-white! backdrop-blur-sm hover:bg-white/40!"
+          className="bg-[color-mix(in_srgb,var(--mantine-color-gray-7)_60%,transparent)]! text-white! ring-1 ring-white/30 backdrop-blur-sm hover:bg-[color-mix(in_srgb,var(--mantine-color-gray-7)_80%,transparent)]!"
           onPointerDown={event => event.stopPropagation()}
           onClick={() => setPause({
             renderer,
