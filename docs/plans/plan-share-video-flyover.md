@@ -16,6 +16,7 @@ fit-file-viewer 的分享影片新增第 4 個模板 `flyover`，在 3D 地形�
 - **閱讀順序**
   - 想改行為：已定決策與理由 → 需求 → 鏡頭行為規格
   - 想改程式：渲染與匯出架構 → 實作階段與狀態
+  - 遇到 bug：問題與修正紀錄
   - 想知道 Strava 怎麼做：最後一節「背景：Strava Flyover 調查」
 
 ## 已定決策與理由
@@ -190,7 +191,7 @@ fit-file-viewer 的分享影片新增第 4 個模板 `flyover`，在 3D 地形�
 - **同一份活動的 flyover renderer 共用一個畫面外的 MapLibre map**（`lib/shareVideo/flyover/flyoverMap.ts`、`flyoverMapPool.ts`）
   - 改選項（軌跡顏色、鏡頭距離、長度）時 renderer 會重建，但 map 不重開；軌跡顏色用 `setColors` 直接更新
   - 最後一個使用中的 renderer 釋放後再等 0.5 秒才移除 map；載入中被釋放就立刻中止並 `map.remove()`
-  - 理由：原本每次重建都開一個新 map，舊的要等載入完成才釋放，圖磚載入慢時 WebGL context 會越積越多，瀏覽器達上限後舊 context 會失效
+  - 理由：每次重建都開新 map 會讓 WebGL context 越積越多，造成預覽空白或破圖，見「問題與修正紀錄」的切換控制項破圖
   - 掛在移出畫面的固定定位 div 上，`pixelRatio: 1`、開啟 preserveDrawingBuffer、不可互動、關閉內建版權控制項（第二階段改由疊加層畫）
   - `maplibre-gl` 動態載入，第一次 `drawFrame` 或 `prepareFrame` 時才建立 map；建好前先畫簡易軌跡圖
   - 預覽（540×960）與匯出（1080×1920）共用同一個 map，依輸出 canvas 的像素尺寸 resize
@@ -220,7 +221,7 @@ fit-file-viewer 的分享影片新增第 4 個模板 `flyover`，在 3D 地形�
 - **目前已知的問題**
   - **山稜擋住軌跡**：標準距離下鏡頭只比 target 高約 400 m，台灣陡峭地形常擋在鏡頭與軌跡之間；移動點畫在 2D 疊加層，被擋住時仍浮在山前
   - **移動點在畫面正中央**：前方路線露出太少
-  - **特定 FIT 檔切換控制項時沒有畫面或破圖**：使用者回報（2026-12-20），其他軌跡正常。已修掉一個符合症狀的原因（改選項時舊 map 沒釋放，WebGL context 越積越多），但還沒用那個檔驗證
+  - **特定 FIT 檔切換控制項時沒有畫面或破圖**：已修掉一個符合症狀的原因，還沒用回報的檔案驗證，見下一節「問題與修正紀錄」
   - **播放按鈕在淺色背景模板上幾乎看不見**：`bg-white/25` 疊在淺色背景上沒有對比
   - **背景分頁匯出很慢**：瀏覽器會把背景分頁的 setTimeout 節流到約每秒一次
 - **鏡頭修正**（下一步，使用者決定 2026-12-20 先做）
@@ -230,6 +231,36 @@ fit-file-viewer 的分享影片新增第 4 個模板 `flyover`，在 3D 地形�
 - **第二階段：疊加資訊與匯出強化**（範圍待討論）
   - 使用者提出：地圖樣式與更多控制項可能做成另一個 flyover 模板，與單純的 flyover 區分；討論定案後重寫本段與「控制項」一節
   - 原本列入的項目：疊加層（標題、即時數據、海拔剖面、結尾統計卡、圖資版權標示）、地圖樣式切換、匯出前沿鏡頭路徑預先載入圖磚、更新 `docs/features/fit-file-viewer.md` 的分享影片段落
+
+## 問題與修正紀錄
+
+這節記錄使用者回報的 bug：症狀、怎麼重現、根因、修法與驗證狀態，之後遇到類似症狀先看這裡。
+
+### 切換控制項時預覽沒有畫面或破圖
+
+- **狀態**：已修掉一個符合症狀的原因；還沒用回報的檔案驗證
+- **回報**（2026-12-20）
+  - 使用者用自己的活動檔 `12863441862_ACTIVITY.fit`，在 flyover 切換控制項時預覽變空白或異常破圖；其他軌跡正常
+  - 這個檔案是使用者的私人資料，只在本機使用，不放進 repo
+  - 檔案原本放在 Downloads 資料夾，macOS 不讓 agent 讀取（`EPERM: operation not permitted`），所以還沒拿它重現；已請使用者複製到 `.local/share-qa/`
+- **重現方式**（用 taiwan-hike.fit 重現同一類症狀）
+  - 把 Esri 衛星與 AWS Terrarium 圖磚的請求延遲 8 秒，模擬圖磚載入很慢
+  - 在 flyover 連續切換鏡頭距離 9 次，計算瀏覽器建立與仍存活的 WebGL context 數
+  - 用的是一次性的 playwright script，沒有放進 repo
+- **根因**
+  - 每改一次選項，renderer 就重建一次，每次都開一個新的 MapLibre map
+  - 舊 map 如果還在載入中，`dispose` 不會立刻釋放它，要等載入完成（最多 10 秒）才丟掉
+  - 圖磚載入慢時，WebGL context 越積越多：修之前同一流程建立 10 個、同時存活 10 個 map；context 數超過瀏覽器上限後，舊的 context 會失效，畫面就變空白或破圖
+  - 為什麼只有這個檔案會發生：🚧 未確認，要等用該檔重現後才知道
+- **修法**（commit `5b268e8`）
+  - 同一份活動的所有 flyover renderer 共用一個 map（`frontend/src/lib/shareVideo/flyover/flyoverMapPool.ts`），改軌跡顏色、鏡頭距離、長度都不再重開 map
+  - 最後一個使用中的 renderer 釋放後等 0.5 秒才移除 map；載入中被釋放就立刻中止並 `map.remove()`
+  - 軌跡顏色改成用 `setColors` 直接更新
+- **驗證**
+  - 修好後同一流程只建立 1 個 context、同時存活 1 個 map；不延遲圖磚時也是 1 個
+  - 單元測試 `frontend/src/lib/shareVideo/flyover/flyoverMapPool.vitest.test.ts`（5 個）：重建 30 次只開 1 個 map、多個 renderer 共用、等待後才釋放、載入中釋放會中止、載入失敗不留在共用池
+  - 這組測試是為新寫的共用池寫的，不是修之前先寫好、會失敗的重現測試；WebGL context 本身無法單元測試，靠上面的瀏覽器 script 驗證
+  - 沒驗證：用回報的 FIT 檔重現與確認修好；切換軌跡顏色與長度（這次只切了鏡頭距離）
 
 ## 背景：Strava Flyover 調查
 
