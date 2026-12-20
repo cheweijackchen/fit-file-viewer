@@ -7,6 +7,7 @@ import {
   extractElevationSamples,
   extractShareStats,
   extractTrackPoints,
+  extractTrackTimeline,
 } from '@/lib/shareImage/extract'
 import type { ShareLabels, ShareRenderData } from '@/lib/shareImage/types'
 import { useFitDataStore } from '@/store/app/useFitDataStore'
@@ -34,6 +35,7 @@ export function ActivityShareBody({ onColorPickerOpenChange }: Props) {
     return {
       stats: extractShareStats(fitData, fileName, defaultActivityName),
       trackPoints: extractTrackPoints(fitData),
+      timeline: extractTrackTimeline(fitData),
       elevationSamples: extractElevationSamples(fitData),
     }
   }, [fitData, fileName, defaultActivityName])
@@ -48,6 +50,9 @@ export function ActivityShareBody({ onColorPickerOpenChange }: Props) {
     avgSpeed: t('labels.avgSpeed'),
     avgHeartRate: t('labels.avgHeartRate'),
     maxElevation: t('labels.maxElevation'),
+    pace: t('labels.pace'),
+    speed: t('labels.speed'),
+    heartRate: t('labels.heartRate'),
   }), [t])
 
   if (!data) {

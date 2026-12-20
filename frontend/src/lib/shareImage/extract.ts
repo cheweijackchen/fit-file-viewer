@@ -1,8 +1,9 @@
 import { LTTB } from 'downsample'
 import { convertFitDataLength } from '@/lib/converter'
-import { isValidCoordinate } from '@/lib/geoUtils'
-import type { ParsedFit } from '@/model/fitParser'
-import type { ElevationSample, GeoPoint, ShareStats } from './types'
+import { calculateDistance, isValidCoordinate } from '@/lib/geoUtils'
+import type { OriginalParsedFit, ParsedFit } from '@/model/fitParser'
+import { buildRecentHeartRate, buildTimerClock, pausesFromEvents } from './timerClock'
+import type { ElevationSample, GeoPoint, ShareStats, TrackTimelinePoint } from './types'
 
 const SECONDS_PER_HOUR = 3600
 
@@ -110,23 +111,78 @@ export function extractShareStats(fitData: ParsedFit, fileName?: string, fallbac
   }
 }
 
-export function extractTrackPoints(fitData: ParsedFit, maxPoints = MAX_TRACK_POINTS): GeoPoint[] {
-  const points = (fitData.records ?? []).flatMap((record) => {
-    const lat = record.position_lat
-    const lng = record.position_long
-    return isValidCoordinate(lat, lng) ? [{
-      lat: lat as number,
-      lng: lng as number 
-    }] : []
-  })
+type TrackRecord = NonNullable<OriginalParsedFit['records']>[number]
 
-  if (points.length <= maxPoints || maxPoints < 2) {
-    return points
+/** Indices (into the full record list) of records with a valid coordinate, strided down to `maxPoints` (first / last kept). */
+function selectTrackIndices(records: readonly TrackRecord[], maxPoints: number): number[] {
+  const valid = records.flatMap((record, i) => (isValidCoordinate(record.position_lat, record.position_long) ? [i] : []))
+  if (valid.length <= maxPoints || maxPoints < 2) {
+    return valid
   }
-
   // Uniform stride keeps the 2D shape (LTTB is built for 1D time-series) and always keeps first/last point.
-  const step = (points.length - 1) / (maxPoints - 1)
-  return Array.from({ length: maxPoints }, (_, i) => points[Math.round(i * step)])
+  const step = (valid.length - 1) / (maxPoints - 1)
+  return Array.from({ length: maxPoints }, (_, i) => valid[Math.round(i * step)])
+}
+
+export function extractTrackPoints(fitData: ParsedFit, maxPoints = MAX_TRACK_POINTS): GeoPoint[] {
+  const records = fitData.records ?? []
+  return selectTrackIndices(records, maxPoints).map(i => ({
+    lat: records[i].position_lat as number,
+    lng: records[i].position_long as number,
+  }))
+}
+
+function finiteOrNull(value: unknown): number | null {
+  return typeof value === 'number' && isFinite(value) ? value : null
+}
+
+/**
+ * Per-point timer time (pauses excluded) / distance / recent heart rate / altitude, index-aligned with
+ * `extractTrackPoints` (same maxPoints). Clock and heart rate are computed on the full record list,
+ * so downsampling does not thin out the heart rate window.
+ */
+export function extractTrackTimeline(fitData: ParsedFit, maxPoints = MAX_TRACK_POINTS): TrackTimelinePoint[] {
+  const records = fitData.records ?? []
+  const indices = selectTrackIndices(records, maxPoints)
+  const timesMs = records.map(record => toValidDate(record.timestamp)?.getTime() ?? null)
+  const lastMs = timesMs.reduce<number>((max, t) => (t !== null && t > max ? t : max), 0)
+  const pauses = pausesFromEvents(
+    (fitData.events ?? []).map(e => ({
+      event: e.event,
+      event_type: e.event_type,
+      timeMs: toValidDate(e.timestamp)?.getTime() ?? null,
+    })),
+    lastMs,
+  )
+  const clock = buildTimerClock(records.map((record, i) => ({
+    timeMs: timesMs[i],
+    distanceKm: finiteOrNull(record.distance),
+    lat: finiteOrNull(record.position_lat),
+    lng: finiteOrNull(record.position_long),
+  })), pauses)
+  const recentHeartRate = buildRecentHeartRate(clock, records.map(record => finiteOrNull(record.heart_rate)))
+
+  const hasDistance = indices.some(i => (finiteOrNull(records[i].distance) ?? 0) > 0)
+  let fallbackKm = 0
+  return indices.map((recordIndex, n) => {
+    const record = records[recordIndex]
+    const altitude = finiteOrNull(record.enhanced_altitude ?? record.altitude)
+    if (!hasDistance && n > 0) {
+      const prev = records[indices[n - 1]]
+      fallbackKm += calculateDistance(
+        prev.position_lat as number,
+        prev.position_long as number,
+        record.position_lat as number,
+        record.position_long as number,
+      )
+    }
+    return {
+      elapsedSec: clock[recordIndex],
+      distanceKm: hasDistance ? finiteOrNull(record.distance) : fallbackKm,
+      heartRate: recentHeartRate[recordIndex],
+      altitudeM: altitude === null ? null : convertFitDataLength(altitude, 'm'),
+    }
+  })
 }
 
 /** LTTB downsampling that always keeps the true highest point (LTTB may drop it). */

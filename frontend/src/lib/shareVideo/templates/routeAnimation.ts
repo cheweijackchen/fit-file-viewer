@@ -1,7 +1,9 @@
 import { projectTrack } from '../../shareImage/projection'
 import { buildShareStatItems, type StatItem } from '../../shareImage/statItems'
 import type { ShareRenderData } from '../../shareImage/types'
+import { createActivitySeries } from '../activitySeries'
 import { drawVideoBackground } from '../background'
+import { createLiveStats, type StatLayer, type StatReservation } from '../liveStats'
 import { createPathProgress } from '../pathProgress'
 import { easeOutCubic, phaseProgress, popScale } from '../timeline'
 import type {
@@ -11,6 +13,7 @@ import type {
   VideoDurationRange,
   VideoFrameRenderer,
 } from '../types'
+import { padPaceText, padSpeedText } from '../videoStatFormat'
 
 /**
  * Shared animation of the "route reveal" video templates: intro, distance-uniform marker travel,
@@ -93,16 +96,21 @@ export interface RouteBox {
 /** A stat with the key it was requested by (templates can pick per-stat decorations such as icons). */
 export interface KeyedStatItem {
   key: ShareStatKey;
+  /** Final (static) value of the stat. */
   item: StatItem;
+  /** Widest strings the stat shows over the video, to lock its layout. Absent = `item` only. */
+  reserve?: StatReservation;
 }
 
 /**
  * What a template draws below the route; it pops (scales) together with the route.
- * `height` is the block's real ink height; `draw` receives the y of the block's ink top.
+ * `height` is the block's real ink height; `draw` receives the y of the block's ink top and, per stat,
+ * the text layers to show (absent = every stat's final item) and `layoutBlend` (0..1): how far the
+ * reserved widths have shrunk to the final values' real widths (1 = exactly the static layout).
  */
 export interface StatsBlock {
   height: number;
-  draw: (ctx: VideoContext2D, top: number) => void;
+  draw: (ctx: VideoContext2D, top: number, layers?: StatLayer[][], layoutBlend?: number) => void;
 }
 
 export type StatsBlockFactory = (stats: KeyedStatItem[], options: ShareVideoOptions) => StatsBlock
@@ -141,13 +149,27 @@ function fillCircle(ctx: VideoContext2D, center: Point, radius: number) {
   ctx.fill()
 }
 
+/** Video-only: pace minutes / speed integers are zero-padded (the live values are formatted alike). */
+function padVideoItem(key: ShareStatKey, item: StatItem): StatItem {
+  if (key === 'pace') {
+    return {
+      ...item,
+      value: padPaceText(item.value) 
+    }
+  }
+  return key === 'speed' ? {
+    ...item,
+    value: padSpeedText(item.value) 
+  } : item
+}
+
 export function resolveKeyedStats(data: ShareRenderData, options: ShareVideoOptions): KeyedStatItem[] {
   const items = buildShareStatItems(data.stats, options.labels)
   return options.statKeys.flatMap((key) => {
     const item = items[STAT_ITEM_KEYS[key]]
     return item === null ? [] : [{
       key,
-      item 
+      item: padVideoItem(key, item),
     }]
   })
 }
@@ -285,7 +307,23 @@ export function createRouteAnimationRenderer(
   const popEndMs = durationMs - HOLD_MS
   const travelEndMs = popEndMs - POP_MS
   const frame = ROUTE_VIDEO_SIZE
-  const statsBlock = config.createStatsBlock(resolveKeyedStats(data, options), options)
+  const keyedStats = resolveKeyedStats(data, options)
+  const series = data.timeline && data.timeline.length === data.trackPoints.length
+    ? createActivitySeries(data.timeline, {
+      distanceKm: data.stats.distanceKm,
+      durationSec: data.stats.durationSec,
+      ascentM: data.stats.ascentM,
+      maxElevationM: data.stats.maxElevationM,
+    })
+    : null
+  const liveStats = createLiveStats(keyedStats, options.labels, series)
+  const statsBlock = config.createStatsBlock(
+    keyedStats.map((stat, i) => ({
+      ...stat,
+      reserve: liveStats.reservations[i] 
+    })),
+    options,
+  )
   const layout = planRouteLayout(data, options, config, statsBlock.height)
   const { points, routeCenter, statsCenter, statsTop, titleBaselineY } = layout
   const path = createPathProgress(points)
@@ -369,7 +407,14 @@ export function createRouteAnimationRenderer(
 
       ctx.save()
       scaleAround(ctx, statsCenter, scale)
-      statsBlock.draw(ctx, statsTop)
+      statsBlock.draw(ctx, statsTop, series
+        ? liveStats.frameAt({
+          started: t >= INTRO_END_MS,
+          finished: t >= travelEndMs,
+          segment: path.segmentAt(travel),
+          swap: phaseProgress(t, travelEndMs, popEndMs),
+        })
+        : undefined, phaseProgress(t, travelEndMs, popEndMs))
       ctx.restore()
       ctx.restore()
     },

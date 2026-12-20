@@ -432,7 +432,10 @@
         "avgPace": "平均配速",
         "avgSpeed": "平均速度",
         "avgHeartRate": "平均心率",
-        "maxElevation": "最高海拔"
+        "maxElevation": "最高海拔",
+        "pace": "配速",
+        "speed": "速度",
+        "heartRate": "心率"
       },
       "defaultActivityName": "活動",
       "download": "下載 PNG",

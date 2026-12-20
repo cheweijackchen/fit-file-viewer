@@ -6,13 +6,19 @@ export interface PathPoint {
 export interface PathProgress {
   totalLength: number;
   pointAt: (fraction: number) => PathPoint;
+  /** Segment the marker is on: between points `index` and `index + 1`, `local` (0..1) of the way along it. */
+  segmentAt: (fraction: number) => PathSegmentPosition;
   /** Points from the start up to (and ending exactly at) pointAt(fraction). */
   partialPath: (fraction: number) => PathPoint[];
 }
 
-interface Located {
-  /** Index of the segment start; the point lies on segment [index, index + 1]. */
+export interface PathSegmentPosition {
   index: number;
+  local: number;
+}
+
+interface Located extends PathSegmentPosition {
+  /** Index of the segment start; the point lies on segment [index, index + 1]. */
   point: PathPoint;
 }
 
@@ -30,6 +36,7 @@ export function createPathProgress(points: readonly PathPoint[]): PathProgress {
     if (points.length === 1 || totalLength === 0) {
       return {
         index: 0,
+        local: 0,
         point: { ...points[0] }
       }
     }
@@ -37,6 +44,7 @@ export function createPathProgress(points: readonly PathPoint[]): PathProgress {
     if (target >= totalLength) {
       return {
         index: points.length - 2,
+        local: 1,
         point: { ...points[points.length - 1] }
       }
     }
@@ -55,6 +63,7 @@ export function createPathProgress(points: readonly PathPoint[]): PathProgress {
     const local = segmentLength > 0 ? (target - cumulative[lo]) / segmentLength : 0
     return {
       index: lo,
+      local,
       point: {
         x: points[lo].x + ((points[lo + 1].x - points[lo].x) * local),
         y: points[lo].y + ((points[lo + 1].y - points[lo].y) * local),
@@ -68,6 +77,16 @@ export function createPathProgress(points: readonly PathPoint[]): PathProgress {
       return locate(fraction)?.point ?? {
         x: 0,
         y: 0
+      }
+    },
+    segmentAt(fraction) {
+      const located = locate(fraction)
+      return located ? {
+        index: located.index,
+        local: located.local
+      } : {
+        index: 0,
+        local: 0
       }
     },
     partialPath(fraction) {

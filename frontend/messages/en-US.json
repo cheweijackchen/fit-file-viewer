@@ -432,7 +432,10 @@
         "avgPace": "AVG PACE",
         "avgSpeed": "AVG SPEED",
         "avgHeartRate": "AVG HEART RATE",
-        "maxElevation": "MAX ELEVATION"
+        "maxElevation": "MAX ELEVATION",
+        "pace": "PACE",
+        "speed": "SPEED",
+        "heartRate": "HEART RATE"
       },
       "defaultActivityName": "Activity",
       "download": "Download PNG",

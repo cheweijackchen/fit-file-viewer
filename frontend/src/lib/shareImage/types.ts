@@ -74,6 +74,10 @@ export interface ShareLabels {
   avgSpeed: string;
   avgHeartRate: string;
   maxElevation: string;
+  /** Live (non-average) labels, used by the video while a value follows the marker. */
+  pace: string;
+  speed: string;
+  heartRate: string;
 }
 
 export interface ShareFonts {
@@ -81,9 +85,23 @@ export interface ShareFonts {
   numeric: string;
 }
 
+/** Raw per-record data of one track point (same index as `ShareRenderData.trackPoints`). */
+export interface TrackTimelinePoint {
+  /** Timer seconds (device clock: paused time excluded); only differences matter. Null without timestamps. */
+  elapsedSec: number | null;
+  /** Cumulative distance in km; null when unknown. */
+  distanceKm: number | null;
+  /** Mean of the last ~10 timer seconds (last known value when the window is empty); null before any reading. */
+  heartRate: number | null;
+  /** Altitude in meters. */
+  altitudeM: number | null;
+}
+
 export interface ShareRenderData {
   stats: ShareStats;
   trackPoints: GeoPoint[];
+  /** Parallel to `trackPoints`; lets the video show live values. Absent = static stats only. */
+  timeline?: TrackTimelinePoint[];
   elevationSamples: ElevationSample[];
 }
 

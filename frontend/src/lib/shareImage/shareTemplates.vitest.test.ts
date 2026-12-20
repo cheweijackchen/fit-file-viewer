@@ -19,7 +19,10 @@ const LABELS: ShareLabels = {
   avgPace: 'P',
   avgSpeed: 'S',
   avgHeartRate: 'H',
-  maxElevation: 'M' 
+  maxElevation: 'M',
+  pace: 'p',
+  speed: 's',
+  heartRate: 'h',
 }
 
 function makeStats(overrides: Partial<ShareStats> = {}): ShareStats {

@@ -121,4 +121,54 @@ describe('createPathProgress', () => {
       y: 1 
     })
   })
+
+  describe('segmentAt', () => {
+    const path = createPathProgress([{
+      x: 0,
+      y: 0 
+    }, {
+      x: 10,
+      y: 0 
+    }, {
+      x: 10,
+      y: 30 
+    }])
+
+    it('gives the segment index and the share along it', () => {
+      expect(path.segmentAt(0)).toEqual({
+        index: 0,
+        local: 0 
+      })
+      expect(path.segmentAt(0.125)).toEqual({
+        index: 0,
+        local: 0.5 
+      })
+      const second = path.segmentAt(0.25 + (0.75 * 0.5))
+      expect(second.index).toBe(1)
+      expect(second.local).toBeCloseTo(0.5, 9)
+    })
+
+    it('ends on the last segment at local 1 and is clamped', () => {
+      expect(path.segmentAt(1)).toEqual({
+        index: 1,
+        local: 1 
+      })
+      expect(path.segmentAt(7)).toEqual(path.segmentAt(1))
+      expect(path.segmentAt(Number.NaN)).toEqual(path.segmentAt(0))
+    })
+
+    it('is 0 / 0 for empty or single-point paths', () => {
+      expect(createPathProgress([]).segmentAt(0.5)).toEqual({
+        index: 0,
+        local: 0 
+      })
+      expect(createPathProgress([{
+        x: 1,
+        y: 1 
+      }]).segmentAt(0.5)).toEqual({
+        index: 0,
+        local: 0 
+      })
+    })
+  })
 })
