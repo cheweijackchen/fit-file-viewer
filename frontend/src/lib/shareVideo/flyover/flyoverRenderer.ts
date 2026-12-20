@@ -29,10 +29,10 @@ const THUMBNAIL_VIEW = {
 const elevationCache = new WeakMap<ShareRenderData, Promise<LoadedElevation>>()
 
 /**
- * Camera paths whose tiles were already walked, per shared map: a new map (the old one was released) starts empty,
- * so a stale entry can never claim tiles that are gone. Rebuilt renderers (e.g. a new track color) skip the walk.
+ * Camera paths whose tiles were already walked, per activity. The walk fills the browser's HTTP cache, which outlives
+ * any map, so rebuilt renderers (e.g. a new track color) skip it.
  */
-const preloadedPaths = new WeakMap<FlyoverMapHandle, Set<string>>()
+const preloadedPaths = new WeakMap<ShareRenderData, Set<string>>()
 
 /** Backdrops by activity, so rebuilt renderers (option changes) do not fetch the tiles again. */
 const backdropCache = new WeakMap<ShareRenderData, Promise<HTMLCanvasElement>>()
@@ -236,25 +236,40 @@ export function createFlyoverRenderer({ data, options, size }: Params): VideoFra
       // Terrain failures only mean no occlusion avoidance; the walk (and the preview) still work.
       await ensureTerrain().catch(() => undefined)
       throwIfAborted()
-      const map = await ensureMap(previewSize.width, previewSize.height)
-      throwIfAborted()
       const path = `${options.durationMs}|${options.cameraDistance}|${previewSize.width}x${previewSize.height}`
-      const walked = preloadedPaths.get(map) ?? new Set<string>()
-      preloadedPaths.set(map, walked)
+      const walked = preloadedPaths.get(data) ?? new Set<string>()
+      preloadedPaths.set(data, walked)
       if (walked.has(path)) {
         onProgress(1)
         return
       }
-      map.setColors(colors)
-      map.setSize(previewSize.width, previewSize.height)
-      const stops = Math.ceil(camera.durationMs / FLYOVER_PRELOAD_STEP_MS) + 1
-      for (let i = 0; i < stops; i++) {
-        map.render(camera.frameAt(Math.min(camera.durationMs, i * FLYOVER_PRELOAD_STEP_MS)))
-        await map.settle(FLYOVER_PRELOAD_POINT_TIMEOUT_MS)
-        throwIfAborted()
-        onProgress((i + 1) / stops)
+      // A map of its own: the preview map jumps back to the playback position every frame, and MapLibre aborts the
+      // requests of tiles that leave the view, so sharing it would cancel most of the walk. This one only exists to
+      // pull the tiles into the browser's HTTP cache, from which the preview map then gets them quickly.
+      const walker = await createFlyoverMap({
+        route: routeLngLat,
+        colors,
+        initial: camera.frameAt(0),
+        width: previewSize.width,
+        height: previewSize.height,
+        withoutRoute: true,
+      }, signal)
+      const release = () => walker.dispose()
+      signal.addEventListener('abort', release)
+      try {
+        const stops = Math.ceil(camera.durationMs / FLYOVER_PRELOAD_STEP_MS) + 1
+        for (let i = 0; i < stops; i++) {
+          throwIfAborted()
+          walker.render(camera.frameAt(Math.min(camera.durationMs, i * FLYOVER_PRELOAD_STEP_MS)))
+          await walker.settle(FLYOVER_PRELOAD_POINT_TIMEOUT_MS)
+          throwIfAborted()
+          onProgress((i + 1) / stops)
+        }
+        walked.add(path)
+      } finally {
+        signal.removeEventListener('abort', release)
+        walker.dispose()
       }
-      walked.add(path)
     },
     async prepareFrame(tMs) {
       // The exported camera must not depend on how far the terrain happened to load.

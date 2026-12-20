@@ -504,7 +504,7 @@
         "trackPosition": "軌跡位置",
         "play": "播放預覽",
         "pause": "暫停預覽",
-        "preloading": "正在載入沿途地形…",
+        "preloading": "載入地形 {percent}%",
         "cameraDistance": "鏡頭距離",
         "cameraDistances": {
           "near": "近",

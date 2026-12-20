@@ -138,14 +138,8 @@ export const FLYOVER_MAX_PITCH_RATE_DEG_PER_SEC = 20
 export const FLYOVER_PITCH_ROUND_SECONDS = 0.5
 
 /**
- * Preview preload: the camera path is walked every PRELOAD_STEP_MS of video time and each stop waits for its tiles
+ * Preview preload: on a map of its own (see the renderer) the camera path is walked every PRELOAD_STEP_MS of video time and each stop waits for its tiles
  * (at most PRELOAD_POINT_TIMEOUT_MS), so playback does not stutter on tiles that were not there yet.
  */
 export const FLYOVER_PRELOAD_STEP_MS = 500
 export const FLYOVER_PRELOAD_POINT_TIMEOUT_MS = 2000
-/**
- * Tiles MapLibre keeps per source after they leave the view. The default (sized from the viewport) would drop the
- * tiles of the first part of the path before the last part is loaded. A satellite tile costs about 256 KB of GPU
- * memory, so this is a budget of roughly 130 MB.
- */
-export const FLYOVER_MAX_TILE_CACHE_SIZE = 500

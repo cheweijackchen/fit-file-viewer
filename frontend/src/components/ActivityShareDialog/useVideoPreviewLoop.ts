@@ -11,12 +11,10 @@ interface Params {
   scale: number;
   /** Stops the loop (e.g. while encoding) and keeps the last frame. */
   paused?: boolean;
-  /** Changing it repaints the current frame (e.g. once a lazily created resource became ready while paused). */
-  repaintKey?: number;
 }
 
 /** Loops the animation on `canvasRef`; stops on unmount and while the tab is hidden. */
-export function useVideoPreviewLoop(canvasRef: RefObject<HTMLCanvasElement | null>, { renderer, size, durationMs, scale, paused = false, repaintKey = 0 }: Params) {
+export function useVideoPreviewLoop(canvasRef: RefObject<HTMLCanvasElement | null>, { renderer, size, durationMs, scale, paused = false }: Params) {
   // Position on the looping timeline. Kept across renderer swaps (dragging the background) and pauses,
   // so the animation neither restarts nor jumps; only frames actually shown advance it.
   const elapsedRef = useRef(0)
@@ -78,5 +76,5 @@ export function useVideoPreviewLoop(canvasRef: RefObject<HTMLCanvasElement | nul
       cancelAnimationFrame(frame)
       document.removeEventListener('visibilitychange', handleVisibility)
     }
-  }, [canvasRef, renderer, size, durationMs, scale, paused, repaintKey])
+  }, [canvasRef, renderer, size, durationMs, scale, paused])
 }

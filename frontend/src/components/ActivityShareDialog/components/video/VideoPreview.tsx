@@ -11,8 +11,8 @@ import { useVideoPreload } from '../../useVideoPreload'
 import { useVideoPreviewLoop } from '../../useVideoPreviewLoop'
 
 const PREVIEW_SCALE = 0.5
-/** A preload that is done within this time (everything cached) shows no overlay at all. */
-const PRELOAD_OVERLAY_DELAY_MS = 250
+/** A preload that is done within this time (everything cached) shows no indicator at all. */
+const PRELOAD_INDICATOR_DELAY_MS = 250
 
 interface Props {
   template: VideoTemplate;
@@ -43,15 +43,17 @@ export function VideoPreview({ template, renderer, paused, onPan, onZoom }: Prop
     size: previewSize,
     enabled: !paused,
   })
-  const [overlayDue, setOverlayDue] = useState(false)
+  const percent = Math.round(preload.progress * 100)
+  const [indicatorDue, setIndicatorDue] = useState(false)
+  const showLoading = preload.loading && indicatorDue
   useEffect(() => {
     if (!preload.loading) {
       return
     }
-    const timer = setTimeout(() => setOverlayDue(true), PRELOAD_OVERLAY_DELAY_MS)
+    const timer = setTimeout(() => setIndicatorDue(true), PRELOAD_INDICATOR_DELAY_MS)
     return () => {
       clearTimeout(timer)
-      setOverlayDue(false)
+      setIndicatorDue(false)
     }
   }, [preload.loading])
   const { containerRef, handlers } = useBackgroundGestures({
@@ -64,9 +66,7 @@ export function VideoPreview({ template, renderer, paused, onPan, onZoom }: Prop
     size: template.size,
     durationMs: renderer?.durationMs ?? template.duration.defaultMs,
     scale: PREVIEW_SCALE,
-    paused: paused || userPaused || preload.loading,
-    // The first frame needs the map, which the preload creates: repaint when it starts reporting progress.
-    repaintKey: preload.progress > 0 ? 1 : 0,
+    paused: paused || userPaused,
   })
 
   return (
@@ -79,31 +79,30 @@ export function VideoPreview({ template, renderer, paused, onPan, onZoom }: Prop
         ref={canvasRef}
         className="pointer-events-none size-full"
       />
-      {preload.loading && overlayDue && (
-        <div
-          role="status"
-          className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/45 text-white backdrop-blur-[1px]"
-        >
-          <RingProgress
-            roundCaps
-            size={72}
-            thickness={6}
-            sections={[{
-              value: Math.round(preload.progress * 100),
-              color: 'yellow' 
-            }]}
-            label={(
-              <Text
-                size="xs"
-                fw={600}
-                ta="center"
-                className="tabular-nums"
-              >{Math.round(preload.progress * 100)}%</Text>
-            )}
-          />
-          <Text size="sm">{t('preloading')}</Text>
-        </div>
-      )}
+      {/* Bottom-left: the tile preload runs in the background while the preview already plays. */}
+      <div
+        role="status"
+        aria-hidden={!showLoading}
+        className={clsx(
+          'pointer-events-none absolute bottom-2 left-2 flex items-center gap-2 rounded-full py-1 pr-3 pl-1 text-white ring-1 ring-white/30 backdrop-blur-sm transition-opacity duration-300',
+          'bg-[color-mix(in_srgb,var(--mantine-color-gray-7)_60%,transparent)]',
+          showLoading ? 'opacity-100' : 'opacity-0',
+        )}
+      >
+        <RingProgress
+          roundCaps
+          size={28}
+          thickness={4}
+          sections={[{
+            value: percent,
+            color: 'yellow' 
+          }]}
+        />
+        <Text
+          size="xs"
+          className="tabular-nums"
+        >{t('preloading', { percent })}</Text>
+      </div>
       {/* Bottom-right of the preview, as requested; on phones the preview ends above the collapsed sheet. */}
       {/* Wrapper positions it: Mantine's unlayered `position: relative` beats Tailwind's `absolute` on the button itself. */}
       <div className="absolute right-2 bottom-2">
@@ -111,7 +110,7 @@ export function VideoPreview({ template, renderer, paused, onPan, onZoom }: Prop
           variant="transparent"
           size="lg"
           radius="xl"
-          disabled={paused || preload.loading}
+          disabled={paused}
           aria-label={userPaused ? t('play') : t('pause')}
           className="bg-[color-mix(in_srgb,var(--mantine-color-gray-7)_60%,transparent)]! text-white! ring-1 ring-white/30 backdrop-blur-sm hover:bg-[color-mix(in_srgb,var(--mantine-color-gray-7)_80%,transparent)]!"
           onPointerDown={event => event.stopPropagation()}

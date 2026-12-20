@@ -1,5 +1,4 @@
 import type { Map as MapLibreMap, StyleSpecification } from 'maplibre-gl'
-import { FLYOVER_MAX_TILE_CACHE_SIZE } from './constants'
 import type { FlyoverFrame } from './flyoverCamera'
 import { toCameraPose } from './mapCamera'
 import { SATELLITE_TILES, TERRAIN_EXAGGERATION, TERRARIUM_TILES } from '../../mapTiles'
@@ -33,6 +32,8 @@ export interface FlyoverMapParams {
   initial: FlyoverFrame;
   width: number;
   height: number;
+  /** Satellite + terrain only, no route source or layers (a map that only exists to warm the tile cache). */
+  withoutRoute?: boolean;
 }
 
 export interface FlyoverMapHandle {
@@ -60,7 +61,52 @@ function progressGradient(progress: number, color: string): unknown {
   return ['step', ['line-progress'], color, progress, TRANSPARENT]
 }
 
-function buildStyle({ route, colors }: Pick<FlyoverMapParams, 'route' | 'colors'>): StyleSpecification {
+function buildStyle({ route, colors, withoutRoute }: Pick<FlyoverMapParams, 'route' | 'colors' | 'withoutRoute'>): StyleSpecification {
+  const routeSources = withoutRoute
+    ? {}
+    : {
+      [SOURCE_ROUTE]: {
+        type: 'geojson',
+        lineMetrics: true,
+        data: {
+          type: 'Feature',
+          properties: {},
+          geometry: {
+            type: 'LineString',
+            coordinates: route 
+          },
+        },
+      },
+    }
+  const routeLayers = () => [
+    {
+      id: LAYER_BASE,
+      type: 'line',
+      source: SOURCE_ROUTE,
+      layout: {
+        'line-cap': 'round',
+        'line-join': 'round' 
+      },
+      paint: {
+        'line-color': colors.base,
+        'line-opacity': BASE_LINE_OPACITY,
+        'line-width': BASE_LINE_WIDTH,
+      },
+    },
+    {
+      id: LAYER_PROGRESS,
+      type: 'line',
+      source: SOURCE_ROUTE,
+      layout: {
+        'line-cap': 'round',
+        'line-join': 'round' 
+      },
+      paint: {
+        'line-width': PROGRESS_LINE_WIDTH,
+        'line-gradient': TRANSPARENT,
+      },
+    },
+  ]
   return {
     version: 8,
     sources: {
@@ -77,18 +123,7 @@ function buildStyle({ route, colors }: Pick<FlyoverMapParams, 'route' | 'colors'
         tileSize: 256,
         maxzoom: 15,
       },
-      [SOURCE_ROUTE]: {
-        type: 'geojson',
-        lineMetrics: true,
-        data: {
-          type: 'Feature',
-          properties: {},
-          geometry: {
-            type: 'LineString',
-            coordinates: route 
-          },
-        },
-      },
+      ...routeSources,
     },
     layers: [
       {
@@ -97,33 +132,7 @@ function buildStyle({ route, colors }: Pick<FlyoverMapParams, 'route' | 'colors'
         source: SOURCE_SATELLITE,
         paint: { 'raster-fade-duration': 0 }
       },
-      {
-        id: LAYER_BASE,
-        type: 'line',
-        source: SOURCE_ROUTE,
-        layout: {
-          'line-cap': 'round',
-          'line-join': 'round' 
-        },
-        paint: {
-          'line-color': colors.base,
-          'line-opacity': BASE_LINE_OPACITY,
-          'line-width': BASE_LINE_WIDTH,
-        },
-      },
-      {
-        id: LAYER_PROGRESS,
-        type: 'line',
-        source: SOURCE_ROUTE,
-        layout: {
-          'line-cap': 'round',
-          'line-join': 'round' 
-        },
-        paint: {
-          'line-width': PROGRESS_LINE_WIDTH,
-          'line-gradient': TRANSPARENT,
-        },
-      },
+      ...(withoutRoute ? [] : routeLayers()),
     ],
     terrain: {
       source: SOURCE_TERRAIN,
@@ -173,7 +182,6 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
       pixelRatio: 1,
       fadeDuration: 0,
       maxPitch: 85,
-      maxTileCacheSize: FLYOVER_MAX_TILE_CACHE_SIZE,
       // The camera is placed by absolute position (see render). With the default, MapLibre re-derives the center
       // elevation from whatever terrain tile happens to be loaded and moves the camera by up to hundreds of meters
       // from one frame to the next (measured: -0 to -474 m), which shows as vertical jitter.
@@ -195,6 +203,9 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
   let colors = params.colors
 
   function applyLineWidths() {
+    if (params.withoutRoute) {
+      return
+    }
     const scale = height / REFERENCE_HEIGHT_PX
     map.setPaintProperty(LAYER_BASE, 'line-width', BASE_LINE_WIDTH * scale)
     map.setPaintProperty(LAYER_PROGRESS, 'line-width', PROGRESS_LINE_WIDTH * scale)
@@ -216,7 +227,7 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
       0,
     )
     map.jumpTo(options)
-    if (frame.progress !== lastProgress) {
+    if (!params.withoutRoute && frame.progress !== lastProgress) {
       lastProgress = frame.progress
       map.setPaintProperty(LAYER_PROGRESS, 'line-gradient', progressGradient(frame.progress, colors.track))
     }
@@ -241,6 +252,9 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
       }
       colors = next
       lastProgress = -1
+      if (params.withoutRoute) {
+        return
+      }
       map.setPaintProperty(LAYER_BASE, 'line-color', colors.base)
     },
     setSize(nextWidth, nextHeight) {
@@ -272,6 +286,9 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
       }
     },
     dispose() {
+      if (disposed) {
+        return
+      }
       disposed = true
       map.remove()
       container.remove()
