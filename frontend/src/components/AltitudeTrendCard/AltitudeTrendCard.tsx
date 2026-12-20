@@ -3,6 +3,7 @@ import { Card, Stack, Title, useMantineColorScheme } from '@mantine/core'
 import { LTTB } from 'downsample'
 import { useTranslations } from 'next-intl'
 import { convertFitDataLength } from '@/lib/converter'
+import { getDistanceTicks } from '@/lib/distanceTicks'
 import type { ParsedRecord } from '@/model/fitParser'
 import { AltitudeTooltip } from './components/AltitudeTooltip'
 
@@ -11,7 +12,6 @@ interface Props {
 }
 
 const CHART_RESOLUTION = 200
-const DISTANCE_TICK_GAP = 1000
 const FILL_OPACITY_FOR_DARK_MODE = 1
 const FILL_OPACITY_FOR_LIGHT_MODE = 0.5
 
@@ -22,29 +22,10 @@ export function AltitudeTrendCard({ records }: Props) {
     ? FILL_OPACITY_FOR_DARK_MODE
     : FILL_OPACITY_FOR_LIGHT_MODE
 
-  /**
-   * generate X axis ticks array
-   * @param totalDistance (m)
-   * @param interval (m)
-   * @returns number[] e.g. [0, 500, 1000, 1500, ...]
-   */
-  const getDistanceTicks = (totalDistance: number, interval: number): number[] => {
-    const ticks: number[] = []
-    for (let i = 0; i <= totalDistance; i += interval) {
-      ticks.push(i)
-    }
-    // if the last tick is very close to the total distance (e.g., less than 100m left),
-    // consider adding totalDistance as the last tick
-    // if (totalDistance - ticks[ticks.length - 1] > 100) {
-    //   ticks.push(totalDistance);
-    // }
-
-    return ticks
-  }
   const totalDistance = (records.length > 0)
     ? (records[records.length - 1].distance)
     : undefined
-  const ticks = totalDistance ? getDistanceTicks(convertFitDataLength(totalDistance, 'm'), DISTANCE_TICK_GAP) : []
+  const ticks = totalDistance ? getDistanceTicks(convertFitDataLength(totalDistance, 'm')) : []
 
   const altitudeDistanceList = records.flatMap(record =>
     (record.distance !== undefined && (record.enhanced_altitude !== undefined || record.altitude !== undefined))

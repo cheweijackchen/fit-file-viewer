@@ -23,11 +23,18 @@ const MIN_TICK_GAP = 50
 export function HeartRateTrendGraph({ records, restingHeartRate, maxHeartRate }: Props) {
   const analyzer = new HeartRateZoneAnalyzer(restingHeartRate, maxHeartRate)
 
-  const baseTime = records[0].timestamp.getTime()
-  const heartRateTimestampList = records.flatMap(record =>
-    record.heart_rate
-      ? [[record.timestamp.getTime() - baseTime, record.heart_rate] as [number, number]]
+  // records without a timestamp (e.g. GPX route files) cannot be placed on the time axis
+  const timedRecords = records.flatMap(record =>
+    record.timestamp && record.heart_rate
+      ? [{
+        time: record.timestamp.getTime(),
+        heartRate: record.heart_rate 
+      }]
       : []
+  )
+  const baseTime = timedRecords[0]?.time ?? 0
+  const heartRateTimestampList = timedRecords.map(
+    ({ time, heartRate }) => [time - baseTime, heartRate] as [number, number]
   )
 
   function downsample(data: [number, number][]): [number, number][] {

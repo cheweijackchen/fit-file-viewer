@@ -343,8 +343,8 @@ describe('FitDataFormatter', () => {
 
       const result = formatter.format(FitDataField.pace, speedInMPS)
 
-      // FIXME: 5:995 -> 06:00
-      expect(result.value).toMatch('5:60')
+      // 5:59.5+ rounds up and carries into the minute
+      expect(result.value).toBe('06:00')
     })
   })
 

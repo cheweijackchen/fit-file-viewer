@@ -43,9 +43,14 @@ export function RecordsCard({ records }: Props) {
         />
       ),
       noWrap: true,
-      render: record => isRawData
-        ? dayjs(record.timestamp).format()
-        : dayjs(record.timestamp).format('YYYY/MM/DD HH:mm:ss')
+      render: record => {
+        if (!record.timestamp) {
+          return '-'
+        }
+        return isRawData
+          ? dayjs(record.timestamp).format()
+          : dayjs(record.timestamp).format('YYYY/MM/DD HH:mm:ss')
+      }
     },
     {
       accessor: 'position_lat',

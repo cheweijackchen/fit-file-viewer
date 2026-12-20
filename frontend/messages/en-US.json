@@ -357,8 +357,13 @@
     },
     "upload": {
       "parsingError": "Parsing Error",
-      "instruction": "Upload your .fit file",
-      "hint": "Drag file here or click to select files, each file should not exceed 5mb."
+      "instruction": "Upload your .fit or .gpx file",
+      "hint": "Drag file here or click to select files, each file should not exceed 5mb. Supports Garmin FIT and GPX files; GPX files without timestamps (e.g. planned routes) show only the data they contain.",
+      "unsupportedFormat": "Only .fit and .gpx files are supported.",
+      "gpxNoPoints": "No track points were found in this GPX file.",
+      "gpxInvalid": "Unable to read this GPX file.",
+      "rejectedTitle": "File Rejected",
+      "rejectedMessage": "Please choose a .fit or .gpx file no larger than 5MB."
     },
     "altitude": {
       "title": "Altitude"
@@ -390,6 +395,22 @@
     },
     "emptyState": {
       "noDataFound": "No data found"
+    },
+    "sourceGuide": {
+      "prompt": "Not sure how to get your file?",
+      "garmin-connect": {
+        "buttonLabel": "Garmin Connect",
+        "title": "Export a FIT file from Garmin Connect",
+        "imageAlt": "Screenshot of the Garmin Connect activity page showing the gear menu with the Export Original option",
+        "steps": {
+          "1": "Open the Garmin Connect website (connect.garmin.com) in a browser and sign in. The Garmin Connect app has no export option.",
+          "2": "Open the activity you want to view.",
+          "3": "Click the gear icon below the activity title and choose “Export Original”.",
+          "4": "You will download a .zip archive. Unzip it and take out the .fit file inside (on a phone, tap the zip in the Files app to unzip it).",
+          "5": "Drag the .fit file onto the upload area above, or click the area to pick the file."
+        },
+        "tip": "“Export to GPX” files can also be uploaded, but FIT files contain the most complete data, so “Export Original” is recommended."
+      }
     }
   },
   "not-found": {

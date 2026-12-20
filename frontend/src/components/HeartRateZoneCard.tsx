@@ -14,6 +14,14 @@ export function HeartRateZoneCard({ fitData }: Props) {
   const maxHeartRate = fitData?.zones_target?.max_heart_rate ?? DEFAULT_MAX_HEART_RATE
   const t = useTranslations('fit-file-viewer')
 
+  // e.g. GPX files without heart rate data: nothing meaningful to show
+  const hasHeartRate = fitData.records?.some(record => !!record.heart_rate) ?? false
+  if (!hasHeartRate) {
+    return null
+  }
+
+  const hasTimedHeartRate = fitData.records?.some(record => !!record.heart_rate && !!record.timestamp) ?? false
+
   return (
     <Card>
       <Stack
@@ -38,13 +46,15 @@ export function HeartRateZoneCard({ fitData }: Props) {
             }}
             emptyMessage={t('emptyState.noDataFound')}
           />
-          <div className="w-full sm:flex-1">
-            <HeartRateTrendGraph
-              records={fitData.records ?? []}
-              restingHeartRate={restingHeartRate}
-              maxHeartRate={maxHeartRate}
-            />
-          </div>
+          {hasTimedHeartRate && (
+            <div className="w-full sm:flex-1">
+              <HeartRateTrendGraph
+                records={fitData.records ?? []}
+                restingHeartRate={restingHeartRate}
+                maxHeartRate={maxHeartRate}
+              />
+            </div>
+          )}
         </div>
       </Stack>
     </Card>
