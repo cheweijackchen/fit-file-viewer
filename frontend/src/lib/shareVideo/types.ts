@@ -91,6 +91,15 @@ export interface VideoFrameRenderer {
   durationMs: number;
   /** Pure function of the precomputed state and `tMs`; clamps `tMs` into [0, durationMs]. */
   drawFrame: (ctx: VideoContext2D, tMs: number) => void;
+  /**
+   * Optional async step awaited by the exporter before every `drawFrame` (e.g. wait for map tiles).
+   * Renderers without it are purely synchronous.
+   */
+  prepareFrame?: (tMs: number) => Promise<void>;
+  /** Cheap stand-in for `drawFrame(ctx, durationMs)` used for carousel thumbnails (no heavy resources). */
+  drawThumbnail?: (ctx: VideoContext2D) => void;
+  /** Releases resources held by the renderer (e.g. a WebGL map). The renderer may be drawn again afterwards. */
+  dispose?: () => void;
 }
 
 export interface VideoTemplate {

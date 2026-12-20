@@ -24,7 +24,11 @@ export function VideoTemplateSlide({ template, renderer }: Props) {
     canvas.height = Math.round(template.size.height * THUMBNAIL_SCALE)
     ctx.save()
     ctx.scale(THUMBNAIL_SCALE, THUMBNAIL_SCALE)
-    renderer.drawFrame(ctx, renderer.durationMs)
+    if (renderer.drawThumbnail) {
+      renderer.drawThumbnail(ctx)
+    } else {
+      renderer.drawFrame(ctx, renderer.durationMs)
+    }
     ctx.restore()
   }, [template, renderer])
 

@@ -94,6 +94,48 @@ describe('encodeShareVideo', () => {
     expect(blob.type).toBe('video/mp4')
   })
 
+  it('awaits prepareFrame before drawing each frame', async () => {
+    const order: string[] = []
+    let release: () => void = () => undefined
+    const { renderer, drawFrame } = makeRenderer(200)
+    drawFrame.mockImplementation((_ctx: unknown, tMs: number) => order.push(`draw ${tMs}`))
+    renderer.prepareFrame = vi.fn(async (tMs: number) => {
+      order.push(`prepare ${tMs}`)
+      if (tMs === 100) {
+        await new Promise<void>((resolve) => {
+          release = resolve
+        })
+      }
+    })
+
+    const encoding = encodeShareVideo({
+      template,
+      renderer 
+    })
+    await vi.waitFor(() => expect(order).toContain('prepare 100'))
+    // Frame 1 is still being prepared: it must not have been drawn yet.
+    expect(order).toEqual(['prepare 0', 'draw 0', 'prepare 100'])
+    release()
+    await encoding
+    expect(order).toEqual(['prepare 0', 'draw 0', 'prepare 100', 'draw 100', 'prepare 200', 'draw 200'])
+  })
+
+  it('aborts without drawing when cancelled during prepareFrame', async () => {
+    const controller = new AbortController()
+    const { renderer, drawFrame } = makeRenderer()
+    renderer.prepareFrame = vi.fn(async () => {
+      controller.abort()
+    })
+
+    await expect(encodeShareVideo({
+      template,
+      renderer,
+      signal: controller.signal 
+    })).rejects.toMatchObject({ name: 'AbortError' })
+    expect(drawFrame).not.toHaveBeenCalled()
+    expect(mocks.cancel).toHaveBeenCalledTimes(1)
+  })
+
   it('derives the frame count from the renderer duration', async () => {
     const { renderer, drawFrame } = makeRenderer(2500)
     await encodeShareVideo({

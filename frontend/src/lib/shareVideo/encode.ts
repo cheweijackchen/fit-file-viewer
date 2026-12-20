@@ -81,7 +81,12 @@ export async function encodeShareVideo({ template, renderer, onProgress, signal 
       if (signal?.aborted) {
         throw new DOMException('Aborted', 'AbortError')
       }
-      renderer.drawFrame(ctx, Math.min(i * 1000 / fps, durationMs))
+      const frameMs = Math.min(i * 1000 / fps, durationMs)
+      await renderer.prepareFrame?.(frameMs)
+      if (signal?.aborted) {
+        throw new DOMException('Aborted', 'AbortError')
+      }
+      renderer.drawFrame(ctx, frameMs)
       await source.add(i / fps, 1 / fps)
       onProgress?.((i + 1) / totalFrames)
     }

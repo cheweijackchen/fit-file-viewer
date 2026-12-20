@@ -1,7 +1,7 @@
 'use client'
 
 import { useDebouncedValue } from '@mantine/hooks'
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { resolvePresetColor, resolveShareColor } from '@/lib/shareImage/resolveStyle'
 import type { ShareColor, ShareLabels, ShareRenderData, ShareTextColorId } from '@/lib/shareImage/types'
 import { resolveVideoStyle } from '@/lib/shareVideo/resolveVideoStyle'
@@ -37,7 +37,7 @@ export function useVideoRenderers({ templateIds, data, labels, color, textColor,
   const [trackColor] = useDebouncedValue(color, COLOR_DEBOUNCE_MS)
   const [textColorId] = useDebouncedValue(textColor, COLOR_DEBOUNCE_MS)
 
-  return useMemo<Partial<Record<ShareVideoTemplateId, VideoFrameRenderer>> | null>(() => {
+  const renderers = useMemo<Partial<Record<ShareVideoTemplateId, VideoFrameRenderer>> | null>(() => {
     if (fontsKey === null) {
       return null
     }
@@ -59,4 +59,13 @@ export function useVideoRenderers({ templateIds, data, labels, color, textColor,
     return renderers
     // `fontsKey` is part of the deps on purpose: loaded fonts need a redraw.
   }, [templateIds, data, labels, trackColor, textColorId, title, background, statKeys, durationMs, trackPosition, fontsKey])
+
+  // Renderers may hold heavy resources (a WebGL map); release them once replaced or on unmount.
+  useEffect(() => () => {
+    for (const renderer of Object.values(renderers ?? {})) {
+      renderer.dispose?.()
+    }
+  }, [renderers])
+
+  return renderers
 }
