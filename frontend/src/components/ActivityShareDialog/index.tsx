@@ -36,10 +36,11 @@ export function ActivityShareDialog({ opened, onClose }: Props) {
       onClose={onClose}
     >
       {isMobile && (
-        <Modal.CloseButton
-          className="absolute top-3 right-3 z-10"
-          aria-label={t('close')}
-        />
+        // Mantine's unlayered `position: relative` on CloseButton beats Tailwind's
+        // `absolute`, so a wrapper takes the floating position instead.
+        <div className="absolute top-3 right-3 z-10">
+          <Modal.CloseButton aria-label={t('close')} />
+        </div>
       )}
       <ActivityShareBody onColorPickerOpenChange={setPickerOpened} />
     </Modal>
