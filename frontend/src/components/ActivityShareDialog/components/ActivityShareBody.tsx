@@ -3,6 +3,7 @@
 import { Alert } from '@mantine/core'
 import { useTranslations } from 'next-intl'
 import { useMemo, useState } from 'react'
+import { DEFAULT_SHEET_SNAP, type SheetSnap } from '@/lib/bottomSheet'
 import {
   extractElevationSamples,
   extractShareStats,
@@ -12,6 +13,7 @@ import {
 import type { ShareLabels, ShareRenderData } from '@/lib/shareImage/types'
 import { useFitDataStore } from '@/store/app/useFitDataStore'
 import { useShareSettings } from '../useShareSettings'
+import { ShareSheetSnapContext } from '../useShareSheetSnap'
 import { ImageSharePanel } from './ImageSharePanel'
 import { ShareModeToggle, type ShareMode } from './ShareModeToggle'
 import { VideoSharePanel } from './video/VideoSharePanel'
@@ -26,6 +28,11 @@ export function ActivityShareBody({ onColorPickerOpenChange }: Props) {
   const fitData = useFitDataStore.use.fitData()
   const fileName = useFitDataStore.use.fileName()
   const [mode, setMode] = useState<ShareMode>('image')
+  const [sheetSnap, setSheetSnap] = useState<SheetSnap>(DEFAULT_SHEET_SNAP)
+  const sheetSnapValue = useMemo(() => ({
+    snap: sheetSnap,
+    setSnap: setSheetSnap 
+  }), [sheetSnap])
 
   const defaultActivityName = t('defaultActivityName')
   const data = useMemo<ShareRenderData | null>(() => {
@@ -57,7 +64,7 @@ export function ActivityShareBody({ onColorPickerOpenChange }: Props) {
 
   if (!data) {
     return (
-      <div className="px-4 pb-4">
+      <div className="px-4 pb-4 max-md:pt-14">
         <Alert color="yellow">{t('noData')}</Alert>
       </div>
     )
@@ -71,26 +78,28 @@ export function ActivityShareBody({ onColorPickerOpenChange }: Props) {
   )
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      {mode === 'image'
-        ? (
-          <ImageSharePanel
-            data={data}
-            labels={labels}
-            settings={settings}
-            modeToggle={modeToggle}
-            onColorPickerOpenChange={onColorPickerOpenChange}
-          />
-        )
-        : (
-          <VideoSharePanel
-            data={data}
-            labels={labels}
-            settings={settings}
-            modeToggle={modeToggle}
-            onColorPickerOpenChange={onColorPickerOpenChange}
-          />
-        )}
-    </div>
+    <ShareSheetSnapContext value={sheetSnapValue}>
+      <div className="flex min-h-0 flex-1 flex-col">
+        {mode === 'image'
+          ? (
+            <ImageSharePanel
+              data={data}
+              labels={labels}
+              settings={settings}
+              modeToggle={modeToggle}
+              onColorPickerOpenChange={onColorPickerOpenChange}
+            />
+          )
+          : (
+            <VideoSharePanel
+              data={data}
+              labels={labels}
+              settings={settings}
+              modeToggle={modeToggle}
+              onColorPickerOpenChange={onColorPickerOpenChange}
+            />
+          )}
+      </div>
+    </ShareSheetSnapContext>
   )
 }

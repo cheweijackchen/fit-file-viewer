@@ -23,6 +23,7 @@ import type { ShareSettings } from '../../useShareSettings'
 import { useVideoExport } from '../../useVideoExport'
 import { useVideoRenderers } from '../../useVideoRenderers'
 import { ShareColorPicker } from '../ShareColorPicker'
+import { ShareEditorLayout } from '../ShareEditorLayout'
 import { ShareOptionRow } from '../ShareOptionRow'
 import { ShareTemplateCarousel } from '../ShareTemplateCarousel'
 import { ShareTitleControls } from '../ShareTitleControls'
@@ -119,8 +120,10 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
   })), [templateIds, t])
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-5 overflow-y-auto px-4 pb-4">
+    <ShareEditorLayout
+      headerLabel={carouselItems.find(item => item.id === template.id)?.label}
+      headerAction={modeToggle}
+      preview={(
         <ShareTemplateCarousel
           items={carouselItems}
           value={template.id}
@@ -146,98 +149,102 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
           labelAction={modeToggle}
           onChange={id => onTemplateChange(id as ShareVideoTemplateId)}
         />
-
-        <div className="grid gap-5 md:grid-cols-2">
-          <div className="flex flex-col gap-5">
-            {template.showsText && (
-              <>
-                <ShareTitleControls
-                  showTitle={settings.showTitle}
-                  titleText={settings.titleText}
-                  onShowTitleChange={settings.setShowTitle}
-                  onTitleTextChange={settings.setTitleText}
+      )}
+      controls={(
+        <>
+          <div className="grid gap-5 md:grid-cols-2">
+            <div className="flex flex-col gap-5">
+              {template.showsText && (
+                <>
+                  <ShareTitleControls
+                    showTitle={settings.showTitle}
+                    titleText={settings.titleText}
+                    onShowTitleChange={settings.setShowTitle}
+                    onTitleTextChange={settings.setTitleText}
+                  />
+                  <VideoStatsPicker
+                    available={availableStats}
+                    selected={statKeys}
+                    labels={labels}
+                    onChange={setSelectedStats}
+                  />
+                </>
+              )}
+              {template.supportsTrackPosition && (
+                <VideoTrackPositionControls
+                  value={trackPosition}
+                  onChange={setTrackPosition}
                 />
-                <VideoStatsPicker
-                  available={availableStats}
-                  selected={statKeys}
-                  labels={labels}
-                  onChange={setSelectedStats}
+              )}
+            </div>
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center justify-between gap-3">
+                  <Text
+                    size="sm"
+                    fw={500}
+                  >{t('video.duration')}</Text>
+                  <Text
+                    size="sm"
+                    c="dimmed"
+                    className="tabular-nums"
+                  >{t('video.durationValue', { seconds: draftMs / 1000 })}</Text>
+                </div>
+                <Slider
+                  className="mb-5"
+                  min={template.duration.minMs}
+                  max={template.duration.maxMs}
+                  step={template.duration.stepMs}
+                  value={draftMs}
+                  label={null}
+                  marks={DURATION_MARK_SECONDS.map(seconds => ({
+                    value: seconds * 1000,
+                    label: `${seconds}`,
+                  }))}
+                  thumbLabel={t('video.duration')}
+                  onChange={setDraftMs}
+                  onChangeEnd={setDurationMs}
                 />
-              </>
-            )}
-            {template.supportsTrackPosition && (
-              <VideoTrackPositionControls
-                value={trackPosition}
-                onChange={setTrackPosition}
-              />
-            )}
-          </div>
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1">
-              <div className="flex items-center justify-between gap-3">
-                <Text
-                  size="sm"
-                  fw={500}
-                >{t('video.duration')}</Text>
-                <Text
-                  size="sm"
-                  c="dimmed"
-                  className="tabular-nums"
-                >{t('video.durationValue', { seconds: draftMs / 1000 })}</Text>
               </div>
-              <Slider
-                className="mb-5"
-                min={template.duration.minMs}
-                max={template.duration.maxMs}
-                step={template.duration.stepMs}
-                value={draftMs}
-                label={null}
-                marks={DURATION_MARK_SECONDS.map(seconds => ({
-                  value: seconds * 1000,
-                  label: `${seconds}`,
-                }))}
-                thumbLabel={t('video.duration')}
-                onChange={setDraftMs}
-                onChangeEnd={setDurationMs}
+              <ShareOptionRow label={t('color')}>
+                <ShareColorPicker
+                  value={color}
+                  onChange={setColor}
+                  onOpenChange={onColorPickerOpenChange}
+                />
+              </ShareOptionRow>
+              <VideoBackgroundControls
+                kind={backgroundKind}
+                hasImage={!!image}
+                loadingImage={backgroundImage.loading}
+                zoom={image?.transform.zoom ?? 1}
+                textColor={textColor}
+                showTextColor={template.showsText}
+                onKindChange={setBackgroundKind}
+                onImageSelect={file => void backgroundImage.loadFile(file)}
+                onZoomChange={backgroundImage.setZoom}
+                onReset={backgroundImage.resetTransform}
+                onTextColorChange={setTextColor}
               />
             </div>
-            <ShareOptionRow label={t('color')}>
-              <ShareColorPicker
-                value={color}
-                onChange={setColor}
-                onOpenChange={onColorPickerOpenChange}
-              />
-            </ShareOptionRow>
-            <VideoBackgroundControls
-              kind={backgroundKind}
-              hasImage={!!image}
-              loadingImage={backgroundImage.loading}
-              zoom={image?.transform.zoom ?? 1}
-              textColor={textColor}
-              showTextColor={template.showsText}
-              onKindChange={setBackgroundKind}
-              onImageSelect={file => void backgroundImage.loadFile(file)}
-              onZoomChange={backgroundImage.setZoom}
-              onReset={backgroundImage.resetTransform}
-              onTextColorChange={setTextColor}
-            />
           </div>
-        </div>
-        <Text
-          size="xs"
-          c="dimmed"
-        >{t('video.hint')}</Text>
-      </div>
-
-      <VideoExportBar
-        state={state}
-        disabled={!exportRenderer}
-        canShare={canShare}
-        onCreate={start}
-        onCancel={cancel}
-        onDownload={handleDownload}
-        onShare={handleShare}
-      />
-    </div>
+          <Text
+            size="xs"
+            c="dimmed"
+          >{t('video.hint')}</Text>
+        </>
+      )}
+      actions={(
+        <VideoExportBar
+          state={state}
+          disabled={!exportRenderer}
+          canShare={canShare}
+          onCreate={start}
+          onCancel={cancel}
+          onDownload={handleDownload}
+          onShare={handleShare}
+        />
+      )}
+    />
   )
 }

@@ -5,6 +5,7 @@ import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import { type ReactNode, useEffect, useRef } from 'react'
+import { useIsShareMobile } from '../useIsShareMobile'
 
 export interface ShareCarouselItem {
   id: string;
@@ -19,7 +20,7 @@ interface Props {
   value: string;
   onChange: (value: string) => void;
   renderSlide: (id: string) => ReactNode;
-  /** Shown at the right of the template name row (e.g. the Image / Video toggle). */
+  /** Desktop: shown at the right of the template name row (e.g. the Image / Video toggle). Phone: the name row is dropped (the sheet header carries both). */
   labelAction?: ReactNode;
 }
 
@@ -38,6 +39,7 @@ function centerSlide(container: HTMLElement, slide: HTMLElement, behavior: Scrol
 /** Scroll-snap carousel; the slide closest to the container center is the selected template. */
 export function ShareTemplateCarousel({ items, value, onChange, renderSlide, labelAction }: Props) {
   const t = useTranslations('fit-file-viewer.share')
+  const isMobile = useIsShareMobile()
   const containerRef = useRef<HTMLDivElement>(null)
   const slideRefs = useRef<(HTMLDivElement | null)[]>([])
   const frameRef = useRef(0)
@@ -54,6 +56,33 @@ export function ShareTemplateCarousel({ items, value, onChange, renderSlide, lab
     }
     return () => cancelAnimationFrame(frameRef.current)
   }, [])
+
+  // Phone: slides change size when the available space does (the sheet moves): keep the selected one centered.
+  const indexRef = useRef(index)
+  useEffect(() => {
+    indexRef.current = index
+  })
+  useEffect(() => {
+    const container = containerRef.current
+    if (!isMobile || !container) {
+      return
+    }
+    let lastWidth = container.clientWidth
+    let lastHeight = container.clientHeight
+    const observer = new ResizeObserver(() => {
+      if (container.clientWidth === lastWidth && container.clientHeight === lastHeight) {
+        return
+      }
+      lastWidth = container.clientWidth
+      lastHeight = container.clientHeight
+      const slide = slideRefs.current[Math.max(0, targetRef.current ?? indexRef.current)]
+      if (slide) {
+        centerSlide(container, slide, 'instant')
+      }
+    })
+    observer.observe(container)
+    return () => observer.disconnect()
+  }, [isMobile])
 
   function scrollToIndex(next: number) {
     const clamped = Math.min(Math.max(next, 0), items.length - 1)
@@ -94,12 +123,51 @@ export function ShareTemplateCarousel({ items, value, onChange, renderSlide, lab
     })
   }
 
+  const floatingButton = 'bg-black/40 backdrop-blur-sm'
+  const arrowProps = isMobile
+    ? {
+      variant: 'default' as const,
+      size: 'lg' as const 
+    }
+    : {
+      variant: 'default' as const,
+      visibleFrom: 'md' as const 
+    }
+
+  const dots = (
+    <div className={clsx('flex justify-center', isMobile && `absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full px-1 ${floatingButton}`)}>
+      {items.map(({ id, label }, i) => (
+        <button
+          key={id}
+          type="button"
+          aria-label={t('goToTemplate', { name: label })}
+          aria-current={id === value}
+          className="flex size-6 cursor-pointer items-center justify-center border-0 bg-transparent p-0"
+          onClick={() => scrollToIndex(i)}
+        >
+          <span
+            className={clsx(
+              'size-2 rounded-full',
+              id === value ? 'bg-(--mantine-color-yellow-5)' : 'bg-(--mantine-color-gray-5)',
+            )}
+          />
+        </button>
+      ))}
+    </div>
+  )
+
   return (
-    <div className="flex flex-col gap-3">
-      <div className="relative">
+    <div className={clsx('flex flex-col gap-3', isMobile && 'h-full gap-0 [container-type:size]')}>
+      <div className={clsx('relative', isMobile && 'min-h-0 flex-1')}>
         <div
           ref={containerRef}
-          className="relative flex snap-x snap-mandatory gap-4 overflow-x-auto py-1.5 items-center [--land-w:min(calc(var(--slide-h)*16/9),640px,80vw)] [--slide-h:min(52vh,560px)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className={clsx(
+            'relative flex snap-x snap-mandatory gap-4 overflow-x-auto py-1.5 items-center [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+            isMobile
+              // Phone: slides fill the space above the sheet; the width bound keeps tall slides on screen.
+              ? 'h-full [--land-w:min(calc(var(--slide-h)*16/9),calc(100cqw_-_1rem))] [--slide-h:min(calc(100cqh_-_1rem),calc((100cqw_-_1rem)*16/9))]'
+              : '[--land-w:min(calc(var(--slide-h)*16/9),640px,80vw)] [--slide-h:min(52vh,560px)]',
+          )}
           onScroll={handleScroll}
           onPointerDown={() => {
             targetRef.current = null
@@ -133,11 +201,10 @@ export function ShareTemplateCarousel({ items, value, onChange, renderSlide, lab
             style={{ width: `calc(50% - ${halfSlideWidth(items.at(-1))})` }}
           />
         </div>
-        <div className="absolute top-1/2 left-1 -translate-y-1/2">
+        <div className={clsx('absolute top-1/2 left-1 -translate-y-1/2', isMobile && index <= 0 && 'invisible')}>
           <ActionIcon
-            variant="default"
+            {...arrowProps}
             radius="xl"
-            visibleFrom="md"
             disabled={index <= 0}
             aria-label={t('prevTemplate')}
             onClick={() => scrollToIndex((targetRef.current ?? index) - 1)}
@@ -145,11 +212,10 @@ export function ShareTemplateCarousel({ items, value, onChange, renderSlide, lab
             <IconChevronLeft size={18} />
           </ActionIcon>
         </div>
-        <div className="absolute top-1/2 right-1 -translate-y-1/2">
+        <div className={clsx('absolute top-1/2 right-1 -translate-y-1/2', isMobile && index >= items.length - 1 && 'invisible')}>
           <ActionIcon
-            variant="default"
+            {...arrowProps}
             radius="xl"
-            visibleFrom="md"
             disabled={index >= items.length - 1}
             aria-label={t('nextTemplate')}
             onClick={() => scrollToIndex((targetRef.current ?? index) + 1)}
@@ -157,30 +223,15 @@ export function ShareTemplateCarousel({ items, value, onChange, renderSlide, lab
             <IconChevronRight size={18} />
           </ActionIcon>
         </div>
+        {isMobile && dots}
       </div>
-      <div className="flex justify-center">
-        {items.map(({ id, label }, i) => (
-          <button
-            key={id}
-            type="button"
-            aria-label={t('goToTemplate', { name: label })}
-            aria-current={id === value}
-            className="flex size-6 cursor-pointer items-center justify-center border-0 bg-transparent p-0"
-            onClick={() => scrollToIndex(i)}
-          >
-            <span
-              className={clsx(
-                'size-2 rounded-full',
-                id === value ? 'bg-(--mantine-color-yellow-5)' : 'bg-(--mantine-color-gray-5)',
-              )}
-            />
-          </button>
-        ))}
-      </div>
-      <div className="flex min-h-9 items-center justify-between gap-3">
-        <p className="m-0 min-w-0 truncate text-sm font-medium">{items[index]?.label}</p>
-        {labelAction}
-      </div>
+      {!isMobile && dots}
+      {!isMobile && (
+        <div className="flex min-h-9 items-center justify-between gap-3">
+          <p className="m-0 min-w-0 truncate text-sm font-medium">{items[index]?.label}</p>
+          {labelAction}
+        </div>
+      )}
     </div>
   )
 }

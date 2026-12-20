@@ -17,6 +17,7 @@ import { useSharePreparation } from '../useSharePreparation'
 import type { ShareSettings } from '../useShareSettings'
 import { ShareActionBar } from './ShareActionBar'
 import { ShareColorPicker } from './ShareColorPicker'
+import { ShareEditorLayout } from './ShareEditorLayout'
 import { ShareOptionRow } from './ShareOptionRow'
 import type { PreviewBackdrop } from './SharePreview'
 import { ShareTemplateCarousel } from './ShareTemplateCarousel'
@@ -86,15 +87,17 @@ export function ImageSharePanel({ data, labels, settings, modeToggle, onColorPic
 
   if (!template) {
     return (
-      <div className="px-4 pb-4">
+      <div className="px-4 pb-4 max-md:pt-14">
         <Alert color="yellow">{t('noData')}</Alert>
       </div>
     )
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-5 overflow-y-auto px-4 pb-4">
+    <ShareEditorLayout
+      headerLabel={carouselItems.find(item => item.id === template)?.label}
+      headerAction={modeToggle}
+      preview={(
         <ShareTemplateCarousel
           items={carouselItems}
           value={template}
@@ -112,57 +115,61 @@ export function ImageSharePanel({ data, labels, settings, modeToggle, onColorPic
           labelAction={modeToggle}
           onChange={id => setSelectedTemplate(id as ShareTemplateId)}
         />
-
-        <div className="grid gap-5 md:grid-cols-2">
-          <ShareTitleControls
-            showTitle={settings.showTitle}
-            titleText={settings.titleText}
-            onShowTitleChange={settings.setShowTitle}
-            onTitleTextChange={settings.setTitleText}
-          />
-          <div className="flex flex-col gap-4">
-            <ShareOptionRow label={t('color')}>
-              <ShareColorPicker
-                value={color}
-                onChange={setColor}
-                onOpenChange={onColorPickerOpenChange}
-              />
-            </ShareOptionRow>
-            <ShareOptionRow label={t('textColor')}>
-              <ShareTextColorPicker
-                value={textColor}
-                onChange={handleTextColorChange}
-              />
-            </ShareOptionRow>
-            <ShareOptionRow label={t('backdrop')}>
-              <SegmentedControl
-                size="xs"
-                value={backdrop}
-                data={(['dark', 'light', 'checker'] as const).map(id => ({
-                  value: id,
-                  label: t(`backdrops.${id}`) 
-                }))}
-                onChange={value => setBackdrop(value as PreviewBackdrop)}
-              />
-            </ShareOptionRow>
+      )}
+      controls={(
+        <>
+          <div className="grid gap-5 md:grid-cols-2">
+            <ShareTitleControls
+              showTitle={settings.showTitle}
+              titleText={settings.titleText}
+              onShowTitleChange={settings.setShowTitle}
+              onTitleTextChange={settings.setTitleText}
+            />
+            <div className="flex flex-col gap-4">
+              <ShareOptionRow label={t('color')}>
+                <ShareColorPicker
+                  value={color}
+                  onChange={setColor}
+                  onOpenChange={onColorPickerOpenChange}
+                />
+              </ShareOptionRow>
+              <ShareOptionRow label={t('textColor')}>
+                <ShareTextColorPicker
+                  value={textColor}
+                  onChange={handleTextColorChange}
+                />
+              </ShareOptionRow>
+              <ShareOptionRow label={t('backdrop')}>
+                <SegmentedControl
+                  size="xs"
+                  value={backdrop}
+                  data={(['dark', 'light', 'checker'] as const).map(id => ({
+                    value: id,
+                    label: t(`backdrops.${id}`) 
+                  }))}
+                  onChange={value => setBackdrop(value as PreviewBackdrop)}
+                />
+              </ShareOptionRow>
+            </div>
           </div>
-        </div>
-        <Text
-          size="xs"
-          c="dimmed"
-        >{t('hint')}</Text>
-      </div>
-
-      <ShareActionBar
-        preparing={preparing}
-        failed={failed}
-        canShare={canShare}
-        canCopy={canCopy}
-        onDownload={handleDownload}
-        onShare={handleShare}
-        onCopy={handleCopy}
-        onRetry={retry}
-      />
-    </div>
+          <Text
+            size="xs"
+            c="dimmed"
+          >{t('hint')}</Text>
+        </>
+      )}
+      actions={(
+        <ShareActionBar
+          preparing={preparing}
+          failed={failed}
+          canShare={canShare}
+          canCopy={canCopy}
+          onDownload={handleDownload}
+          onShare={handleShare}
+          onCopy={handleCopy}
+          onRetry={retry}
+        />
+      )}
+    />
   )
 }

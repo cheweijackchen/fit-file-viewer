@@ -456,6 +456,11 @@
       "titlePlaceholder": "Enter a title",
       "copy": "Copy",
       "copied": "Image copied to clipboard",
+      "close": "Close",
+      "sheet": {
+        "expand": "Expand settings",
+        "collapse": "Collapse settings"
+      },
       "prevTemplate": "Previous template",
       "nextTemplate": "Next template",
       "goToTemplate": "Go to template: {name}",

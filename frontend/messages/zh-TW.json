@@ -456,6 +456,11 @@
       "titlePlaceholder": "輸入標題",
       "copy": "複製",
       "copied": "圖片已複製到剪貼簿",
+      "close": "關閉",
+      "sheet": {
+        "expand": "展開設定",
+        "collapse": "收合設定"
+      },
       "prevTemplate": "上一個模板",
       "nextTemplate": "下一個模板",
       "goToTemplate": "前往模板：{name}",

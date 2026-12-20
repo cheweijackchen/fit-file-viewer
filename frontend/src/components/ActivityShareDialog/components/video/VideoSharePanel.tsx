@@ -35,7 +35,7 @@ export function VideoSharePanel({ data, labels, settings, modeToggle, onColorPic
 
   if (!template) {
     return (
-      <div className="flex flex-col gap-3 px-4 pb-4">
+      <div className="flex flex-col gap-3 px-4 pb-4 max-md:pt-14">
         <Alert color="yellow">{t('video.noTrack')}</Alert>
         <div className="flex justify-end">{modeToggle}</div>
       </div>
@@ -44,7 +44,7 @@ export function VideoSharePanel({ data, labels, settings, modeToggle, onColorPic
 
   if (capability === null) {
     return (
-      <div className="flex flex-1 flex-col px-4 pb-4">
+      <div className="flex flex-1 flex-col px-4 pb-4 max-md:pt-14">
         <div className="flex flex-1 items-center justify-center p-4">
           <Loader
             aria-label={t('video.checking')}
@@ -58,7 +58,7 @@ export function VideoSharePanel({ data, labels, settings, modeToggle, onColorPic
   if (capability !== 'supported') {
     const reasonKey = UNSUPPORTED_REASON_KEYS[capability]
     return (
-      <div className="flex flex-col gap-3 px-4 pb-4">
+      <div className="flex flex-col gap-3 px-4 pb-4 max-md:pt-14">
         <Alert
           color="yellow"
           title={t(`video.unsupported.${reasonKey}.title`)}
