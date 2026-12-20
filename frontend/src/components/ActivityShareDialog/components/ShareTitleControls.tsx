@@ -16,6 +16,10 @@ export function ShareTitleControls({ showTitle, titleText, onShowTitleChange, on
   return (
     <div className="flex flex-col gap-2">
       <Switch
+        classNames={{
+          track: '!cursor-pointer',
+          label: '!cursor-pointer',
+        }}
         label={t('showTitle')}
         checked={showTitle}
         onChange={event => onShowTitleChange(event.currentTarget.checked)}
