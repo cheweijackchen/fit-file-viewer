@@ -1,15 +1,18 @@
 'use client'
 
-import { ActionIcon } from '@mantine/core'
+import { ActionIcon, RingProgress, Text } from '@mantine/core'
 import { IconPlayerPauseFilled, IconPlayerPlayFilled } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
-import { useState, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { PreviewPoint, PreviewSize, VideoFrameRenderer, VideoTemplate } from '@/lib/shareVideo/types'
 import { useBackgroundGestures } from '../../useBackgroundGestures'
+import { useVideoPreload } from '../../useVideoPreload'
 import { useVideoPreviewLoop } from '../../useVideoPreviewLoop'
 
 const PREVIEW_SCALE = 0.5
+/** A preload that is done within this time (everything cached) shows no overlay at all. */
+const PRELOAD_OVERLAY_DELAY_MS = 250
 
 interface Props {
   template: VideoTemplate;
@@ -31,6 +34,25 @@ export function VideoPreview({ template, renderer, paused, onPan, onZoom }: Prop
     paused: false 
   })
   const userPaused = pause.renderer === renderer && pause.paused
+  const previewSize = {
+    width: Math.round(template.size.width * PREVIEW_SCALE),
+    height: Math.round(template.size.height * PREVIEW_SCALE),
+  }
+  const preload = useVideoPreload({
+    renderer,
+    size: previewSize 
+  })
+  const [overlayDue, setOverlayDue] = useState(false)
+  useEffect(() => {
+    if (!preload.loading) {
+      return
+    }
+    const timer = setTimeout(() => setOverlayDue(true), PRELOAD_OVERLAY_DELAY_MS)
+    return () => {
+      clearTimeout(timer)
+      setOverlayDue(false)
+    }
+  }, [preload.loading])
   const { containerRef, handlers } = useBackgroundGestures({
     onPan,
     onZoom 
@@ -41,7 +63,9 @@ export function VideoPreview({ template, renderer, paused, onPan, onZoom }: Prop
     size: template.size,
     durationMs: renderer?.durationMs ?? template.duration.defaultMs,
     scale: PREVIEW_SCALE,
-    paused: paused || userPaused,
+    paused: paused || userPaused || preload.loading,
+    // The first frame needs the map, which the preload creates: repaint when it starts reporting progress.
+    repaintKey: preload.progress > 0 ? 1 : 0,
   })
 
   return (
@@ -54,6 +78,31 @@ export function VideoPreview({ template, renderer, paused, onPan, onZoom }: Prop
         ref={canvasRef}
         className="pointer-events-none size-full"
       />
+      {preload.loading && overlayDue && (
+        <div
+          role="status"
+          className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/45 text-white backdrop-blur-[1px]"
+        >
+          <RingProgress
+            roundCaps
+            size={72}
+            thickness={6}
+            sections={[{
+              value: Math.round(preload.progress * 100),
+              color: 'yellow' 
+            }]}
+            label={(
+              <Text
+                size="xs"
+                fw={600}
+                ta="center"
+                className="tabular-nums"
+              >{Math.round(preload.progress * 100)}%</Text>
+            )}
+          />
+          <Text size="sm">{t('preloading')}</Text>
+        </div>
+      )}
       {/* Bottom-right of the preview, as requested; on phones the preview ends above the collapsed sheet. */}
       {/* Wrapper positions it: Mantine's unlayered `position: relative` beats Tailwind's `absolute` on the button itself. */}
       <div className="absolute right-2 bottom-2">
@@ -61,7 +110,7 @@ export function VideoPreview({ template, renderer, paused, onPan, onZoom }: Prop
           variant="transparent"
           size="lg"
           radius="xl"
-          disabled={paused}
+          disabled={paused || preload.loading}
           aria-label={userPaused ? t('play') : t('pause')}
           className="bg-[color-mix(in_srgb,var(--mantine-color-gray-7)_60%,transparent)]! text-white! ring-1 ring-white/30 backdrop-blur-sm hover:bg-[color-mix(in_srgb,var(--mantine-color-gray-7)_80%,transparent)]!"
           onPointerDown={event => event.stopPropagation()}

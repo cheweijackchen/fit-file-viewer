@@ -1,4 +1,5 @@
 import type { Map as MapLibreMap, StyleSpecification } from 'maplibre-gl'
+import { FLYOVER_MAX_TILE_CACHE_SIZE } from './constants'
 import type { FlyoverFrame } from './flyoverCamera'
 import { toCameraPose } from './mapCamera'
 import { SATELLITE_TILES, TERRAIN_EXAGGERATION, TERRARIUM_TILES } from '../../mapTiles'
@@ -172,6 +173,7 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
       pixelRatio: 1,
       fadeDuration: 0,
       maxPitch: 85,
+      maxTileCacheSize: FLYOVER_MAX_TILE_CACHE_SIZE,
       // The camera is placed by absolute position (see render). With the default, MapLibre re-derives the center
       // elevation from whatever terrain tile happens to be loaded and moves the camera by up to hundreds of meters
       // from one frame to the next (measured: -0 to -474 m), which shows as vertical jitter.

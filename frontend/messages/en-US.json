@@ -504,6 +504,7 @@
         "trackPosition": "Route position",
         "play": "Play preview",
         "pause": "Pause preview",
+        "preloading": "Loading terrain along the route…",
         "cameraDistance": "Camera distance",
         "cameraDistances": {
           "near": "Near",

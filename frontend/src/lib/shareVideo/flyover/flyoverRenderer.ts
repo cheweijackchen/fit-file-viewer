@@ -1,3 +1,4 @@
+import { FLYOVER_PRELOAD_POINT_TIMEOUT_MS, FLYOVER_PRELOAD_STEP_MS } from './constants'
 import { type ElevationSampler, type LoadedElevation, loadElevationSampler } from './demSampler'
 import { computeFlatView, lngLatToViewPixel, loadSatelliteBackdrop } from './flatView'
 import { createFlyoverCamera } from './flyoverCamera'
@@ -26,6 +27,12 @@ const THUMBNAIL_VIEW = {
 
 /** Terrain by activity, so rebuilt renderers (option changes) do not fetch it again. */
 const elevationCache = new WeakMap<ShareRenderData, Promise<LoadedElevation>>()
+
+/**
+ * Camera paths whose tiles were already walked, per shared map: a new map (the old one was released) starts empty,
+ * so a stale entry can never claim tiles that are gone. Rebuilt renderers (e.g. a new track color) skip the walk.
+ */
+const preloadedPaths = new WeakMap<FlyoverMapHandle, Set<string>>()
 
 /** Backdrops by activity, so rebuilt renderers (option changes) do not fetch the tiles again. */
 const backdropCache = new WeakMap<ShareRenderData, Promise<HTMLCanvasElement>>()
@@ -219,6 +226,35 @@ export function createFlyoverRenderer({ data, options, size }: Params): VideoFra
       ctx.fillRect(0, 0, size.width, size.height)
       ctx.drawImage(handle.canvas, 0, 0, width, height, 0, 0, size.width, size.height)
       drawMarker(ctx, handle, frame.progress, frame.markerAlpha, size.width / width)
+    },
+    async preload({ size: previewSize, signal, onProgress }) {
+      const throwIfAborted = () => {
+        if (signal.aborted) {
+          throw new DOMException('Preload aborted', 'AbortError')
+        }
+      }
+      // Terrain failures only mean no occlusion avoidance; the walk (and the preview) still work.
+      await ensureTerrain().catch(() => undefined)
+      throwIfAborted()
+      const map = await ensureMap(previewSize.width, previewSize.height)
+      throwIfAborted()
+      const path = `${options.durationMs}|${options.cameraDistance}|${previewSize.width}x${previewSize.height}`
+      const walked = preloadedPaths.get(map) ?? new Set<string>()
+      preloadedPaths.set(map, walked)
+      if (walked.has(path)) {
+        onProgress(1)
+        return
+      }
+      map.setColors(colors)
+      map.setSize(previewSize.width, previewSize.height)
+      const stops = Math.ceil(camera.durationMs / FLYOVER_PRELOAD_STEP_MS) + 1
+      for (let i = 0; i < stops; i++) {
+        map.render(camera.frameAt(Math.min(camera.durationMs, i * FLYOVER_PRELOAD_STEP_MS)))
+        await map.settle(FLYOVER_PRELOAD_POINT_TIMEOUT_MS)
+        throwIfAborted()
+        onProgress((i + 1) / stops)
+      }
+      walked.add(path)
     },
     async prepareFrame(tMs) {
       // The exported camera must not depend on how far the terrain happened to load.

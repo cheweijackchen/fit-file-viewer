@@ -104,6 +104,12 @@ export interface VideoFrameRenderer {
    */
   prepareFrame?: (tMs: number) => Promise<void>;
   /**
+   * Warms up whatever a smooth preview needs (e.g. map tiles along the whole camera path) before it plays.
+   * `size` is the pixel size the preview draws at; `onProgress` gets 0..1. Resolves when done (also when
+   * something could not be loaded: the preview then just plays); rejects with an AbortError when `signal` aborts.
+   */
+  preload?: (options: { size: { width: number; height: number; }; signal: AbortSignal; onProgress: (ratio: number) => void; }) => Promise<void>;
+  /**
    * Loads whatever `drawThumbnail` needs beyond the simple version (e.g. map tiles). Resolves once the richer
    * thumbnail can be drawn; rejects if it cannot, in which case the simple version stays.
    */
