@@ -79,3 +79,29 @@ export const FLYOVER_DEFAULT_CAMERA_DISTANCE: FlyoverCameraDistance = 'standard'
 
 /** Vertical field of view of MapLibre's camera (fixed in the library), radians. */
 export const MAP_VERTICAL_FOV_RAD = 2 * Math.atan(1 / 3)
+
+/** Terrain sampling for the camera (see demSampler): highest zoom, tile budget and margin around the route. */
+export const FLYOVER_DEM_MAX_ZOOM = 12
+export const FLYOVER_DEM_MAX_TILES = 30
+/** Terrain is fetched this far (meters) around the route: the camera trails behind and looks ahead of it. */
+export const FLYOVER_DEM_MARGIN_M = 6000
+
+/** Terrain occlusion avoidance: the pitch may drop (camera rises) down to this while following. */
+export const FLYOVER_PITCH_MIN = 25
+export const FLYOVER_PITCH_SEARCH_STEP = 2.5
+/** The line of sight must stay this far (meters, exaggerated terrain) above the ground. */
+export const FLYOVER_OCCLUSION_CLEARANCE_M = 15
+export const FLYOVER_OCCLUSION_RAY_SAMPLES = 20
+/** Route points (offsets along the route, as multiples of the follow distance) that must stay visible: behind, at and ahead of the moving point. */
+export const FLYOVER_OCCLUSION_ROUTE_OFFSETS = [-0.6, -0.3, 0, 0.5, 1] as const
+/** The required pitch is evaluated on this time grid, then the minimum over +-LEAD is taken (so the camera rises early) and smoothed with sigma = LEAD / 3. */
+export const FLYOVER_OCCLUSION_GRID_MS = 100
+export const FLYOVER_OCCLUSION_LEAD_SECONDS = 1.5
+
+/** Where the moving point sits on screen while following (0 = top, 1 = bottom). */
+export const FLYOVER_MARKER_SCREEN_Y = 0.65
+
+/** The moving point fades out while terrain hides it (clearance is smaller than for the camera), smoothed over this time. */
+export const FLYOVER_MARKER_CLEARANCE_M = 5
+export const FLYOVER_MARKER_FADE_GRID_MS = 50
+export const FLYOVER_MARKER_FADE_SIGMA_SECONDS = 0.2
