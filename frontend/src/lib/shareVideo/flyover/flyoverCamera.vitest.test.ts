@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { FLYOVER_MAX_TURN_DEG_PER_SEC, FLYOVER_PHASES } from './constants'
+import { FLYOVER_FLAT_HOLD_SECONDS, FLYOVER_MAX_TURN_DEG_PER_SEC, MAP_VERTICAL_FOV_RAD } from './constants'
 import { createFlyoverCamera, travelProgress } from './flyoverCamera'
+import { computeFlyoverSegments, getFlyoverDefaultDurationMs } from './flyoverTimeline'
 import { toLocal } from './geo'
 import { toCameraPose } from './mapCamera'
 import type { FlyoverTrackPoint } from './route'
 
-const DURATION_MS = 15_000
+const DURATION_MS = 30_000
+const SEGMENTS = computeFlyoverSegments(DURATION_MS)
 const FRAME_MS = 1000 / 30
 const ASPECT = 9 / 16
 
@@ -71,7 +73,7 @@ describe('createFlyoverCamera', () => {
       durationMs: DURATION_MS,
       aspect: ASPECT 
     })
-    for (const t of [0, 1234, 5000, 9999, 14_000, DURATION_MS]) {
+    for (const t of [0, 1234, 5000, 9999, 24_000, DURATION_MS]) {
       expect(again.frameAt(t)).toEqual(camera.frameAt(t))
     }
     // Order of evaluation does not matter either.
@@ -91,29 +93,26 @@ describe('createFlyoverCamera', () => {
   })
 
   it('starts following at the track start and ends on the panorama again', () => {
-    const introEnd = DURATION_MS * FLYOVER_PHASES.intro
-    const { camera: start } = camera.frameAt(introEnd)
+    const { camera: start } = camera.frameAt(SEGMENTS.introEnd)
     expect(start.target.lng).toBeCloseTo(track[0].lng, 5)
     expect(start.target.lat).toBeCloseTo(track[0].lat, 5)
     expect(start.distanceM).toBeCloseTo(camera.followDistanceM)
     expect(start.pitchDeg).toBeCloseTo(60)
 
-    const last = camera.frameAt(DURATION_MS)
-    expect(last.progress).toBe(1)
-    expect(last.camera.distanceM).toBeCloseTo(camera.panoramaDistanceM)
-    expect(last.camera.target.lng).toBeCloseTo(camera.route.center.lng, 9)
-    expect(last.camera.pitchDeg).toBeCloseTo(45)
+    const panorama = camera.frameAt(SEGMENTS.outroEnd)
+    expect(panorama.progress).toBe(1)
+    expect(panorama.camera.distanceM).toBeCloseTo(camera.panoramaDistanceM)
+    expect(panorama.camera.target.lng).toBeCloseTo(camera.route.center.lng, 9)
+    expect(panorama.camera.pitchDeg).toBeCloseTo(45)
 
-    const travelEnd = DURATION_MS * (FLYOVER_PHASES.intro + FLYOVER_PHASES.travel)
-    const { camera: finish } = camera.frameAt(travelEnd)
+    const { camera: finish } = camera.frameAt(SEGMENTS.travelEnd)
     expect(finish.target.lng).toBeCloseTo(track[track.length - 1].lng, 5)
     expect(finish.target.lat).toBeCloseTo(track[track.length - 1].lat, 5)
   })
 
   it('advances by distance at constant speed between the speed ramps', () => {
-    const introEnd = DURATION_MS * FLYOVER_PHASES.intro
-    const travelMs = DURATION_MS * FLYOVER_PHASES.travel
-    const at = (tau: number) => camera.frameAt(introEnd + (travelMs * tau)).progress
+    const travelMs = SEGMENTS.travelEnd - SEGMENTS.introEnd
+    const at = (tau: number) => camera.frameAt(SEGMENTS.introEnd + (travelMs * tau)).progress
     expect(at(0.3) - at(0.2)).toBeCloseTo(at(0.7) - at(0.6), 6)
     expect(at(1)).toBeCloseTo(1)
     expect(travelProgress(0)).toBe(0)
@@ -135,7 +134,7 @@ describe('createFlyoverCamera', () => {
       }
     })
     const maxMove = Math.max(...steps.map(s => s.move))
-    const boundaries = [FLYOVER_PHASES.intro, FLYOVER_PHASES.intro + FLYOVER_PHASES.travel].map(share => share * DURATION_MS)
+    const boundaries = [SEGMENTS.introEnd, SEGMENTS.travelEnd, SEGMENTS.outroEnd]
 
     for (const boundary of boundaries) {
       const around = steps.filter(s => Math.abs(s.t - boundary) <= FRAME_MS * 3)
@@ -148,11 +147,12 @@ describe('createFlyoverCamera', () => {
       }
     }
     const maxTurnPerFrame = (FLYOVER_MAX_TURN_DEG_PER_SEC / 30) + 1e-6
-    for (const step of steps) {
+    // The turn back to north (after the outro) is an eased shortest rotation, not rate limited.
+    for (const step of steps.filter(s => s.t <= SEGMENTS.outroEnd)) {
       expect(step.turn).toBeLessThanOrEqual(maxTurnPerFrame)
     }
     // The wanted bearing itself is continuous at the boundaries, so the limiter never saturates there.
-    for (const boundary of boundaries) {
+    for (const boundary of boundaries.slice(0, 2)) {
       const near = steps.filter(s => Math.abs(s.t - boundary) <= FRAME_MS * 3)
       for (const step of near) {
         expect(step.turn).toBeLessThan(maxTurnPerFrame)
@@ -160,10 +160,38 @@ describe('createFlyoverCamera', () => {
     }
   })
 
+  it('ends top-down, facing north, with the whole route centered in the frame and holding still', () => {
+    const last = camera.frameAt(DURATION_MS).camera
+    expect(last.pitchDeg).toBeCloseTo(0, 9)
+    expect(last.bearingDeg).toBeCloseTo(0, 9)
+    expect(last.target.lng).toBeCloseTo(camera.route.center.lng, 9)
+    expect(last.target.lat).toBeCloseTo(camera.route.center.lat, 9)
+    expect(last.distanceM).toBeCloseTo(camera.flatDistanceM)
+    // Every route point lies inside the 9:16 view (half extents at the target distance).
+    const tanHalf = Math.tan(MAP_VERTICAL_FOV_RAD / 2)
+    const halfHeight = last.distanceM * tanHalf
+    const halfWidth = halfHeight * ASPECT
+    for (const p of camera.route.samples) {
+      expect(Math.abs(p.x)).toBeLessThan(halfWidth)
+      expect(Math.abs(p.y)).toBeLessThan(halfHeight)
+    }
+    // Hold: nothing moves for the whole hold time.
+    const holdStart = DURATION_MS - (FLYOVER_FLAT_HOLD_SECONDS * 1000)
+    expect(camera.frameAt(holdStart)).toEqual(camera.frameAt(DURATION_MS))
+    expect(camera.frameAt(holdStart + 1000)).toEqual(camera.frameAt(DURATION_MS))
+  })
+
+  it('turns back to north the short way', () => {
+    const before = camera.frameAt(SEGMENTS.outroEnd).camera.bearingDeg
+    const mid = camera.frameAt((SEGMENTS.outroEnd + SEGMENTS.flatTransitionEnd) / 2).camera.bearingDeg
+    const half = Math.abs(angleDiff(mid, before))
+    const full = Math.abs(angleDiff(0, before))
+    expect(half).toBeCloseTo(full / 2, 3)
+  })
+
   it('orbits clockwise during the outro', () => {
-    const travelEnd = DURATION_MS * (FLYOVER_PHASES.intro + FLYOVER_PHASES.travel)
-    const before = camera.frameAt(travelEnd).camera.bearingDeg
-    const after = camera.frameAt(DURATION_MS).camera.bearingDeg
+    const before = camera.frameAt(SEGMENTS.travelEnd).camera.bearingDeg
+    const after = camera.frameAt(SEGMENTS.outroEnd).camera.bearingDeg
     const turned = ((after - before) + 360) % 360
     expect(turned).toBeGreaterThan(25)
     expect(turned).toBeLessThan(50)
@@ -191,16 +219,48 @@ describe('createFlyoverCamera', () => {
   })
 })
 
+describe('flyover timeline', () => {
+  it('keeps the fixed parts when the video is long enough', () => {
+    const segments = computeFlyoverSegments(60_000)
+    expect(segments.introEnd).toBe(2000)
+    expect(segments.outroEnd - segments.travelEnd).toBe(2500)
+    expect(segments.flatTransitionEnd - segments.outroEnd).toBe(1500)
+    expect(segments.holdEnd - segments.flatTransitionEnd).toBe(3000)
+  })
+
+  it('shortens every fixed part proportionally on a short video and keeps each > 0', () => {
+    const segments = computeFlyoverSegments(10_000)
+    expect(segments.travelEnd - segments.introEnd).toBeCloseTo(6000)
+    const parts = [
+      segments.introEnd,
+      segments.outroEnd - segments.travelEnd,
+      segments.flatTransitionEnd - segments.outroEnd,
+      segments.holdEnd - segments.flatTransitionEnd,
+    ]
+    for (const part of parts) {
+      expect(part).toBeGreaterThan(0)
+    }
+    expect(parts[0] / 2000).toBeCloseTo(parts[3] / 3000)
+    expect(parts[0]).toBeLessThan(2000)
+  })
+
+  it('derives the default length from the distance, clamped to the allowed range', () => {
+    // 9 s fixed + km * 1.5 s
+    expect(getFlyoverDefaultDurationMs(12)).toBe(27_000)
+    expect(getFlyoverDefaultDurationMs(0)).toBe(15_000)
+    expect(getFlyoverDefaultDurationMs(1000)).toBe(120_000)
+    expect(getFlyoverDefaultDurationMs(Number.NaN)).toBe(15_000)
+  })
+})
+
 describe('switchback smoothing', () => {
   it('keeps the camera bearing far steadier than the per-point direction', () => {
     const zigzag = createFlyoverCamera(makeZigzagTrack(), {
       durationMs: DURATION_MS,
       aspect: ASPECT 
     })
-    const introEnd = DURATION_MS * FLYOVER_PHASES.intro
-    const travelEnd = DURATION_MS * (FLYOVER_PHASES.intro + FLYOVER_PHASES.travel)
     const bearings: number[] = []
-    for (let t = introEnd; t <= travelEnd; t += FRAME_MS) {
+    for (let t = SEGMENTS.introEnd; t <= SEGMENTS.travelEnd; t += FRAME_MS) {
       bearings.push(angleDiff(zigzag.frameAt(t).camera.bearingDeg, 0))
     }
     const stdDev = (values: number[]) => {

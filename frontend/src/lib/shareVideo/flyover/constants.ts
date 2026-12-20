@@ -1,17 +1,33 @@
 import type { FlyoverCameraDistance } from '../types'
 
-/** Share of the video length spent on each part; they sum to 1. */
-export const FLYOVER_PHASES = {
-  intro: 0.12,
-  travel: 0.7,
-  outro: 0.18,
+/** Fixed length (seconds) of every part except the travel, which takes the rest of the video. */
+export const FLYOVER_INTRO_SECONDS = 2
+export const FLYOVER_OUTRO_SECONDS = 2.5
+/** Tilting the camera to a top-down view with the route centered. */
+export const FLYOVER_FLAT_TRANSITION_SECONDS = 1.5
+/** How long the finished top-down view stays still at the end. */
+export const FLYOVER_FLAT_HOLD_SECONDS = 3
+/** If the travel would get shorter than this, the four fixed parts are shortened proportionally. */
+export const FLYOVER_MIN_TRAVEL_SECONDS = 6
+
+/** Video length range (seconds) the user can pick. */
+export const FLYOVER_DURATION_SECONDS = {
+  min: 15,
+  max: 120,
+  step: 1,
+  marks: [15, 30, 60, 90, 120],
 } as const
+
+/** Default length = fixed parts + route distance (km) * this many seconds. Tune this to taste. */
+export const FLYOVER_SECONDS_PER_KM = 1.5
 
 /** Camera pitch (degrees from straight down) at the start and end of each part. */
 export const FLYOVER_PITCH = {
   introStart: 40,
   follow: 60,
   outroEnd: 45,
+  /** Top-down. */
+  flat: 0,
 } as const
 
 /** The outro slowly orbits this many degrees (clockwise) around the whole route. */
@@ -47,6 +63,9 @@ export const FLYOVER_DISTANCE_FACTORS: Record<FlyoverCameraDistance, number> = {
   standard: 1,
   far: 1.6,
 }
+
+/** Extra room around the route in the top-down shot. */
+export const FLYOVER_FLAT_MARGIN = 1.2
 
 /** Extra room around the route in the panorama shot. */
 export const FLYOVER_PANORAMA_MARGIN = 1.2
