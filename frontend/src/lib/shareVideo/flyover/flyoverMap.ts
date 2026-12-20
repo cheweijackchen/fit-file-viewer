@@ -172,6 +172,10 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
       pixelRatio: 1,
       fadeDuration: 0,
       maxPitch: 85,
+      // The camera is placed by absolute position (see render). With the default, MapLibre re-derives the center
+      // elevation from whatever terrain tile happens to be loaded and moves the camera by up to hundreds of meters
+      // from one frame to the next (measured: -0 to -474 m), which shows as vertical jitter.
+      centerClampedToGround: false,
       canvasContextAttributes: {
         preserveDrawingBuffer: true,
         antialias: true 

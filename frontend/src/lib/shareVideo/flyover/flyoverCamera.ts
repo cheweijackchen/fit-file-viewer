@@ -14,6 +14,13 @@ import {
   FLYOVER_OCCLUSION_LEAD_SECONDS,
   FLYOVER_OCCLUSION_RAY_SAMPLES,
   FLYOVER_OCCLUSION_ROUTE_OFFSETS,
+  FLYOVER_ALTITUDE_DAMP_GRID_MS,
+  FLYOVER_ALTITUDE_DAMP_SIGMA_SECONDS,
+  FLYOVER_ALTITUDE_FOLLOW_SECONDS,
+  FLYOVER_MAX_PITCH_RATE_DEG_PER_SEC,
+  FLYOVER_PITCH_ROUND_SECONDS,
+  FLYOVER_MAX_VERTICAL_ACCEL_MPS2,
+  FLYOVER_MAX_VERTICAL_SPEED_MPS,
   FLYOVER_PITCH_MIN,
   FLYOVER_PITCH_SEARCH_STEP,
   FLYOVER_ALTITUDE_SMOOTH_RATIO,
@@ -141,6 +148,43 @@ function erodeMin(values: readonly number[], radius: number): number[] {
     }
     return min
   })
+}
+
+/**
+ * Caps how fast the pitch changes. Both passes only ever lower values, so sight lines that were clear stay clear:
+ * the backward pass starts lowering the pitch early (before an obstacle), the forward pass raises it back slowly.
+ */
+function limitPitchRate(values: readonly number[], gridMs: number): number[] {
+  const maxStep = FLYOVER_MAX_PITCH_RATE_DEG_PER_SEC * (gridMs / 1000)
+  const out = [...values]
+  for (let i = out.length - 2; i >= 0; i--) {
+    out[i] = Math.min(out[i], out[i + 1] + maxStep)
+  }
+  for (let i = 1; i < out.length; i++) {
+    out[i] = Math.min(out[i], out[i - 1] + maxStep)
+  }
+  return out
+}
+
+/**
+ * Damped version of a height signal: Gaussian smoothing over time, then a follower with limited speed and
+ * acceleration (so even a cliff can not make the camera jump). Deterministic: runs once over the whole grid.
+ */
+function dampHeights(values: readonly number[], gridMs: number): number[] {
+  const dt = gridMs / 1000
+  const smooth = smoothGaussian(values, FLYOVER_ALTITUDE_DAMP_SIGMA_SECONDS / dt)
+  const out: number[] = [values[0]]
+  let velocity = 0
+  for (let i = 1; i < smooth.length; i++) {
+    const previous = out[i - 1]
+    const error = smooth[i] - previous
+    // Close the gap in about FOLLOW seconds (first-order lag), but never faster than the speed cap.
+    const wanted = Math.max(-FLYOVER_MAX_VERTICAL_SPEED_MPS, Math.min(FLYOVER_MAX_VERTICAL_SPEED_MPS, error / FLYOVER_ALTITUDE_FOLLOW_SECONDS))
+    const maxChange = FLYOVER_MAX_VERTICAL_ACCEL_MPS2 * dt
+    velocity += Math.max(-maxChange, Math.min(maxChange, wanted - velocity))
+    out.push(previous + (velocity * dt))
+  }
+  return out
 }
 
 export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params: FlyoverCameraParams): FlyoverCamera {
@@ -299,14 +343,16 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
       return requiredPitchAt(travelProgress((t - introEnd) / travelMs) * totalM, bearingAt(t))
     })
     const leadSamples = Math.max(1, Math.round((FLYOVER_OCCLUSION_LEAD_SECONDS * 1000) / pitchGridMs))
-    pitchTable = smoothGaussian(erodeMin(required, leadSamples), leadSamples / 3)
+    // Rate limit, round off the corners the limiter leaves, limit again (a second pass can only lower a little).
+    const limited = limitPitchRate(smoothGaussian(erodeMin(required, leadSamples), leadSamples / 3), pitchGridMs)
+    pitchTable = limitPitchRate(smoothGaussian(limited, FLYOVER_PITCH_ROUND_SECONDS * 1000 / pitchGridMs), pitchGridMs)
   }
 
   function followPitchAt(tMs: number): number {
     return pitchTable ? sampleTable(pitchTable, (tMs - introEnd) / pitchGridMs) : FLYOVER_PITCH.follow
   }
 
-  function baseFrameAt(tMs: number): Omit<FlyoverFrame, 'markerAlpha'> {
+  function rawFrameAt(tMs: number): Omit<FlyoverFrame, 'markerAlpha'> {
     const bearingDeg = bearingAt(tMs)
     const base = { groundFromTerrain: terrain !== null }
 
@@ -364,6 +410,38 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
         pitchDeg: lerp(FLYOVER_PITCH.outroEnd, FLYOVER_PITCH.flat, e),
         aimOffsetDeg: 0,
       },
+    }
+  }
+
+  // The look-at height is damped over the travel only; the intro is a plain eased move. After the travel the
+  // leftover difference to the undamped height fades out during the outro, so the flat hold is exactly on the center.
+  const dampCount = Math.max(2, Math.ceil((travelEnd - introEnd) / FLYOVER_ALTITUDE_DAMP_GRID_MS) + 1)
+  const dampGridMs = (travelEnd - introEnd) / (dampCount - 1)
+  const rawHeights = Array.from({ length: dampCount }, (_, i) => rawFrameAt(introEnd + (i * dampGridMs)).camera.target.altM)
+  const dampedHeights = dampHeights(rawHeights, dampGridMs)
+  const offsetAtTravelEnd = dampedHeights[dampCount - 1] - rawHeights[dampCount - 1]
+
+  function baseFrameAt(tMs: number): Omit<FlyoverFrame, 'markerAlpha'> {
+    const frame = rawFrameAt(tMs)
+    let altM: number
+    if (tMs < introEnd) {
+      return frame
+    }
+    if (tMs < travelEnd) {
+      altM = sampleTable(dampedHeights, (tMs - introEnd) / dampGridMs)
+    } else {
+      const u = Math.min(1, (tMs - travelEnd) / (outroEnd - travelEnd))
+      altM = frame.camera.target.altM + (offsetAtTravelEnd * (1 - easeInOutCubic(u)))
+    }
+    return {
+      ...frame,
+      camera: {
+        ...frame.camera,
+        target: {
+          ...frame.camera.target,
+          altM 
+        } 
+      } 
     }
   }
 

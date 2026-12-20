@@ -101,7 +101,7 @@ export const FLYOVER_DEM_MAX_TILES = 30
 export const FLYOVER_DEM_MARGIN_M = 6000
 
 /** Terrain occlusion avoidance: the pitch may drop (camera rises) down to this while following. */
-export const FLYOVER_PITCH_MIN = 25
+export const FLYOVER_PITCH_MIN = 40
 export const FLYOVER_PITCH_SEARCH_STEP = 2.5
 /** The line of sight must stay this far (meters, exaggerated terrain) above the ground. */
 export const FLYOVER_OCCLUSION_CLEARANCE_M = 15
@@ -119,3 +119,20 @@ export const FLYOVER_MARKER_SCREEN_Y = 0.65
 export const FLYOVER_MARKER_CLEARANCE_M = 5
 export const FLYOVER_MARKER_FADE_GRID_MS = 50
 export const FLYOVER_MARKER_FADE_SIGMA_SECONDS = 0.2
+
+/**
+ * Vertical damping of the look-at height. The DEM is sampled along the route, and the route is flown at a
+ * constant ground speed, so a steep ridge or valley wall turns into tens of meters of camera rise per frame.
+ * The height is smoothed over time (Gaussian sigma), then follows the smoothed value with limited speed and acceleration.
+ */
+export const FLYOVER_ALTITUDE_DAMP_SIGMA_SECONDS = 0.6
+/** The follower closes the gap to the smoothed height in about this long (before the speed / acceleration caps). */
+export const FLYOVER_ALTITUDE_FOLLOW_SECONDS = 0.4
+export const FLYOVER_MAX_VERTICAL_SPEED_MPS = 120
+export const FLYOVER_MAX_VERTICAL_ACCEL_MPS2 = 240
+/** The damped height is precomputed on this time grid (finer than a video frame). */
+export const FLYOVER_ALTITUDE_DAMP_GRID_MS = 20
+/** The follow pitch may not change faster than this (degrees per second of video); applied both ways so the camera starts rising early. */
+export const FLYOVER_MAX_PITCH_RATE_DEG_PER_SEC = 20
+/** Gaussian sigma (seconds) that rounds off the corners left by the pitch rate limiter. */
+export const FLYOVER_PITCH_ROUND_SECONDS = 0.5

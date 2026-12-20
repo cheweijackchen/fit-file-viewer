@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { FLYOVER_MARKER_SCREEN_Y, FLYOVER_PITCH_MIN, MAP_VERTICAL_FOV_RAD } from './constants'
+import {
+  FLYOVER_MARKER_SCREEN_Y,
+  FLYOVER_MAX_VERTICAL_ACCEL_MPS2,
+  FLYOVER_MAX_VERTICAL_SPEED_MPS,
+  FLYOVER_PITCH_MIN,
+  MAP_VERTICAL_FOV_RAD,
+} from './constants'
 import type { ElevationSampler } from './demSampler'
 import { createFlyoverCamera, type FlyoverFrame } from './flyoverCamera'
 import { computeFlyoverSegments } from './flyoverTimeline'
@@ -92,7 +98,7 @@ describe('terrain occlusion avoidance', () => {
 
   it('changes the pitch smoothly at 1/30 s sampling', () => {
     for (let i = 1; i < frames.length; i++) {
-      expect(Math.abs(frames[i].frame.camera.pitchDeg - frames[i - 1].frame.camera.pitchDeg)).toBeLessThan(1.5)
+      expect(Math.abs(frames[i].frame.camera.pitchDeg - frames[i - 1].frame.camera.pitchDeg)).toBeLessThan(0.75)
     }
     // And meets the intro / outro without a jump.
     const before = camera.frameAt(SEGMENTS.introEnd - 1).camera.pitchDeg
@@ -149,5 +155,45 @@ describe('moving point', () => {
       expect(alphas[i]).toBeLessThanOrEqual(1)
     }
     expect(build(flat).frameAt(20_000).markerAlpha).toBe(1)
+  })
+})
+
+describe('vertical damping', () => {
+  // A steep wall: the ground jumps 800 m within the route's own 40 m resolution.
+  const camera = build(ridge(2500, 800, 300))
+  const heights: number[] = []
+  const pitches: number[] = []
+  for (let t = 0; t <= DURATION_MS; t += FRAME_MS) {
+    const { camera: c } = camera.frameAt(t)
+    heights.push(c.target.altM)
+    pitches.push(c.pitchDeg)
+  }
+  const perFrame = (values: number[]) => values.slice(1).map((v, i) => v - values[i])
+  const speedPerFrame = perFrame(heights)
+  const accelPerFrame = perFrame(speedPerFrame)
+
+  it('limits how fast the look-at height changes between frames', () => {
+    const limit = (FLYOVER_MAX_VERTICAL_SPEED_MPS / 30) * 1.05
+    // The intro / outro are plain eased moves; the limit applies to the travel and after.
+    const from = Math.floor(SEGMENTS.introEnd / FRAME_MS)
+    expect(Math.max(...speedPerFrame.slice(from).map(Math.abs))).toBeLessThan(limit)
+  })
+
+  it('limits the vertical acceleration (no sudden jerks)', () => {
+    const limit = (FLYOVER_MAX_VERTICAL_ACCEL_MPS2 / 900) * 1.2
+    const from = Math.floor(SEGMENTS.introEnd / FRAME_MS) + 1
+    expect(Math.max(...accelPerFrame.slice(from).map(Math.abs))).toBeLessThan(limit)
+  })
+
+  it('still follows the ground and stays deterministic', () => {
+    const travelEnd = Math.floor(SEGMENTS.travelEnd / FRAME_MS)
+    expect(Math.max(...heights.slice(0, travelEnd))).toBeGreaterThan(300)
+    expect(build(ridge(2500, 800, 300)).frameAt(17_000)).toEqual(camera.frameAt(17_000))
+  })
+
+  it('changes the pitch gently', () => {
+    const from = Math.floor(SEGMENTS.introEnd / FRAME_MS)
+    const to = Math.floor(SEGMENTS.travelEnd / FRAME_MS)
+    expect(Math.max(...perFrame(pitches.slice(from, to)).map(Math.abs))).toBeLessThan(0.75)
   })
 })
