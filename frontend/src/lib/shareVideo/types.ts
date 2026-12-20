@@ -53,7 +53,7 @@ export interface VideoBackgroundColors {
 export type VideoTrackPosition = 'top' | 'center' | 'bottom'
 
 /** How far the flyover camera trails behind the moving point. */
-export type FlyoverCameraDistance = 'near' | 'standard' | 'far'
+export type FlyoverCameraDistance = 'near' | 'standard' | 'far' | 'extraFar'
 
 /** Resolved (concrete) colors and fonts, same idea as ShareDrawOptions. */
 export interface ShareVideoOptions {

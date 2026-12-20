@@ -24,6 +24,15 @@ function makeTrack(): FlyoverTrackPoint[] {
   return points
 }
 
+/** A straight route of `km` kilometers heading north. */
+function makeLongTrack(km: number): FlyoverTrackPoint[] {
+  return Array.from({ length: 201 }, (_, i) => ({
+    lat: 24 + (((i / 200) * km * 1000) / 111_195),
+    lng: 121,
+    altitudeM: 0,
+  }))
+}
+
 /** Heads north overall but switchbacks east / west every ~80 m. */
 function makeZigzagTrack(): FlyoverTrackPoint[] {
   const points: FlyoverTrackPoint[] = []
@@ -198,14 +207,46 @@ describe('createFlyoverCamera', () => {
   })
 
   it('scales the follow distance with the camera distance preset', () => {
-    const make = (cameraDistance: 'near' | 'standard' | 'far') => createFlyoverCamera(track, {
+    const make = (cameraDistance: 'near' | 'standard' | 'far' | 'extraFar', track = makeTrack()) => createFlyoverCamera(track, {
       durationMs: DURATION_MS,
       aspect: ASPECT,
       cameraDistance 
     }).followDistanceM
-    expect(make('near')).toBeLessThan(make('standard'))
-    expect(make('far')).toBeGreaterThan(make('standard'))
-    expect(make('far') / make('standard')).toBeCloseTo(1.6)
+    // ~40 km: standard is capped at 3000 m, far = 4800 m, extra far = 9000 m.
+    const long = makeLongTrack(40)
+    expect(make('standard', long)).toBeCloseTo(3000, 0)
+    expect(make('near', long)).toBeCloseTo(1800, 0)
+    expect(make('far', long)).toBeCloseTo(4800, 0)
+    expect(make('extraFar', long)).toBeCloseTo(9000, 0)
+    // ~3 km: standard is floored at 400 m; far and extra far have their own floors.
+    const short = makeLongTrack(3)
+    expect(make('standard', short)).toBeCloseTo(400, 0)
+    expect(make('far', short)).toBeCloseTo(1500, 0)
+    expect(make('extraFar', short)).toBeCloseTo(3500, 0)
+    // ~12 km: standard 960 m.
+    const mid = makeLongTrack(12)
+    expect(make('standard', mid)).toBeCloseTo(960, 0)
+    expect(make('far', mid)).toBeCloseTo(1536, 0)
+    expect(make('extraFar', mid)).toBeCloseTo(3500, 0)
+  })
+
+  it('never pulls back during the intro, for every preset and route length', () => {
+    for (const km of [3, 12, 40]) {
+      for (const cameraDistance of ['near', 'standard', 'far', 'extraFar'] as const) {
+        const cam = createFlyoverCamera(makeLongTrack(km), {
+          durationMs: DURATION_MS,
+          aspect: ASPECT,
+          cameraDistance 
+        })
+        expect(cam.panoramaDistanceM).toBeGreaterThanOrEqual((cam.followDistanceM * 1.5) - 1e-6)
+        let previous = Infinity
+        for (let t = 0; t <= SEGMENTS.introEnd; t += FRAME_MS) {
+          const distance = cam.frameAt(t).camera.distanceM
+          expect(distance).toBeLessThanOrEqual(previous + 1e-6)
+          previous = distance
+        }
+      }
+    }
   })
 
   it('survives a single-point track', () => {

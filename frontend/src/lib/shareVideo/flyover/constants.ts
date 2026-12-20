@@ -58,10 +58,24 @@ export const FLYOVER_FOLLOW_DISTANCE = {
   maxM: 3000,
 } as const
 
+/** Extra far: at least this multiple of the standard distance... */
+export const FLYOVER_EXTRA_FAR_MULTIPLIER = 3
+/** ...and never closer than this (meters), so short routes can still be seen from a distance. */
+export const FLYOVER_EXTRA_FAR_MIN_DISTANCE_M = 3500
+/** Far never gets closer than this (meters) either. */
+export const FLYOVER_FAR_MIN_DISTANCE_M = 1500
+
 export const FLYOVER_DISTANCE_FACTORS: Record<FlyoverCameraDistance, number> = {
   near: 0.6,
   standard: 1,
   far: 1.6,
+  extraFar: FLYOVER_EXTRA_FAR_MULTIPLIER,
+}
+
+/** Lower bound per preset (meters); absent = none. */
+export const FLYOVER_DISTANCE_MINIMUMS: Partial<Record<FlyoverCameraDistance, number>> = {
+  far: FLYOVER_FAR_MIN_DISTANCE_M,
+  extraFar: FLYOVER_EXTRA_FAR_MIN_DISTANCE_M,
 }
 
 /** Extra room around the route in the top-down shot. */

@@ -508,7 +508,8 @@
         "cameraDistances": {
           "near": "Near",
           "standard": "Standard",
-          "far": "Far"
+          "far": "Far",
+          "extraFar": "Extra far"
         },
         "trackPositions": {
           "top": "Top",

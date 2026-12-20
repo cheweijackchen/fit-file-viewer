@@ -508,7 +508,8 @@
         "cameraDistances": {
           "near": "近",
           "standard": "標準",
-          "far": "遠"
+          "far": "遠",
+          "extraFar": "超遠"
         },
         "trackPositions": {
           "top": "上",

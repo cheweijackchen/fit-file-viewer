@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import type { FlyoverCameraDistance } from '@/lib/shareVideo/types'
 import { ShareOptionRow } from '../ShareOptionRow'
 
-const CAMERA_DISTANCES: FlyoverCameraDistance[] = ['near', 'standard', 'far']
+const CAMERA_DISTANCES: FlyoverCameraDistance[] = ['near', 'standard', 'far', 'extraFar']
 
 interface Props {
   value: FlyoverCameraDistance;

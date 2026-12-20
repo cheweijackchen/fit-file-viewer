@@ -2,6 +2,7 @@ import {
   FLYOVER_BEARING_STEP_MS,
   FLYOVER_DEFAULT_CAMERA_DISTANCE,
   FLYOVER_DISTANCE_FACTORS,
+  FLYOVER_DISTANCE_MINIMUMS,
   FLYOVER_FOLLOW_DISTANCE,
   FLYOVER_MARKER_CLEARANCE_M,
   FLYOVER_MARKER_FADE_GRID_MS,
@@ -86,7 +87,7 @@ export const FLYOVER_AIM_OFFSET_DEG = Math.atan((FLYOVER_MARKER_SCREEN_Y - 0.5) 
 export function getFollowDistanceM(totalM: number, cameraDistance: FlyoverCameraDistance): number {
   const { ratio, minM, maxM } = FLYOVER_FOLLOW_DISTANCE
   const standard = Math.min(maxM, Math.max(minM, totalM * ratio))
-  return standard * FLYOVER_DISTANCE_FACTORS[cameraDistance]
+  return Math.max(standard * FLYOVER_DISTANCE_FACTORS[cameraDistance], FLYOVER_DISTANCE_MINIMUMS[cameraDistance] ?? 0)
 }
 
 /** Camera distance that frames the whole route (width is normally the limiting side in a portrait frame). */
