@@ -119,7 +119,8 @@ describe('createRibbonReader', () => {
 describe('createElevationRibbonOverlay', () => {
   const frame = {
     progress: 1,
-    bearingDeg: 0 
+    bearingDeg: 0,
+    markerAlpha: 1,
   }
 
   it('draws the title, the summary and the card', () => {

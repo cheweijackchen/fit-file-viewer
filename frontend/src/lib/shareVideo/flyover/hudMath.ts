@@ -7,6 +7,8 @@ const COMPASS_NAMES = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const
 const COMPASS_SECTOR = FULL_TURN / COMPASS_NAMES.length
 /** Intro: the HUD fades in over the first part of it, so it is already there when the flight starts. */
 const INTRO_FADE_SHARE = 0.8
+/** The marker frame fades over this long at each end of the travel (shorter travels: half of it each). */
+const FRAME_FADE_MS = 400
 
 /** Heading in [0, 360), whatever the input (negative, > 360). */
 export function normalizeDegrees(deg: number): number {
@@ -124,16 +126,25 @@ export function cumulativeAscent(samples: readonly ElevationSample[], distanceKm
 export interface HudVisibility {
   /** Altitude tape, distance bar and readouts: in from the start, stay (they hold the final values at the end). */
   base: number;
-  /** Compass and the marker frame: they only mean something while the camera follows the route, so they leave with the flat view. */
+  /** Compass: it only means something while the camera follows the route, so it leaves with the flat view. */
   follow: number;
+  /**
+   * Frame around the moving point (and the climb next to it): only the travel keeps the point at that fixed screen spot,
+   * so it fades in right after the intro and out right before the outro.
+   */
+  frame: number;
 }
 
 /** How visible each HUD group is at `tMs` of the five-part timeline. */
 export function hudVisibility(tMs: number, segments: FlyoverSegments): HudVisibility {
   const base = phaseProgress(tMs, 0, segments.introEnd * INTRO_FADE_SHARE)
   const leaving = 1 - phaseProgress(tMs, segments.outroEnd, segments.flatTransitionEnd)
+  const fade = Math.min(FRAME_FADE_MS, (segments.travelEnd - segments.introEnd) / 2)
+  const frame = phaseProgress(tMs, segments.introEnd, segments.introEnd + fade)
+    * (1 - phaseProgress(tMs, segments.travelEnd - fade, segments.travelEnd))
   return {
     base,
-    follow: base * leaving 
+    follow: base * leaving,
+    frame,
   }
 }

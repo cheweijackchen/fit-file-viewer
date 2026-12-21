@@ -116,25 +116,36 @@ describe('hudVisibility', () => {
     expect(hudVisibility(0, segments).base).toBe(0)
     expect(hudVisibility(segments.introEnd / 2, segments).base).toBeGreaterThan(0)
     expect(hudVisibility(segments.introEnd / 2, segments).base).toBeLessThan(1)
-    expect(hudVisibility(segments.introEnd, segments)).toEqual({
+    expect(hudVisibility(segments.introEnd, segments)).toMatchObject({
       base: 1,
       follow: 1 
     })
   })
 
-  it('keeps everything while flying and in the outro', () => {
-    expect(hudVisibility(segments.travelEnd, segments)).toEqual({
+  it('keeps the readouts and the compass while flying and in the outro', () => {
+    expect(hudVisibility(segments.travelEnd, segments)).toMatchObject({
       base: 1,
       follow: 1 
     })
     expect(hudVisibility(segments.outroEnd, segments).follow).toBe(1)
   })
 
+  it('shows the marker frame only while the marker sits at its fixed screen spot (the travel)', () => {
+    expect(hudVisibility(0, segments).frame).toBe(0)
+    expect(hudVisibility(segments.introEnd, segments).frame).toBe(0)
+    expect(hudVisibility(segments.introEnd + 100, segments).frame).toBeGreaterThan(0)
+    expect(hudVisibility(segments.introEnd + 100, segments).frame).toBeLessThan(1)
+    expect(hudVisibility((segments.introEnd + segments.travelEnd) / 2, segments).frame).toBe(1)
+    expect(hudVisibility(segments.travelEnd, segments).frame).toBe(0)
+    expect(hudVisibility(segments.outroEnd, segments).frame).toBe(0)
+    expect(hudVisibility(segments.holdEnd, segments).frame).toBe(0)
+  })
+
   it('drops the follow group in the flat transition but keeps the readouts, also for the thumbnail', () => {
     const mid = (segments.outroEnd + segments.flatTransitionEnd) / 2
     expect(hudVisibility(mid, segments).follow).toBeCloseTo(0.5)
     expect(hudVisibility(mid, segments).base).toBe(1)
-    expect(hudVisibility(segments.holdEnd, segments)).toEqual({
+    expect(hudVisibility(segments.holdEnd, segments)).toMatchObject({
       base: 1,
       follow: 0 
     })

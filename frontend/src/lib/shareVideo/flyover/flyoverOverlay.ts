@@ -13,6 +13,8 @@ export interface FlyoverOverlayFrame {
   progress: number;
   /** Compass heading the camera faces, [0, 360). */
   bearingDeg: number;
+  /** Visibility (0..1) of the moving point: 0 while terrain hides it, so anything drawn around it should fade with it. */
+  markerAlpha: number;
 }
 
 export interface FlyoverOverlayParams {

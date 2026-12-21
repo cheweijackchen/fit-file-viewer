@@ -35,7 +35,7 @@ export function resolveHudReadings(
   const altitudeM = sample?.altitudeM ?? interpolateElevation(data.elevationSamples, profileKm)
   const ascentM = sample
     ? sample.ascentM
-    : (data.elevationSamples.length > 1 ? cumulativeAscent(data.elevationSamples, profileKm) : null)
+    : profileAscent(data, progress, profileKm, profileEndKm)
   const hasHeartRate = data.stats.avgHeartRate !== null
   return {
     altitudeM,
@@ -59,6 +59,23 @@ export function resolveHudReadings(
           }]),
       ],
   }
+}
+
+/**
+ * Climb so far from the raw profile, scaled so the whole route ends on the official ascent (a noisy profile adds up to
+ * far more than the watch's total); spread over the distance when the profile is flat. Null without a profile.
+ */
+function profileAscent(data: ShareRenderData, progress: number, profileKm: number, profileEndKm: number): number | null {
+  const samples = data.elevationSamples
+  if (samples.length < 2) {
+    return null
+  }
+  const official = Number.isFinite(data.stats.ascentM) ? Math.max(0, data.stats.ascentM) : 0
+  const rawTotal = cumulativeAscent(samples, profileEndKm)
+  if (rawTotal > 0) {
+    return (cumulativeAscent(samples, profileKm) / rawTotal) * official
+  }
+  return Math.min(1, Math.max(0, progress)) * official
 }
 
 function timelineCells(labels: ShareLabels, sample: ActivitySample, hasHeartRate: boolean): HudCell[] {

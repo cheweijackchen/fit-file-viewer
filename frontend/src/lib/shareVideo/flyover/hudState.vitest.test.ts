@@ -119,6 +119,36 @@ describe('resolveHudReadings without a timeline', () => {
     expect(readings.cells.map(c => c.label)).toEqual(['Distance'])
   })
 
+  it('scales the climb to the official ascent when the raw profile is noisy', () => {
+    const noisy = {
+      ...makeData(null),
+      stats: {
+        ...makeData(null).stats,
+        ascentM: 600 
+      },
+      elevationSamples: [1000, 1040, 1000, 1045, 1000, 1050, 1100, 1050, 1100, 1085].map((elevationM, i) => ({
+        distanceKm: i * (4 / 9),
+        elevationM 
+      })),
+    }
+    const end = resolveHudReadings(noisy, LABELS, 1, null).ascentM
+    expect(end).toBeCloseTo(600, 5)
+    const half = resolveHudReadings(noisy, LABELS, 0.5, null).ascentM ?? 0
+    expect(half).toBeGreaterThan(0)
+    expect(half).toBeLessThan(600)
+  })
+
+  it('spreads the official climb over the distance when the raw profile is flat', () => {
+    const flat = {
+      ...makeData(null),
+      elevationSamples: [0, 1, 2].map(i => ({
+        distanceKm: i,
+        elevationM: 1000 
+      })),
+    }
+    expect(resolveHudReadings(flat, LABELS, 0.5, null).ascentM).toBeCloseTo(150)
+  })
+
   it('ends on the totals at progress 1', () => {
     const readings = resolveHudReadings(makeData(null), LABELS, 1, null)
     expect(readings.distanceKm).toBe(4)

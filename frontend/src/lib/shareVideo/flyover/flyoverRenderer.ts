@@ -200,9 +200,11 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
     durationMs: camera.durationMs,
     drawThumbnail(ctx) {
       drawThumbnail(ctx)
+      const last = camera.frameAt(camera.durationMs)
       overlay?.draw(ctx, camera.durationMs, {
         progress: 1,
-        bearingDeg: camera.frameAt(camera.durationMs).camera.bearingDeg,
+        bearingDeg: last.camera.bearingDeg,
+        markerAlpha: last.markerAlpha,
       })
     },
     async loadThumbnail() {
@@ -230,10 +232,11 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
           ensureMap(width, height).catch(() => undefined)
         }
         drawPlaceholder(ctx)
-        const { progress, camera: { bearingDeg } } = camera.frameAt(tMs)
+        const { progress, markerAlpha, camera: { bearingDeg } } = camera.frameAt(tMs)
         overlay?.draw(ctx, tMs, {
           progress,
-          bearingDeg 
+          bearingDeg,
+          markerAlpha,
         })
         return
       }
@@ -248,7 +251,8 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
       drawMarker(ctx, handle, frame.progress, frame.markerAlpha, size.width / width)
       overlay?.draw(ctx, tMs, {
         progress: frame.progress,
-        bearingDeg: frame.camera.bearingDeg 
+        bearingDeg: frame.camera.bearingDeg,
+        markerAlpha: frame.markerAlpha,
       })
     },
     async preload({ size: previewSize, signal, onProgress }) {

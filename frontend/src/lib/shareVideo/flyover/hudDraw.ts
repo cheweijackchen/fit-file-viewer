@@ -22,6 +22,8 @@ interface HudDrawParams {
   layout: HudLayout;
   readings: HudReadings;
   bearingDeg: number;
+  /** Visibility of the moving point; the frame around it follows. */
+  markerAlpha: number;
   visibility: HudVisibility;
   options: ShareVideoOptions;
   frameWidth: number;
@@ -311,7 +313,10 @@ export function drawHud(params: HudDrawParams) {
   }
   if (visibility.follow > 0) {
     drawCompass(params, visibility.follow)
-    drawMarkerFrame(params, visibility.follow)
+  }
+  const frameAlpha = visibility.frame * Math.min(1, Math.max(0, params.markerAlpha))
+  if (frameAlpha > 0) {
+    drawMarkerFrame(params, frameAlpha)
   }
   ctx.restore()
 }

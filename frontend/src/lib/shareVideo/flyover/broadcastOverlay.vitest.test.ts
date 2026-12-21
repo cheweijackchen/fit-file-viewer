@@ -90,7 +90,8 @@ describe('flyover broadcast overlay', () => {
     })
       .draw(ctx, 20000, {
         progress: 1,
-        bearingDeg: 0 
+        bearingDeg: 0,
+        markerAlpha: 1,
       })
     expect(texts).toContain('Long walk')
     expect(texts).toContain('0:40:00')
@@ -114,7 +115,8 @@ describe('flyover broadcast overlay', () => {
       durationMs: 20000,
     }).draw(ctx, 5000, {
       progress: 0.3,
-      bearingDeg: 0 
+      bearingDeg: 0,
+      markerAlpha: 1,
     })
     expect(texts).toContain('30%')
     expect(texts).not.toContain('Long walk')
