@@ -1,5 +1,5 @@
 import { DonutChart } from '@mantine/charts'
-import { Box, Flex, Indicator, Text } from '@mantine/core'
+import { Box, ColorSwatch, Flex, getThemeColor, Text, useMantineTheme } from '@mantine/core'
 import { HeartRateZoneAnalyzer } from '@/lib/heartRateZoneAnalyzer'
 import type { ParsedRecord } from '@/model/fitParser'
 import { EmptyState } from './EmptyState'
@@ -29,6 +29,7 @@ interface Props {
 }
 
 export function HeartRateDonutChart({ restingHeartRate, maxHeartRate, records, zoneLabels = DEFAULT_ZONE_LABELS, emptyMessage }: Props) {
+  const theme = useMantineTheme()
 
   const analyzer = new HeartRateZoneAnalyzer(restingHeartRate, maxHeartRate)
 
@@ -93,15 +94,18 @@ export function HeartRateDonutChart({ restingHeartRate, maxHeartRate, records, z
         <Box>
           {(donutChartData ?? []).map(zone => {
             return (
-              <Flex key={zone.name}>
-                <Indicator
-                  position="middle-start"
-                  color={zone.color}
+              <div
+                key={zone.name}
+                className="ml-3 flex items-center gap-3"
+              >
+                <ColorSwatch
+                  color={getThemeColor(zone.color, theme)}
+                  size={10}
                   radius="xs"
-                  mx="md"
-                ></Indicator>
+                  withShadow={false}
+                />
                 <Text fz="sm">{zone.name}</Text>
-              </Flex>
+              </div>
             )
           })}
         </Box>

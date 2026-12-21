@@ -1,0 +1,318 @@
+import { FLYOVER_PRELOAD_POINT_TIMEOUT_MS, FLYOVER_PRELOAD_STEP_MS } from './constants'
+import { type ElevationSampler, type LoadedElevation, loadElevationSampler } from './demSampler'
+import { computeFlatView, lngLatToViewPixel, loadSatelliteBackdrop } from './flatView'
+import { createFlyoverCamera } from './flyoverCamera'
+import { createFlyoverMap, type FlyoverMapHandle, type FlyoverMapParams } from './flyoverMap'
+import { createMapPool, type MapLease } from './flyoverMapPool'
+import type { FlyoverOverlayFactory } from './flyoverOverlay'
+import type { FlyoverTrackPoint } from './route'
+import { drawRouteThumbnail } from './routeThumbnail'
+import type { ShareRenderData } from '../../shareImage/types'
+import type { ShareVideoOptions, VideoContext2D, VideoFrameRenderer } from '../types'
+
+/** Longest wait for tiles / terrain of one exported frame; after that the frame is drawn as it is. */
+export const FLYOVER_FRAME_SETTLE_TIMEOUT_MS = 5000
+
+const MARKER_RADIUS = 22
+const MARKER_RING_WIDTH = 8
+const THUMBNAIL_LINE_WIDTH = 10
+
+/** One map per activity, shared by the renderers that option changes keep rebuilding. */
+const flyoverMapPool = createMapPool<FlyoverMapHandle, ShareRenderData, FlyoverMapParams>(createFlyoverMap)
+
+/** Pixel size of the satellite thumbnail backdrop (half the video size is plenty for a carousel card). */
+const THUMBNAIL_VIEW = {
+  width: 540,
+  height: 960 
+}
+
+/** Terrain by activity, so rebuilt renderers (option changes) do not fetch it again. */
+const elevationCache = new WeakMap<ShareRenderData, Promise<LoadedElevation>>()
+
+/**
+ * Camera paths whose tiles were already walked, per activity. The walk fills the browser's HTTP cache, which outlives
+ * any map, so rebuilt renderers (e.g. a new track color) skip it.
+ */
+const preloadedPaths = new WeakMap<ShareRenderData, Set<string>>()
+
+/** Backdrops by activity, so rebuilt renderers (option changes) do not fetch the tiles again. */
+const backdropCache = new WeakMap<ShareRenderData, Promise<HTMLCanvasElement>>()
+
+interface Params {
+  data: ShareRenderData;
+  options: ShareVideoOptions;
+  size: { width: number; height: number; };
+  /** Draws over the map (e.g. title and live stats); absent = the bare flyover. */
+  createOverlay?: FlyoverOverlayFactory;
+}
+
+function toTrackPoints(data: ShareRenderData): FlyoverTrackPoint[] {
+  return data.trackPoints.map((point, i) => ({
+    lat: point.lat,
+    lng: point.lng,
+    altitudeM: data.timeline?.[i]?.altitudeM ?? 0,
+  }))
+}
+
+/**
+ * Flyover renderer. The camera is a pure function of time (see flyoverCamera); the WebGL map that
+ * shows it is created lazily by the first `drawFrame` / `prepareFrame` and freed by `dispose`
+ * (the renderer can be drawn again afterwards, which re-creates the map).
+ */
+export function createFlyoverRenderer({ data, options, size, createOverlay }: Params): VideoFrameRenderer {
+  const trackPoints = toTrackPoints(data)
+  const buildCamera = (terrain: ElevationSampler | null) => createFlyoverCamera(trackPoints, {
+    durationMs: options.durationMs,
+    cameraDistance: options.cameraDistance,
+    aspect: size.width / size.height,
+    terrain,
+  })
+  // Starts without terrain data (no occlusion avoidance); swapped for the full camera once the terrain is loaded.
+  let camera = buildCamera(null)
+  const overlay = createOverlay?.({
+    data,
+    options,
+    size,
+    durationMs: camera.durationMs
+  })
+  let terrainRequested = false
+  let terrainFailure: unknown = null
+  const routeLngLat = data.trackPoints.map(p => [p.lng, p.lat] as [number, number])
+
+  const colors = {
+    track: options.trackColor,
+    base: options.baseRouteColors.image,
+  }
+  /** Loads the terrain once per activity, then rebuilds the camera with it. The map is not touched. */
+  function ensureTerrain(): Promise<void> {
+    let loading = elevationCache.get(data)
+    if (!loading) {
+      loading = loadElevationSampler(trackPoints)
+      elevationCache.set(data, loading)
+      // A failed load must not be cached.
+      loading.catch(() => elevationCache.delete(data))
+    }
+    terrainRequested = true
+    return loading.then(({ sampler }) => {
+      camera = buildCamera(sampler)
+    }, (error: unknown) => {
+      terrainFailure = error
+      throw error
+    })
+  }
+
+  let lease: MapLease<FlyoverMapHandle> | null = null
+  let failed = false
+
+  /** Joins (or starts) the map shared by every renderer of this activity. */
+  function ensureMap(width: number, height: number): Promise<FlyoverMapHandle> {
+    if (!lease) {
+      lease = flyoverMapPool.acquire(data, {
+        route: routeLngLat,
+        colors,
+        initial: camera.frameAt(0),
+        width,
+        height,
+      })
+      const mine = lease
+      mine.promise.catch((error: unknown) => {
+        if (lease === mine) {
+          lease = null
+          failed = true
+        }
+        if (!(error instanceof DOMException && error.name === 'AbortError')) {
+          console.error('Flyover map could not be created', error)
+        }
+      })
+    }
+    return lease.promise
+  }
+
+  function drawPlaceholder(ctx: VideoContext2D) {
+    drawRouteThumbnail(ctx, {
+      width: size.width,
+      height: size.height,
+      samples: camera.route.samples,
+      background: options.backgroundColors.dark,
+      routeColor: options.trackColor,
+      lineWidth: size.width * 0.012,
+    })
+  }
+
+  function drawMarker(ctx: VideoContext2D, map: FlyoverMapHandle, progress: number, alpha: number, scale: number) {
+    if (alpha <= 0.01) {
+      return
+    }
+    const at = camera.route.pointAt(progress * camera.totalM)
+    const point = map.project(at.lng, at.lat)
+    ctx.save()
+    ctx.globalAlpha = alpha
+    ctx.beginPath()
+    ctx.arc(point.x * scale, point.y * scale, MARKER_RADIUS, 0, Math.PI * 2)
+    ctx.fillStyle = options.markerColor
+    ctx.fill()
+    ctx.lineWidth = MARKER_RING_WIDTH
+    ctx.strokeStyle = options.trackColor
+    ctx.stroke()
+    ctx.restore()
+  }
+
+  let backdrop: HTMLCanvasElement | null = null
+  const thumbnailView = computeFlatView(camera.route.center.lat, camera.route.center.lng, camera.flatDistanceM, THUMBNAIL_VIEW.width, THUMBNAIL_VIEW.height)
+
+  /** The final top-down shot without WebGL: satellite tiles, the whole route and its end point. */
+  function drawThumbnail(ctx: VideoContext2D) {
+    if (!backdrop) {
+      drawPlaceholder(ctx)
+      return
+    }
+    const toCanvas = size.width / THUMBNAIL_VIEW.width
+    ctx.drawImage(backdrop, 0, 0, size.width, size.height)
+    ctx.save()
+    ctx.lineWidth = THUMBNAIL_LINE_WIDTH
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    ctx.strokeStyle = options.trackColor
+    ctx.beginPath()
+    routeLngLat.forEach(([lng, lat], i) => {
+      const p = lngLatToViewPixel(thumbnailView, lng, lat)
+      if (i === 0) {
+        ctx.moveTo(p.x * toCanvas, p.y * toCanvas)
+      } else {
+        ctx.lineTo(p.x * toCanvas, p.y * toCanvas)
+      }
+    })
+    ctx.stroke()
+    ctx.restore()
+    const end = routeLngLat[routeLngLat.length - 1]
+    const p = lngLatToViewPixel(thumbnailView, end[0], end[1])
+    ctx.save()
+    ctx.beginPath()
+    ctx.arc(p.x * toCanvas, p.y * toCanvas, MARKER_RADIUS, 0, Math.PI * 2)
+    ctx.fillStyle = options.markerColor
+    ctx.fill()
+    ctx.lineWidth = MARKER_RING_WIDTH
+    ctx.stroke()
+    ctx.restore()
+  }
+
+  return {
+    durationMs: camera.durationMs,
+    drawThumbnail(ctx) {
+      drawThumbnail(ctx)
+      const last = camera.frameAt(camera.durationMs)
+      overlay?.draw(ctx, camera.durationMs, {
+        progress: 1,
+        bearingDeg: last.camera.bearingDeg,
+        markerAlpha: last.markerAlpha,
+      })
+    },
+    async loadThumbnail() {
+      let pendingBackdrop = backdropCache.get(data)
+      if (!pendingBackdrop) {
+        pendingBackdrop = loadSatelliteBackdrop(thumbnailView)
+        backdropCache.set(data, pendingBackdrop)
+        // A failed load must not be cached, or the card would never recover.
+        pendingBackdrop.catch(() => backdropCache.delete(data))
+      }
+      backdrop = await pendingBackdrop
+    },
+    drawFrame(ctx, tMs) {
+      // Map pixels = the canvas being drawn on (preview is smaller than the export).
+      const width = ctx.canvas.width
+      const height = ctx.canvas.height
+      if (!terrainRequested && !terrainFailure) {
+        ensureTerrain().catch((error: unknown) => {
+          console.error('Flyover terrain could not be loaded; the camera will not avoid hills', error)
+        })
+      }
+      const handle = lease?.handle
+      if (!handle) {
+        if (!failed) {
+          ensureMap(width, height).catch(() => undefined)
+        }
+        drawPlaceholder(ctx)
+        const { progress, markerAlpha, camera: { bearingDeg } } = camera.frameAt(tMs)
+        overlay?.draw(ctx, tMs, {
+          progress,
+          bearingDeg,
+          markerAlpha,
+        })
+        return
+      }
+      const frame = camera.frameAt(tMs)
+      handle.setColors(colors)
+      handle.setSize(width, height)
+      handle.render(frame)
+      // The map canvas can have transparent gaps (tiles not loaded yet); never show the previous frame through them.
+      ctx.fillStyle = options.backgroundColors.dark
+      ctx.fillRect(0, 0, size.width, size.height)
+      ctx.drawImage(handle.canvas, 0, 0, width, height, 0, 0, size.width, size.height)
+      drawMarker(ctx, handle, frame.progress, frame.markerAlpha, size.width / width)
+      overlay?.draw(ctx, tMs, {
+        progress: frame.progress,
+        bearingDeg: frame.camera.bearingDeg,
+        markerAlpha: frame.markerAlpha,
+      })
+    },
+    async preload({ size: previewSize, signal, onProgress }) {
+      const throwIfAborted = () => {
+        if (signal.aborted) {
+          throw new DOMException('Preload aborted', 'AbortError')
+        }
+      }
+      // Terrain failures only mean no occlusion avoidance; the walk (and the preview) still work.
+      await ensureTerrain().catch(() => undefined)
+      throwIfAborted()
+      const path = `${options.durationMs}|${options.cameraDistance}|${previewSize.width}x${previewSize.height}`
+      const walked = preloadedPaths.get(data) ?? new Set<string>()
+      preloadedPaths.set(data, walked)
+      if (walked.has(path)) {
+        onProgress(1)
+        return
+      }
+      // A map of its own: the preview map jumps back to the playback position every frame, and MapLibre aborts the
+      // requests of tiles that leave the view, so sharing it would cancel most of the walk. This one only exists to
+      // pull the tiles into the browser's HTTP cache, from which the preview map then gets them quickly.
+      const walker = await createFlyoverMap({
+        route: routeLngLat,
+        colors,
+        initial: camera.frameAt(0),
+        width: previewSize.width,
+        height: previewSize.height,
+        withoutRoute: true,
+      }, signal)
+      const release = () => walker.dispose()
+      signal.addEventListener('abort', release)
+      try {
+        const stops = Math.ceil(camera.durationMs / FLYOVER_PRELOAD_STEP_MS) + 1
+        for (let i = 0; i < stops; i++) {
+          throwIfAborted()
+          walker.render(camera.frameAt(Math.min(camera.durationMs, i * FLYOVER_PRELOAD_STEP_MS)))
+          await walker.settle(FLYOVER_PRELOAD_POINT_TIMEOUT_MS)
+          throwIfAborted()
+          onProgress((i + 1) / stops)
+        }
+        walked.add(path)
+      } finally {
+        signal.removeEventListener('abort', release)
+        walker.dispose()
+      }
+    },
+    async prepareFrame(tMs) {
+      // The exported camera must not depend on how far the terrain happened to load.
+      await ensureTerrain()
+      const map = await ensureMap(size.width, size.height)
+      map.setColors(colors)
+      map.setSize(size.width, size.height)
+      const frame = camera.frameAt(tMs)
+      map.render(frame)
+      await map.settle(FLYOVER_FRAME_SETTLE_TIMEOUT_MS)
+    },
+    dispose() {
+      lease?.release()
+      lease = null
+      failed = false
+    },
+  }
+}

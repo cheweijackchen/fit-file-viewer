@@ -50,7 +50,7 @@ export function AppNavDrawer({ opened, onClose, toolLinks }: Props) {
     <Drawer.Root
       opened={opened}
       size="100%"
-      hiddenFrom="md"
+      hiddenFrom="lg"
       zIndex={1000000}
       onClose={onClose}
     >
@@ -94,7 +94,7 @@ export function AppNavDrawer({ opened, onClose, toolLinks }: Props) {
               gap={0}
             >
               <UnstyledButton
-                className={clsx(classes.link, 'max-md:w-full')}
+                className={clsx(classes.link, 'max-lg:w-full')}
                 onClick={toggleTools}
               >
                 <Center inline>

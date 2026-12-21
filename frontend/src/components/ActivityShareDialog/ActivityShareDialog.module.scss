@@ -1,0 +1,27 @@
+// The header and the action bar stay put; only the middle of the body scrolls.
+.content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+}
+
+// Keeps the title in the DOM (the dialog is labelled by it) without taking any space.
+.visuallyHiddenHeader {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
