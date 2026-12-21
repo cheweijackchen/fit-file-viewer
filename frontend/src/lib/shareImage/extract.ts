@@ -1,7 +1,7 @@
 import { LTTB } from 'downsample'
 import { convertFitDataLength } from '@/lib/converter'
 import { calculateDistance, isValidCoordinate } from '@/lib/geoUtils'
-import type { OriginalParsedFit, ParsedFit } from '@/model/fitParser'
+import type { ParsedFit, ParsedRecord } from '@/model/fitParser'
 import { buildRecentHeartRate, buildTimerClock, pausesFromEvents } from './timerClock'
 import type { ElevationSample, GeoPoint, ShareStats, TrackTimelinePoint } from './types'
 
@@ -111,7 +111,7 @@ export function extractShareStats(fitData: ParsedFit, fileName?: string, fallbac
   }
 }
 
-type TrackRecord = NonNullable<OriginalParsedFit['records']>[number]
+type TrackRecord = ParsedRecord
 
 /** Indices (into the full record list) of records with a valid coordinate, strided down to `maxPoints` (first / last kept). */
 function selectTrackIndices(records: readonly TrackRecord[], maxPoints: number): number[] {
