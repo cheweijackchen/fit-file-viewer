@@ -27,6 +27,7 @@ const BAR_WIDTH = 373
 const BAR_PAD_LEFT = 18
 const BAR_PAD_RIGHT = 28
 const STAT_GAP = 14
+const LABEL_GAP = 3
 const SLIDE_MS = 700
 const SHADOW = 'rgba(0, 0, 0, 0.4)'
 const PLATE_ALPHA = 0.9
@@ -188,7 +189,7 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
       return keyed.map((stat, i) => {
         const reserve = liveStats.reservations[i]
         setFont(ctx, 500, font, options.fonts.text)
-        const labelWidth = ctx.measureText(`${stat.item.label} `).width
+        const labelWidth = ctx.measureText(`${stat.item.label} `).width + LABEL_GAP
         const { slot, unit } = fitFixedStatWidth(ctx, options, reserve, font)
         const planned = {
           x,
