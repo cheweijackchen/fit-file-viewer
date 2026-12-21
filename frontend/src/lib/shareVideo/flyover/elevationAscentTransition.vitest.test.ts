@@ -30,11 +30,10 @@ describe('ascentTransitionState', () => {
     })
     expect(s.count.alpha).toBe(0)
     expect(s.arrow.alpha).toBe(0)
-    expect(s.labelAlpha).toBe(0)
     expect(s.sweep.alpha).toBe(0)
   })
 
-  it('is exactly the total ascent, with the arrow and label in place, at t = 1', () => {
+  it('is exactly the total ascent, with the arrow in place, at t = 1', () => {
     const s = ascentTransitionState(1)
     expect(s.elevation.alpha).toBe(0)
     expect(s.count.factor).toBe(1)
@@ -42,7 +41,6 @@ describe('ascentTransitionState', () => {
     expect(s.count.shift).toBe(0)
     expect(s.arrow.rise).toBeCloseTo(0)
     expect(s.arrow.alpha).toBe(1)
-    expect(s.labelAlpha).toBe(1)
     expect(s.sweep.alpha).toBe(0)
   })
 

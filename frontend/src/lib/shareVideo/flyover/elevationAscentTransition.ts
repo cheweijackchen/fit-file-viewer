@@ -16,8 +16,6 @@ export interface AscentTransitionState {
   count: { factor: number; alpha: number; shift: number; };
   /** The light bar over the walked part of the profile: `position` is the 0..1 share of the plot it has reached. */
   sweep: { position: number; alpha: number; };
-  /** Opacity of the "ascent" label. */
-  labelAlpha: number;
 }
 
 function easeInCubic(t: number): number {
@@ -73,6 +71,5 @@ export function ascentTransitionState(t: number): AscentTransitionState {
       position: Math.min(1, factor),
       alpha: sweepFade,
     },
-    labelAlpha: easeOutCubic(phaseProgress(p, 0.3, 0.6)),
   }
 }

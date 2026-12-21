@@ -241,11 +241,11 @@ describe('elevation → total ascent swap', () => {
     expect(texts).not.toContain('90')
   })
 
-  it('shows the total ascent and the label, not the elevation, once it has settled', () => {
+  it('shows the total ascent with only the arrow, no label text and not the elevation, once it has settled', () => {
     for (const tMs of [travelEnd() + 1200, DURATION]) {
       const texts = drawAt(tMs).texts()
       expect(texts).toContain('90')
-      expect(texts).toContain('Ascent')
+      expect(texts).not.toContain('Ascent')
       expect(texts).not.toContain('1,400')
     }
   })

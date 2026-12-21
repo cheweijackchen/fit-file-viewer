@@ -113,7 +113,7 @@ function drawMetersValue(ctx: VideoContext2D, layout: RibbonLayout, meters: numb
   ctx.restore()
 }
 
-/** The big number row on the card's left: the altitude, which gives way to the total ascent, an up arrow and its label once the walk ends. */
+/** The big number row on the card's left: the altitude, which gives way to the total ascent and an up arrow once the walk ends. */
 function drawValueRow(
   ctx: VideoContext2D,
   layout: RibbonLayout,
@@ -139,11 +139,7 @@ function drawValueRow(
     : 0
   setFont(ctx, 500, 14 * u, options.fonts.numeric)
   const unitWidth = ctx.measureText(' m').width
-  const label = options.labels?.ascent
-  setFont(ctx, 600, 12 * u, options.fonts.text)
-  const labelWidth = label ? ctx.measureText(label).width : 0
   const arrowX = left + ascentSlot + unitWidth + (14 * u)
-  const labelX = arrowX + (8 * u)
 
   if (!swap || !ascent) {
     if (reading.elevationM !== null) {
@@ -155,7 +151,7 @@ function drawValueRow(
   // Everything that slides is cut to this row, so it looks like dropping out of / rising into the card.
   ctx.save()
   ctx.beginPath()
-  ctx.rect(left - (2 * u), layout.valueBaseline - (rowHeight * 0.95), Math.max(slot, ascentSlot) + unitWidth + (28 * u) + labelWidth, rowHeight * 1.15)
+  ctx.rect(left - (2 * u), layout.valueBaseline - (rowHeight * 0.95), Math.max(slot, ascentSlot) + unitWidth + (28 * u), rowHeight * 1.15)
   ctx.clip()
   if (reading.elevationM !== null && swap.elevation.alpha > 0) {
     drawMetersValue(ctx, layout, reading.elevationM, slot, options, swap.elevation.shift * rowHeight, swap.elevation.alpha)
@@ -168,15 +164,6 @@ function drawValueRow(
     drawUpArrow(ctx, arrowX, layout.valueBaseline - (12 * u) + (swap.arrow.rise * rowHeight), u, options.trackColor)
   }
   ctx.restore()
-
-  if (label && swap.labelAlpha > 0) {
-    ctx.save()
-    ctx.globalAlpha = swap.labelAlpha * AXIS_ALPHA
-    setFont(ctx, 600, 12 * u, options.fonts.text)
-    ctx.textAlign = 'left'
-    ctx.fillText(label, labelX, layout.valueBaseline - ((1 - swap.labelAlpha) * 4 * u))
-    ctx.restore()
-  }
 }
 
 function drawReadouts(
