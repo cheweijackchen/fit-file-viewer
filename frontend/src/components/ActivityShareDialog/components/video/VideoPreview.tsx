@@ -79,12 +79,13 @@ export function VideoPreview({ template, renderer, paused, onPan, onZoom }: Prop
         ref={canvasRef}
         className="pointer-events-none size-full"
       />
-      {/* Bottom-left: the tile preload runs in the background while the preview already plays. */}
+      {/* Top-center: the tile preload runs in the background while the preview already plays. */}
+      {/* The bottom edge is taken by the play button (desktop) and the carousel dots (phone). */}
       <div
         role="status"
         aria-hidden={!showLoading}
         className={clsx(
-          'pointer-events-none absolute bottom-2 left-2 flex items-center gap-2 rounded-full py-1 pr-3 pl-1 text-white ring-1 ring-white/30 backdrop-blur-sm transition-opacity duration-300',
+          'pointer-events-none absolute top-2 left-1/2 flex -translate-x-1/2 whitespace-nowrap items-center gap-2 rounded-full py-1 pr-3 pl-1 text-white ring-1 ring-white/30 backdrop-blur-sm transition-opacity duration-300',
           'bg-[color-mix(in_srgb,var(--mantine-color-gray-7)_60%,transparent)]',
           showLoading ? 'opacity-100' : 'opacity-0',
         )}
