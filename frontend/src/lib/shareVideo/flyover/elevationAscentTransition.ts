@@ -3,7 +3,8 @@ import { clamp01, easeInOutCubic, easeOutBack, easeOutCubic, phaseProgress } fro
 /** Length of the elevation → total ascent swap, started when the walk ends. */
 export const ASCENT_TRANSITION_MS = 1200
 /** The count runs this far past the total before settling back on it. */
-const COUNT_OVERSHOOT = 0.04
+/** How far past the total the count runs before it settles back (share of the total). */
+export const ASCENT_COUNT_OVERSHOOT = 0.04
 
 /** What each part of the swap looks like at one instant; all progress values are 0..1 unless noted. */
 export interface AscentTransitionState {
@@ -31,9 +32,9 @@ function countFactor(t: number): number {
   }
   const split = 0.75
   if (x < split) {
-    return (1 + COUNT_OVERSHOOT) * easeOutCubic(x / split)
+    return (1 + ASCENT_COUNT_OVERSHOOT) * easeOutCubic(x / split)
   }
-  return 1 + (COUNT_OVERSHOOT * (1 - easeInOutCubic((x - split) / (1 - split))))
+  return 1 + (ASCENT_COUNT_OVERSHOOT * (1 - easeInOutCubic((x - split) / (1 - split))))
 }
 
 /** Local progress (0..1) of the swap at video time `tMs`; 0 until the walk ends at `travelEndMs`. */
@@ -58,9 +59,10 @@ export function ascentTransitionState(t: number): AscentTransitionState {
       shift: easeInCubic(phaseProgress(p, 0, 0.25)),
       alpha: 1 - phaseProgress(p, 0.02, 0.25),
     },
+    // Starts once the altitude has nearly dropped out: the arrow lands where that number was.
     arrow: {
-      rise: 1 - easeOutBack(phaseProgress(p, 0.1, 0.4), 1.9),
-      alpha: phaseProgress(p, 0.1, 0.18),
+      rise: 1 - easeOutBack(phaseProgress(p, 0.2, 0.45), 1.9),
+      alpha: phaseProgress(p, 0.2, 0.28),
     },
     count: {
       factor,

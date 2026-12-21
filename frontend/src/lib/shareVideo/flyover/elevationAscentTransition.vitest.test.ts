@@ -60,7 +60,12 @@ describe('ascentTransitionState', () => {
   it('drops the elevation out first, then brings the arrow, number and sweep in', () => {
     expect(ascentTransitionState(0.25).elevation.alpha).toBe(0)
     expect(ascentTransitionState(0.25).elevation.shift).toBe(1)
-    expect(ascentTransitionState(0.15).arrow.alpha).toBeGreaterThan(0)
+    // The arrow lands where the old number was, so it waits until that number has mostly dropped out.
+    for (const t of [0, 0.05, 0.1, 0.15, 0.19]) {
+      expect(ascentTransitionState(t).arrow.alpha).toBe(0)
+    }
+    expect(ascentTransitionState(0.2).elevation.alpha).toBeLessThan(0.25)
+    expect(ascentTransitionState(0.25).arrow.alpha).toBeGreaterThan(0)
     expect(ascentTransitionState(0.15).count.alpha).toBe(0)
     const mid = ascentTransitionState(0.6)
     expect(mid.sweep.alpha).toBe(1)

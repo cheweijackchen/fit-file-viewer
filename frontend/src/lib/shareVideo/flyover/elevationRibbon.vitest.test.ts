@@ -250,6 +250,15 @@ describe('elevation → total ascent swap', () => {
     }
   })
 
+  it('starts the total ascent at the card edge where the elevation started, with no gap before a shorter number', () => {
+    function textX(recording: ReturnType<typeof drawAt>, text: string) {
+      const call = recording.calls.find(c => c.name === 'fillText' && c.args[0] === text)
+      return call ? Number(call.args[1]) : NaN
+    }
+    const elevationX = textX(drawAt(travelEnd() - 1), '1,400')
+    expect(textX(drawAt(DURATION), '90')).toBeCloseTo(elevationX)
+  })
+
   it('draws the arrow in the track color once it settles', () => {
     const recording = drawAt(DURATION)
     expect(recording.calls.some(call => call.name === 'stroke')).toBe(true)

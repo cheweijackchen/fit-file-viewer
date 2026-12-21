@@ -1,4 +1,4 @@
-import { type AscentTransitionState, ascentTransitionState } from './elevationAscentTransition'
+import { ASCENT_COUNT_OVERSHOOT, type AscentTransitionState, ascentTransitionState } from './elevationAscentTransition'
 import {
   distanceToX,
   elevationRange,
@@ -27,6 +27,9 @@ const AXIS_ALPHA = 0.9
 const AUX_FONT = 11
 const SUBTITLE_ALPHA = 0.85
 const SWEEP_ALPHA = 0.4
+/** Half width of the sweep glow, design units; drawn as `SWEEP_SLICES` slices. */
+const SWEEP_HALF_WIDTH = 26
+const SWEEP_SLICES = 24
 
 /** The closing swap from elevation to total ascent: the total in meters and how far along the swap is (0 = not started). */
 export interface RibbonAscent {
@@ -124,18 +127,22 @@ function drawValueRow(
   const rowHeight = 30 * u
   const swap: AscentTransitionState | null = ascent && ascent.t > 0 ? ascentTransitionState(ascent.t) : null
 
-  // A slot as wide as the widest value shown here, so the unit never shifts.
+  // Each number gets its own slot, as wide as the widest value it reaches, so its unit never shifts while it changes
+  // and a short ascent starts at the card edge instead of behind the gap a longer altitude would have needed.
   setFont(ctx, 700, 30 * u, options.fonts.numeric)
-  const slot = Math.max(
-    measureFixedText(ctx, formatShareMeters(peakM)),
-    ascent ? measureFixedText(ctx, formatShareMeters(ascent.totalM)) : 0,
-  )
+  const slot = measureFixedText(ctx, formatShareMeters(peakM))
+  const ascentSlot = ascent
+    ? Math.max(
+      measureFixedText(ctx, formatShareMeters(ascent.totalM)),
+      measureFixedText(ctx, formatShareMeters(Math.ceil(ascent.totalM * (1 + ASCENT_COUNT_OVERSHOOT)))),
+    )
+    : 0
   setFont(ctx, 500, 14 * u, options.fonts.numeric)
   const unitWidth = ctx.measureText(' m').width
   const label = options.labels?.ascent
   setFont(ctx, 600, 12 * u, options.fonts.text)
   const labelWidth = label ? ctx.measureText(label).width : 0
-  const arrowX = left + slot + unitWidth + (14 * u)
+  const arrowX = left + ascentSlot + unitWidth + (14 * u)
   const labelX = arrowX + (8 * u)
 
   if (!swap || !ascent) {
@@ -148,13 +155,13 @@ function drawValueRow(
   // Everything that slides is cut to this row, so it looks like dropping out of / rising into the card.
   ctx.save()
   ctx.beginPath()
-  ctx.rect(left - (2 * u), layout.valueBaseline - (rowHeight * 0.95), slot + unitWidth + (28 * u) + labelWidth, rowHeight * 1.15)
+  ctx.rect(left - (2 * u), layout.valueBaseline - (rowHeight * 0.95), Math.max(slot, ascentSlot) + unitWidth + (28 * u) + labelWidth, rowHeight * 1.15)
   ctx.clip()
   if (reading.elevationM !== null && swap.elevation.alpha > 0) {
     drawMetersValue(ctx, layout, reading.elevationM, slot, options, swap.elevation.shift * rowHeight, swap.elevation.alpha)
   }
   if (swap.count.alpha > 0) {
-    drawMetersValue(ctx, layout, ascent.totalM * swap.count.factor, slot, options, swap.count.shift * rowHeight * 0.5, swap.count.alpha)
+    drawMetersValue(ctx, layout, ascent.totalM * swap.count.factor, ascentSlot, options, swap.count.shift * rowHeight * 0.5, swap.count.alpha)
   }
   if (swap.arrow.alpha > 0) {
     ctx.globalAlpha = swap.arrow.alpha
@@ -261,23 +268,14 @@ function drawSweep(
   areaPath(ctx, points, bottom)
   ctx.clip()
   ctx.fillStyle = overlayTextColor(options)
-  const bands = [
-    {
-      half: 26 * u,
-      alpha: 0.25 
-    },
-    {
-      half: 14 * u,
-      alpha: 0.4 
-    },
-    {
-      half: 5 * u,
-      alpha: 0.7 
-    },
-  ]
-  for (const band of bands) {
-    ctx.globalAlpha = SWEEP_ALPHA * sweep.alpha * band.alpha
-    ctx.fillRect(centerX - band.half, chart.y - (20 * u), band.half * 2, chart.height + (40 * u))
+  // Thin side-by-side slices whose alpha follows a bell curve read as one soft glow, with no hard band edges.
+  const half = SWEEP_HALF_WIDTH * u
+  const sliceWidth = (half * 2) / SWEEP_SLICES
+  for (let i = 0; i < SWEEP_SLICES; i++) {
+    const x = centerX - half + (i * sliceWidth)
+    const offset = (x + (sliceWidth / 2) - centerX) / half
+    ctx.globalAlpha = SWEEP_ALPHA * sweep.alpha * Math.exp(-4 * offset * offset)
+    ctx.fillRect(x, chart.y - (20 * u), sliceWidth + 0.5, chart.height + (40 * u))
   }
   ctx.restore()
 }
