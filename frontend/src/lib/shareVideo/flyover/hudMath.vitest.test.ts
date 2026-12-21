@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { computeFlyoverSegments } from './flyoverTimeline'
-import { altitudeTicks, compassName, compassTicks, cumulativeAscent, formatBearing, hudVisibility, interpolateElevation, normalizeDegrees } from './hudMath'
+import { altitudeTicks, compassName, compassTicks, cumulativeAscent, formatBearing, hudVisibility, normalizeDegrees } from './hudMath'
 
 describe('compass text', () => {
   it('wraps any heading into [0, 360)', () => {
@@ -78,19 +78,6 @@ const PROFILE = [
     elevationM: 1250 
   },
 ]
-
-describe('interpolateElevation', () => {
-  it('interpolates linearly and clamps at the ends', () => {
-    expect(interpolateElevation(PROFILE, 0.5)).toBe(1050)
-    expect(interpolateElevation(PROFILE, 3)).toBe(1150)
-    expect(interpolateElevation(PROFILE, -1)).toBe(1000)
-    expect(interpolateElevation(PROFILE, 9)).toBe(1250)
-  })
-
-  it('has no value for an empty profile', () => {
-    expect(interpolateElevation([], 1)).toBeNull()
-  })
-})
 
 describe('cumulativeAscent', () => {
   it('counts only the rises', () => {

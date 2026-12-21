@@ -87,27 +87,6 @@ export function pickInkColor(plate: string, candidates: readonly [string, string
   return scored[1].ratio > scored[0].ratio ? scored[1].color : scored[0].color
 }
 
-const ELLIPSIS = '…'
-
-/** Longest prefix of `text` (plus an ellipsis) whose `measure` width fits `maxWidth`; `text` itself when it fits. */
-export function truncateToWidth(text: string, maxWidth: number, measure: (text: string) => number): string {
-  if (measure(text) <= maxWidth) {
-    return text
-  }
-  const chars = Array.from(text)
-  let low = 0
-  let high = chars.length
-  while (low < high) {
-    const mid = Math.ceil((low + high) / 2)
-    if (measure(chars.slice(0, mid).join('').trimEnd() + ELLIPSIS) <= maxWidth) {
-      low = mid
-    } else {
-      high = mid - 1
-    }
-  }
-  return low === 0 ? ELLIPSIS : chars.slice(0, low).join('').trimEnd() + ELLIPSIS
-}
-
 /** Largest font size (≤ `size`, ≥ `minSize`) at which `widthAt(size)` fits `maxWidth`, assuming width ∝ size. */
 export function shrinkToFit(size: number, minSize: number, maxWidth: number, widthAt: (size: number) => number): number {
   const width = widthAt(size)

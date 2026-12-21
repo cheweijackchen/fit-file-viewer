@@ -2,15 +2,13 @@ import {
   distanceToX,
   elevationRange,
   elevationToY,
-  interpolateElevation,
   type ProfilePoint,
-  type Rect,
   type RibbonLayout,
   resampleProfile,
   profilePoints,
 } from './elevationRibbonMath'
 import type { RibbonReading } from './elevationRibbonState'
-import { applyTextShadow, drawScrim } from './flyoverOverlayKit'
+import { applyTextShadow, drawScrim, interpolateElevation, roundedRectPath } from './flyoverOverlayKit'
 import { overlayShadeColor, overlayTextColor, setFont } from './flyoverStatsText'
 import { formatShareDistanceKm, formatShareDuration, formatShareMeters, truncateText } from '../../shareImage/format'
 import type { ElevationSample, ShareRenderData } from '../../shareImage/types'
@@ -24,16 +22,6 @@ const FAINT_LINE_ALPHA = 0.45
 const DONE_FILL_ALPHA = 0.35
 const AXIS_ALPHA = 0.7
 const SUBTITLE_ALPHA = 0.85
-
-function roundedRectPath(ctx: VideoContext2D, { x, y, width, height }: Rect, radius: number) {
-  ctx.beginPath()
-  ctx.moveTo(x + radius, y)
-  ctx.arcTo(x + width, y, x + width, y + height, radius)
-  ctx.arcTo(x + width, y + height, x, y + height, radius)
-  ctx.arcTo(x, y + height, x, y, radius)
-  ctx.arcTo(x, y, x + width, y, radius)
-  ctx.closePath()
-}
 
 function linePath(ctx: VideoContext2D, points: ProfilePoint[]) {
   ctx.beginPath()
@@ -249,6 +237,6 @@ export function drawRibbonCard(
   ctx.textAlign = 'left'
   ctx.fillText('0 km', layout.chart.x, layout.axisBaseline)
   ctx.textAlign = 'right'
-  ctx.fillText(`${totalKm.toFixed(1)} km`, layout.chart.x + layout.chart.width, layout.axisBaseline)
+  ctx.fillText(`${formatShareDistanceKm(totalKm)} km`, layout.chart.x + layout.chart.width, layout.axisBaseline)
   ctx.restore()
 }

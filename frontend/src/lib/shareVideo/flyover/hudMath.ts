@@ -1,3 +1,4 @@
+import { interpolateElevation } from './flyoverOverlayKit'
 import type { FlyoverSegments } from './flyoverTimeline'
 import type { ElevationSample } from '../../shareImage/types'
 import { phaseProgress } from '../timeline'
@@ -78,34 +79,6 @@ export function altitudeTicks(altitudeM: number, halfRangeM: number, stepM: numb
     })
   }
   return ticks
-}
-
-/** Elevation at `distanceKm` along the profile (linear between samples, clamped to its ends); null for an empty profile. */
-export function interpolateElevation(samples: readonly ElevationSample[], distanceKm: number): number | null {
-  if (samples.length === 0) {
-    return null
-  }
-  if (distanceKm <= samples[0].distanceKm) {
-    return samples[0].elevationM
-  }
-  const last = samples[samples.length - 1]
-  if (distanceKm >= last.distanceKm) {
-    return last.elevationM
-  }
-  let low = 0
-  let high = samples.length - 1
-  while (high - low > 1) {
-    const mid = (low + high) >> 1
-    if (samples[mid].distanceKm <= distanceKm) {
-      low = mid
-    } else {
-      high = mid
-    }
-  }
-  const a = samples[low]
-  const b = samples[high]
-  const span = b.distanceKm - a.distanceKm
-  return span <= 0 ? b.elevationM : a.elevationM + (((distanceKm - a.distanceKm) / span) * (b.elevationM - a.elevationM))
 }
 
 /** Total climbed meters of the profile up to `distanceKm` (only the rises count; the last step is cut at the distance). */

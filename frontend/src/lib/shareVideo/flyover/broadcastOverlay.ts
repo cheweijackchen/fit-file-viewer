@@ -1,10 +1,10 @@
-import { type Box, decimateIndices, fitMinimap, pickInkColor, type Point, shrinkToFit, slantedPlate, truncateToWidth, walkedUpTo } from './broadcastGeometry'
+import { type Box, decimateIndices, fitMinimap, pickInkColor, type Point, shrinkToFit, slantedPlate, walkedUpTo } from './broadcastGeometry'
 import { FLYOVER_BROADCAST_MAX_STATS } from './constants'
 import type { FlyoverOverlay, FlyoverOverlayFactory } from './flyoverOverlay'
-import { createOverlaySampler, projectTrack } from './flyoverOverlayKit'
+import { createOverlaySampler, projectTrack, roundedRectPath } from './flyoverOverlayKit'
 import { fitFixedStatWidth, overlayShadeColor, overlayTextColor, setFont } from './flyoverStatsText'
 import { withAlpha } from '../../shareImage/color'
-import { formatShareDuration } from '../../shareImage/format'
+import { formatShareDuration, truncateText } from '../../shareImage/format'
 import { createLiveStats, type StatLayer } from '../liveStats'
 import { fillFixedTextRight, measureFixedText } from '../templates/fixedWidthText'
 import { resolveKeyedStats } from '../templates/routeAnimation'
@@ -60,16 +60,6 @@ function fillPolygon(ctx: VideoContext2D, points: Point[]) {
   points.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)))
   ctx.closePath()
   ctx.fill()
-}
-
-function roundedRectPath(ctx: VideoContext2D, box: Box, radius: number) {
-  ctx.beginPath()
-  ctx.moveTo(box.x + radius, box.y)
-  ctx.arcTo(box.x + box.width, box.y, box.x + box.width, box.y + box.height, radius)
-  ctx.arcTo(box.x + box.width, box.y + box.height, box.x, box.y + box.height, radius)
-  ctx.arcTo(box.x, box.y + box.height, box.x, box.y, radius)
-  ctx.arcTo(box.x, box.y, box.x + box.width, box.y, radius)
-  ctx.closePath()
 }
 
 /** Play triangle that stands in for the "replay" tag text (no new copy needed). */
@@ -161,7 +151,7 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
           return ctx.measureText(text).width
         }
         const font = shrinkToFit(TITLE_FONT, TITLE_MIN_FONT, maxText, s => measure(s)(options.title ?? ''))
-        const title = truncateToWidth(options.title, maxText, measure(font))
+        const title = truncateText(options.title, maxText, measure(font))
         const textWidth = measure(font)(title)
         const height = (font * 1.15) + 16
         platePlan = {

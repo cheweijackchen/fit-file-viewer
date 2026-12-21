@@ -2,7 +2,7 @@ import { travelProgress } from './flyoverCamera'
 import { overlayShadeColor } from './flyoverStatsText'
 import { computeFlyoverSegments, type FlyoverSegments } from './flyoverTimeline'
 import { createLocalFrame, toLocal } from './geo'
-import type { ShareRenderData } from '../../shareImage/types'
+import type { ElevationSample, ShareRenderData } from '../../shareImage/types'
 import { type ActivitySample, type ActivitySeries, createActivitySeries } from '../activitySeries'
 import { createPathProgress, type PathPoint, type PathProgress, type PathSegmentPosition } from '../pathProgress'
 import { clamp01 } from '../timeline'
@@ -100,4 +100,43 @@ export function createOverlaySampler(data: ShareRenderData, durationMs: number):
       return series.sampleAt(index, local)
     },
   }
+}
+
+/** Elevation at `km` along the profile (linear between samples, clamped to its ends); null for an empty profile. */
+export function interpolateElevation(samples: readonly ElevationSample[], km: number): number | null {
+  if (samples.length === 0) {
+    return null
+  }
+  if (km <= samples[0].distanceKm) {
+    return samples[0].elevationM
+  }
+  const last = samples[samples.length - 1]
+  if (km >= last.distanceKm) {
+    return last.elevationM
+  }
+  let low = 0
+  let high = samples.length - 1
+  while (high - low > 1) {
+    const mid = (low + high) >> 1
+    if (samples[mid].distanceKm <= km) {
+      low = mid
+    } else {
+      high = mid
+    }
+  }
+  const a = samples[low]
+  const b = samples[high]
+  const span = b.distanceKm - a.distanceKm
+  return span <= 0 ? b.elevationM : a.elevationM + (((km - a.distanceKm) / span) * (b.elevationM - a.elevationM))
+}
+
+/** Path of a rounded rectangle (not filled or stroked). */
+export function roundedRectPath(ctx: VideoContext2D, { x, y, width, height }: { x: number; y: number; width: number; height: number; }, radius: number) {
+  ctx.beginPath()
+  ctx.moveTo(x + radius, y)
+  ctx.arcTo(x + width, y, x + width, y + height, radius)
+  ctx.arcTo(x + width, y + height, x, y + height, radius)
+  ctx.arcTo(x, y + height, x, y, radius)
+  ctx.arcTo(x, y, x + width, y, radius)
+  ctx.closePath()
 }

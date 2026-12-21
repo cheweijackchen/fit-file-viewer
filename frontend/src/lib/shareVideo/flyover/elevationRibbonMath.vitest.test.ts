@@ -3,7 +3,6 @@ import {
   distanceToX,
   elevationRange,
   elevationToY,
-  interpolateElevation,
   planRibbonLayout,
   profilePoints,
   resampleProfile,
@@ -29,19 +28,6 @@ const chart = {
   width: 200,
   height: 100 
 }
-
-describe('interpolateElevation', () => {
-  it('is linear between samples and clamped at the ends', () => {
-    expect(interpolateElevation(samples, 1)).toBe(200)
-    expect(interpolateElevation(samples, 3)).toBe(250)
-    expect(interpolateElevation(samples, -1)).toBe(100)
-    expect(interpolateElevation(samples, 9)).toBe(200)
-  })
-
-  it('returns null without samples', () => {
-    expect(interpolateElevation([], 1)).toBeNull()
-  })
-})
 
 describe('resampleProfile', () => {
   it('cuts the profile evenly and finds the true peak', () => {

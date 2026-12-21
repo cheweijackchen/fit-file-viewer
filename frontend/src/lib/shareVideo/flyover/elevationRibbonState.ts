@@ -1,5 +1,4 @@
-import { interpolateElevation } from './elevationRibbonMath'
-import { createOverlaySampler } from './flyoverOverlayKit'
+import { createOverlaySampler, interpolateElevation } from './flyoverOverlayKit'
 import type { ElevationSample, ShareRenderData } from '../../shareImage/types'
 
 export interface RibbonReading {

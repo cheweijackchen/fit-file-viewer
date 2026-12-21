@@ -134,7 +134,7 @@ describe('createElevationRibbonOverlay', () => {
     expect(texts).toContain('Peak')
     expect(texts).toContain('0:40:00 · 4.00 km')
     expect(texts).toContain('0 km')
-    expect(texts).toContain('4.0 km')
+    expect(texts).toContain('4.00 km')
     expect(texts).toContain('1,200 m')
   })
 

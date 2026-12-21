@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { applyTextShadow, createOverlaySampler, drawScrim, projectTrack, type ScrimPlan } from './flyoverOverlayKit'
+import { applyTextShadow, createOverlaySampler, drawScrim, interpolateElevation, projectTrack, roundedRectPath, type ScrimPlan } from './flyoverOverlayKit'
 import { computeFlyoverSegments } from './flyoverTimeline'
 import type { ShareRenderData, TrackTimelinePoint } from '../../shareImage/types'
 import type { ShareVideoOptions, VideoContext2D } from '../types'
@@ -135,5 +135,55 @@ describe('applyTextShadow', () => {
     expect(half.shadowBlur).toBe(7)
     expect(half.shadowOffsetY).toBe(1)
     expect(full.shadowColor).toContain('16, 32, 48')
+  })
+})
+
+describe('interpolateElevation', () => {
+  const profile = [
+    {
+      distanceKm: 0,
+      elevationM: 1000 
+    },
+    {
+      distanceKm: 1,
+      elevationM: 1100 
+    },
+    {
+      distanceKm: 2,
+      elevationM: 1050 
+    },
+    {
+      distanceKm: 4,
+      elevationM: 1250 
+    },
+  ]
+
+  it('interpolates linearly and clamps at the ends', () => {
+    expect(interpolateElevation(profile, 0.5)).toBe(1050)
+    expect(interpolateElevation(profile, 3)).toBe(1150)
+    expect(interpolateElevation(profile, -1)).toBe(1000)
+    expect(interpolateElevation(profile, 9)).toBe(1250)
+  })
+
+  it('has no value for an empty profile', () => {
+    expect(interpolateElevation([], 1)).toBeNull()
+  })
+})
+
+describe('roundedRectPath', () => {
+  it('traces a closed path with four rounded corners', () => {
+    const calls: string[] = []
+    const ctx = new Proxy({}, {
+      get: (_, prop: string) => (...args: unknown[]) => calls.push(`${prop}:${args.join(',')}`),
+    }) as unknown as VideoContext2D
+    roundedRectPath(ctx, {
+      x: 10,
+      y: 20,
+      width: 100,
+      height: 50 
+    }, 8)
+    expect(calls[0]).toBe('beginPath:')
+    expect(calls.filter(c => c.startsWith('arcTo'))).toHaveLength(4)
+    expect(calls.at(-1)).toBe('closePath:')
   })
 })

@@ -1,4 +1,5 @@
-import { cumulativeAscent, interpolateElevation } from './hudMath'
+import { interpolateElevation } from './flyoverOverlayKit'
+import { cumulativeAscent } from './hudMath'
 import { formatShareDistanceKm, formatShareDuration } from '../../shareImage/format'
 import type { ShareLabels, ShareRenderData } from '../../shareImage/types'
 import type { ActivitySample } from '../activitySeries'

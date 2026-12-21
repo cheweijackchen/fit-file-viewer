@@ -5,12 +5,9 @@ import {
   pickInkColor,
   shrinkToFit,
   slantedPlate,
-  truncateToWidth,
   walkedUpTo,
 } from './broadcastGeometry'
 import { createPathProgress } from '../pathProgress'
-
-const measure = (text: string) => text.length * 10
 
 describe('slantedPlate', () => {
   it('leans the right edge left by the slant', () => {
@@ -72,24 +69,6 @@ describe('pickInkColor', () => {
 
   it('falls back to the first candidate for an unparsable plate color', () => {
     expect(pickInkColor('tomato', [dark, light])).toBe(dark)
-  })
-})
-
-describe('truncateToWidth', () => {
-  it('keeps text that fits', () => {
-    expect(truncateToWidth('abc', 30, measure)).toBe('abc')
-  })
-
-  it('cuts to the longest prefix with an ellipsis that fits', () => {
-    expect(truncateToWidth('abcdefgh', 50, measure)).toBe('abcd…')
-  })
-
-  it('handles a width that fits nothing', () => {
-    expect(truncateToWidth('abcdefgh', 5, measure)).toBe('…')
-  })
-
-  it('does not split surrogate pairs', () => {
-    expect(truncateToWidth('🏔🏔🏔🏔', 30, measure)).toBe('🏔…')
   })
 })
 

@@ -1,3 +1,4 @@
+import { interpolateElevation } from './flyoverOverlayKit'
 import type { ElevationSample } from '../../shareImage/types'
 
 export interface ProfilePoint {
@@ -40,34 +41,6 @@ const MIN_SPAN_M = 20
 
 function clamp01(value: number): number {
   return Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0))
-}
-
-/** Elevation at `km` along the profile (linear between samples, clamped to its ends); null without samples. */
-export function interpolateElevation(samples: readonly ElevationSample[], km: number): number | null {
-  if (samples.length === 0) {
-    return null
-  }
-  if (km <= samples[0].distanceKm) {
-    return samples[0].elevationM
-  }
-  const last = samples[samples.length - 1]
-  if (km >= last.distanceKm) {
-    return last.elevationM
-  }
-  let low = 0
-  let high = samples.length - 1
-  while (high - low > 1) {
-    const mid = (low + high) >> 1
-    if (samples[mid].distanceKm <= km) {
-      low = mid
-    } else {
-      high = mid
-    }
-  }
-  const a = samples[low]
-  const b = samples[high]
-  const span = b.distanceKm - a.distanceKm
-  return span <= 0 ? b.elevationM : a.elevationM + (((b.elevationM - a.elevationM) * (km - a.distanceKm)) / span)
 }
 
 /** Profile cut into `count` evenly spaced elevations over 0..totalKm, plus the true peak (which the cut might miss). */
