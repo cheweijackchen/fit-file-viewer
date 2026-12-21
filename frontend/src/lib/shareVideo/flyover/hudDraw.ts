@@ -12,7 +12,9 @@ const PANEL_ALPHA = 0.45
 const READOUT_ALPHA = 0.85
 const CELL_ALPHA = 0.78
 const FRAME_LINE_ALPHA = 0.35
-const DIM_TEXT_ALPHA = 0.85
+const DIM_TEXT_ALPHA = 0.95
+/** Smallest text (design units, 405 wide = about 29 px at 1080): labels, units and tape numbers. */
+const AUX_FONT = 11
 const EDGE_FADE_UNITS = 30
 /** Tape ticks closer than this (design units) to the readout box are left out, so they do not show through it. */
 const TAPE_READOUT_CLEARANCE = 6
@@ -127,7 +129,7 @@ function drawAltitudeTape({ ctx, layout, readings, options, frameWidth }: HudDra
   ctx.clip()
   ctx.lineWidth = 1.2 * unit
   ctx.textAlign = 'left'
-  setFont(ctx, 500, 10 * unit, options.fonts.numeric)
+  setFont(ctx, 500, AUX_FONT * unit, options.fonts.numeric)
   for (const tick of altitudeTicks(readings.altitudeM, (tape.height / 2) / pxPerMeter, stepM, labelEvery)) {
     const y = centerY - (tick.offsetM * pxPerMeter)
     if (Math.abs(y - centerY) < (readout.height / 2) + (TAPE_READOUT_CLEARANCE * unit)) {
@@ -137,14 +139,14 @@ function drawAltitudeTape({ ctx, layout, readings, options, frameWidth }: HudDra
     ctx.globalAlpha *= edgeFade(y - centerY, tape.height / 2, EDGE_FADE_UNITS * unit)
     strokeLine(ctx, right - ((tick.labeled ? 16 : 10) * unit), y, right, y)
     if (tick.labeled) {
-      ctx.globalAlpha *= 0.9
+      ctx.globalAlpha *= 0.95
       fillFixedTextRight(ctx, String(tick.valueM), tape.x + (42 * unit), y + (3.5 * unit))
     }
     ctx.restore()
   }
   ctx.restore()
   ctx.textAlign = 'left'
-  setFont(ctx, 500, 10 * unit, options.fonts.text)
+  setFont(ctx, 500, AUX_FONT * unit, options.fonts.text)
   ctx.globalAlpha *= DIM_TEXT_ALPHA
   ctx.fillText('m', tape.x, layout.altitude.unitLabelBaseline)
   ctx.restore()
@@ -193,7 +195,7 @@ function drawDistanceBar({ ctx, layout, readings, options, frameWidth }: HudDraw
   ctx.restore()
   ctx.fillStyle = white
   ctx.textAlign = 'right'
-  setFont(ctx, 500, 10 * unit, options.fonts.text)
+  setFont(ctx, 500, AUX_FONT * unit, options.fonts.text)
   ctx.save()
   ctx.globalAlpha *= DIM_TEXT_ALPHA
   ctx.fillText(
@@ -210,7 +212,7 @@ function drawDistanceBar({ ctx, layout, readings, options, frameWidth }: HudDraw
   fillFixedTextRight(ctx, formatShareDistanceKm(readings.distanceKm), textRight, walkedBaseline)
   ctx.fillStyle = white
   ctx.textAlign = 'right'
-  setFont(ctx, 500, 10 * unit, options.fonts.numeric)
+  setFont(ctx, 500, AUX_FONT * unit, options.fonts.numeric)
   ctx.save()
   ctx.globalAlpha *= DIM_TEXT_ALPHA
   ctx.fillText(`/${formatShareDistanceKm(readings.totalKm)} km`, textRight, walkedBaseline + (14 * unit))
@@ -243,7 +245,7 @@ function drawMarkerFrame({ ctx, layout, readings, options, frameWidth }: HudDraw
     ctx.fillText(`+${Math.round(readings.ascentM)} m`, textX, centerY - (4 * unit))
     ctx.save()
     ctx.globalAlpha *= DIM_TEXT_ALPHA
-    setFont(ctx, 500, 10 * unit, options.fonts.text)
+    setFont(ctx, 500, AUX_FONT * unit, options.fonts.text)
     ctx.fillText(options.labels.ascent, textX, centerY + (10 * unit))
     ctx.restore()
   }
@@ -278,7 +280,7 @@ function drawReadouts({ ctx, layout, readings, options, frameWidth }: HudDrawPar
     const rect = cells[i]
     const left = rect.x + (10 * unit)
     ctx.fillStyle = accent
-    setFont(ctx, 500, 10 * unit, options.fonts.text)
+    setFont(ctx, 500, AUX_FONT * unit, options.fonts.text)
     ctx.fillText(truncateText(cell.label, rect.width - (20 * unit), value => ctx.measureText(value).width), left, rect.y + (18 * unit))
     ctx.fillStyle = white
     setFont(ctx, 700, 15 * unit, options.fonts.numeric)
@@ -290,7 +292,7 @@ function drawReadouts({ ctx, layout, readings, options, frameWidth }: HudDrawPar
       ctx.fillText(cell.value, left, baseline)
     }
     if (cell.unit) {
-      setFont(ctx, 500, 10 * unit, options.fonts.numeric)
+      setFont(ctx, 500, AUX_FONT * unit, options.fonts.numeric)
       ctx.save()
       ctx.globalAlpha *= DIM_TEXT_ALPHA
       ctx.fillText(` ${cell.unit}`, left + valueWidth, baseline)

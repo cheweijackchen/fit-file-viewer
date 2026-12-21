@@ -84,6 +84,16 @@ describe('createFlyoverHudOverlay', () => {
     expect(thumbnail).toContain('0:40:00')
   })
 
+  it('keeps every text at least 11 design units (about 29 px at 1080 wide)', () => {
+    const data = makeOverlayTestData({
+      timeline: true,
+      heartRate: true 
+    })
+    const sizes = drawAt(data, midTravel, 0.5).fontSizes()
+    expect(sizes.length).toBeGreaterThan(0)
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(((11 / 405) * 1080) - 1e-9)
+  })
+
   describe('the frame around the moving point and its climb', () => {
     const data = makeOverlayTestData({
       timeline: true,

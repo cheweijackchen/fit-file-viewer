@@ -34,8 +34,9 @@ const SHADOW_BLUR = 6
 const SHADOW_OFFSET_Y = 2
 const PLATE_ALPHA = 0.9
 const MINIMAP_ALPHA = 0.78
+const LABEL_ALPHA = 0.92
 const BAR_FONT = 13
-const BAR_MIN_FONT = 9
+const BAR_MIN_FONT = 11
 const TITLE_FONT = 24
 const TITLE_MIN_FONT = 17
 
@@ -217,7 +218,7 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
       for (const layer of layers) {
         ctx.globalAlpha = layer.alpha
         ctx.textAlign = 'left'
-        ctx.fillStyle = withAlpha(text, 0.7)
+        ctx.fillStyle = withAlpha(text, LABEL_ALPHA)
         setFont(ctx, 500, font, options.fonts.text)
         ctx.fillText(`${layer.item.label} `, left + stat.x, baseline)
         ctx.fillStyle = text
@@ -324,7 +325,7 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
         drawMap(ctx, p.minimap, sampler.segmentAt(progress).index, sampler.path.pointAt(progress))
         ctx.fillStyle = withAlpha(text, 0.85)
         ctx.textAlign = 'left'
-        setFont(ctx, 500, 10, options.fonts.numeric)
+        setFont(ctx, 500, 11, options.fonts.numeric)
         ctx.fillText(`${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%`, map.x + 8, map.y + map.height - 6)
         ctx.restore()
 

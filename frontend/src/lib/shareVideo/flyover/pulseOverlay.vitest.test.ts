@@ -70,6 +70,16 @@ describe('createFlyoverPulseOverlay', () => {
     })
   })
 
+  it('keeps every text at least 11 design units (about 29 px at 1080 wide)', () => {
+    const data = makeOverlayTestData({
+      timeline: true,
+      heartRate: true 
+    })
+    const sizes = drawAt(data, (segments.introEnd + segments.travelEnd) / 2, 0.5).fontSizes()
+    expect(sizes.length).toBeGreaterThan(0)
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(((11 / 405) * 1080) - 1e-9)
+  })
+
   it('draws without a title', () => {
     const data = makeOverlayTestData({
       timeline: true,

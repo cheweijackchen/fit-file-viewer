@@ -21,7 +21,9 @@ const TOP_SCRIM_ALPHA = 0.6
 const FAINT_FILL_ALPHA = 0.08
 const FAINT_LINE_ALPHA = 0.45
 const DONE_FILL_ALPHA = 0.35
-const AXIS_ALPHA = 0.7
+const AXIS_ALPHA = 0.9
+/** Smallest text (design units, 405 wide = about 29 px at 1080): axis labels and the peak label. */
+const AUX_FONT = 11
 const SUBTITLE_ALPHA = 0.85
 
 function linePath(ctx: VideoContext2D, points: ProfilePoint[]) {
@@ -101,7 +103,7 @@ function drawReadouts(
   const total = ` / ${formatShareDistanceKm(totalKm)} km`
   const totalWidth = ctx.measureText(total).width
   ctx.save()
-  ctx.globalAlpha = 0.75
+  ctx.globalAlpha = 0.85
   ctx.fillText(total, right - totalWidth, layout.valueBaseline)
   ctx.restore()
   setFont(ctx, 700, 13 * u, options.fonts.numeric)
@@ -127,7 +129,7 @@ function drawPeak(
   ctx.lineTo(x + (4 * u), base)
   ctx.closePath()
   ctx.fill()
-  setFont(ctx, 500, 10 * u, options.fonts.numeric)
+  setFont(ctx, 500, AUX_FONT * u, options.fonts.numeric)
   const text = `${formatShareMeters(peak.elevationM)} m`
   const textWidth = ctx.measureText(text).width
   const chartRight = layout.chart.x + layout.chart.width
@@ -251,7 +253,7 @@ export function drawRibbonCard(
   const u = layout.unit
   ctx.fillStyle = overlayTextColor(options)
   ctx.globalAlpha = AXIS_ALPHA
-  setFont(ctx, 500, 10 * u, options.fonts.numeric)
+  setFont(ctx, 500, AUX_FONT * u, options.fonts.numeric)
   ctx.textAlign = 'left'
   ctx.fillText('0 km', layout.chart.x, layout.axisBaseline)
   ctx.textAlign = 'right'

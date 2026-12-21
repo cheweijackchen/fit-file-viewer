@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createElevationRibbonOverlay } from './elevationRibbonOverlay'
 import { createRibbonReader, ribbonTotalKm } from './elevationRibbonState'
+import { createRecordingContext } from './overlayTestContext'
 import type { ShareRenderData } from '../../shareImage/types'
 import type { ShareVideoOptions, VideoContext2D } from '../types'
 
@@ -150,5 +151,25 @@ describe('createElevationRibbonOverlay', () => {
       durationMs: 20000 
     }).draw(ctx, 0, frame)
     expect(texts).toEqual(['0:40:00 · 4.00 km'])
+  })
+
+  it('keeps every text at least 11 design units (about 29 px at 1080 wide)', () => {
+    const recording = createRecordingContext()
+    createElevationRibbonOverlay()({
+      data: makeData(true),
+      options: {
+        ...options,
+        labels: {} 
+      } as unknown as ShareVideoOptions,
+      size: SIZE,
+      durationMs: 20000 
+    }).draw(recording.ctx, 10000, {
+      progress: 0.5,
+      bearingDeg: 0,
+      markerAlpha: 1,
+    })
+    const sizes = recording.fontSizes()
+    expect(sizes.length).toBeGreaterThan(0)
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(((11 / 405) * 1080) - 1e-9)
   })
 })

@@ -13,7 +13,8 @@ import type { ShareVideoOptions, VideoContext2D } from '../types'
 const HEART_PATH = 'M19.5 12.6 12 20l-7.5-7.4A5 5 0 1 1 12 6a5 5 0 1 1 7.5 6.6Z'
 const HEART_VIEWBOX = 24
 const SCRIM_ALPHA = 0.85
-const MUTED_ALPHA = 0.85
+const MUTED_ALPHA = 0.9
+const CAPTION_ALPHA = 0.95
 const INACTIVE_ZONE_ALPHA = 0.5
 const TRACE_FADE_STOP = 0.7
 const TRACE_FADE_ALPHA = 0.7
@@ -85,7 +86,7 @@ function drawSide(ctx: VideoContext2D, layout: PulseLayout, options: ShareVideoO
   }
   ctx.save()
   ctx.textAlign = 'right'
-  ctx.globalAlpha *= 0.8
+  ctx.globalAlpha *= CAPTION_ALPHA
   setFont(ctx, 500, caption.size, options.fonts.numeric)
   const valueText = readout.caption.value
   const tail = valueText === null ? '' : ` ${valueText}`

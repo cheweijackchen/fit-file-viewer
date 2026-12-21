@@ -75,7 +75,7 @@ export function planPulseLayout(size: { width: number; height: number; }): Pulse
     caption: {
       right: rightEdge * s,
       baseline: (rowBottom - 7) * s,
-      size: 11 * s,
+      size: 12 * s,
       maxWidth: 190 * s,
     },
     zones: {

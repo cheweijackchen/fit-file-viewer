@@ -13,6 +13,7 @@ export interface RecordedCall {
  */
 export function createRecordingContext(canvasWidth = 1080) {
   const calls: RecordedCall[] = []
+  const fonts: string[] = []
   const state: Record<string, unknown> = {
     canvas: { width: canvasWidth },
     globalAlpha: 1,
@@ -36,6 +37,9 @@ export function createRecordingContext(canvasWidth = 1080) {
       }
     },
     set(target, prop: string, value) {
+      if (prop === 'font') {
+        fonts.push(String(value))
+      }
       target[prop] = value
       return true
     },
@@ -43,6 +47,8 @@ export function createRecordingContext(canvasWidth = 1080) {
   return {
     ctx,
     calls,
+    /** Pixel size of every font that was set. */
+    fontSizes: () => fonts.map(font => Number(/(\d+(?:\.\d+)?)px/.exec(font)?.[1])),
     texts: () => calls.filter(call => call.name === 'fillText').map(call => String(call.args[0])),
   }
 }
