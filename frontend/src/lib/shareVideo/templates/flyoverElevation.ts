@@ -1,10 +1,13 @@
 import { FLYOVER_DURATION, FLYOVER_VIDEO_SIZE } from './flyover'
 import { FLYOVER_DEFAULT_CAMERA_DISTANCE } from '../flyover/constants'
+import { createElevationRibbonOverlay } from '../flyover/elevationRibbonOverlay'
 import { createFlyoverRenderer } from '../flyover/flyoverRenderer'
 import { getFlyoverDefaultDurationMs } from '../flyover/flyoverTimeline'
 import type { VideoTemplate } from '../types'
 
-// TODO: placeholder shell, behaves like `flyover` (no overlay) until this template is implemented.
+const createOverlay = createElevationRibbonOverlay()
+
+/** The flyover with the title on top and a live elevation profile card at the bottom. */
 export const flyoverElevationTemplate: VideoTemplate = {
   id: 'flyoverElevation',
   size: FLYOVER_VIDEO_SIZE,
@@ -12,7 +15,7 @@ export const flyoverElevationTemplate: VideoTemplate = {
   duration: FLYOVER_DURATION,
   defaultDurationMs: data => getFlyoverDefaultDurationMs(data.stats.distanceKm),
   requirements: ['track'],
-  showsText: false,
+  showsText: true,
   supportsTrackPosition: false,
   supportsBackground: false,
   supportsCameraDistance: true,
@@ -24,5 +27,6 @@ export const flyoverElevationTemplate: VideoTemplate = {
       cameraDistance: options.cameraDistance ?? FLYOVER_DEFAULT_CAMERA_DISTANCE,
     },
     size: FLYOVER_VIDEO_SIZE,
+    createOverlay,
   }),
 }
