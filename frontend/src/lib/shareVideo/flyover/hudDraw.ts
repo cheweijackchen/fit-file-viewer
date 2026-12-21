@@ -14,6 +14,8 @@ const CELL_ALPHA = 0.78
 const FRAME_LINE_ALPHA = 0.35
 const DIM_TEXT_ALPHA = 0.85
 const EDGE_FADE_UNITS = 30
+/** Tape ticks closer than this (design units) to the readout box are left out, so they do not show through it. */
+const TAPE_READOUT_CLEARANCE = 6
 
 interface HudDrawParams {
   ctx: VideoContext2D;
@@ -126,6 +128,9 @@ function drawAltitudeTape({ ctx, layout, readings, options, frameWidth }: HudDra
   setFont(ctx, 500, 10 * unit, options.fonts.numeric)
   for (const tick of altitudeTicks(readings.altitudeM, (tape.height / 2) / pxPerMeter, stepM, labelEvery)) {
     const y = centerY - (tick.offsetM * pxPerMeter)
+    if (Math.abs(y - centerY) < (readout.height / 2) + (TAPE_READOUT_CLEARANCE * unit)) {
+      continue
+    }
     ctx.save()
     ctx.globalAlpha *= edgeFade(y - centerY, tape.height / 2, EDGE_FADE_UNITS * unit)
     strokeLine(ctx, right - ((tick.labeled ? 16 : 10) * unit), y, right, y)
@@ -275,14 +280,18 @@ function drawReadouts({ ctx, layout, readings, options, frameWidth }: HudDrawPar
     ctx.fillText(truncateText(cell.label, rect.width - (20 * unit), value => ctx.measureText(value).width), left, rect.y + (18 * unit))
     ctx.fillStyle = white
     setFont(ctx, 700, 15 * unit, options.fonts.numeric)
-    const slot = measureFixedText(ctx, cell.widest)
     const baseline = rect.y + (40 * unit)
-    fillFixedTextRight(ctx, cell.value, left + slot, baseline)
+    const valueWidth = measureFixedText(ctx, cell.value)
+    if (/\d/.test(cell.value)) {
+      fillFixedTextRight(ctx, cell.value, left + valueWidth, baseline)
+    } else {
+      ctx.fillText(cell.value, left, baseline)
+    }
     if (cell.unit) {
       setFont(ctx, 500, 10 * unit, options.fonts.numeric)
       ctx.save()
       ctx.globalAlpha *= DIM_TEXT_ALPHA
-      ctx.fillText(` ${cell.unit}`, left + slot, baseline)
+      ctx.fillText(` ${cell.unit}`, left + valueWidth, baseline)
       ctx.restore()
     }
   })

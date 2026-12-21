@@ -8,8 +8,6 @@ export interface HudCell {
   label: string;
   value: string;
   unit: string;
-  /** The widest text this cell can show, to reserve its width so the numbers never shift the layout. */
-  widest: string;
 }
 
 /** What the HUD shows at one moment of the flight. */
@@ -45,13 +43,12 @@ export function resolveHudReadings(
     totalKm,
     ascentM,
     cells: sample
-      ? timelineCells(labels, sample, hasHeartRate, data.stats.durationSec)
+      ? timelineCells(labels, sample, hasHeartRate)
       : [
         {
           label: labels.distance,
           value: formatShareDistanceKm(distanceKm),
           unit: 'km',
-          widest: formatShareDistanceKm(Math.max(totalKm, 0)).replace(/\d/g, '0') 
         },
         ...(ascentM === null
           ? []
@@ -59,38 +56,33 @@ export function resolveHudReadings(
             label: labels.ascent,
             value: String(Math.round(ascentM)),
             unit: 'm',
-            widest: '0000' 
           }]),
       ],
   }
 }
 
-function timelineCells(labels: ShareLabels, sample: ActivitySample, hasHeartRate: boolean, durationSec: number): HudCell[] {
+function timelineCells(labels: ShareLabels, sample: ActivitySample, hasHeartRate: boolean): HudCell[] {
   const last: HudCell = hasHeartRate
     ? {
       label: labels.heartRate,
       value: sample.heartRate === null ? '--' : String(Math.round(sample.heartRate)),
       unit: 'bpm',
-      widest: '000' 
     }
     : {
       label: labels.speed,
       value: formatVideoSpeed(sample.speedKmh),
       unit: 'km/h',
-      widest: '00.0' 
     }
   return [
     {
       label: labels.time,
       value: formatShareDuration(sample.elapsedSec),
       unit: '',
-      widest: formatShareDuration(Math.max(durationSec, sample.elapsedSec)).replace(/\d/g, '0')
     },
     {
       label: labels.pace,
       value: formatVideoPace(sample.paceSecPerKm),
       unit: '/km',
-      widest: '00:00' 
     },
     last,
   ]

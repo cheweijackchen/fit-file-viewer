@@ -74,10 +74,6 @@ describe('resolveHudReadings with a timeline', () => {
     ])
   })
 
-  it('reserves the width of the whole duration (ten hours need two hour digits)', () => {
-    expect(resolveHudReadings(makeData(120), LABELS, 0.4, SAMPLE).cells[0].widest).toBe('00:00:00')
-  })
-
   it('swaps the heart rate for the speed when the activity has none', () => {
     const cells = resolveHudReadings(makeData(null), LABELS, 0.4, SAMPLE).cells
     expect(cells[2]).toMatchObject({
