@@ -3,6 +3,7 @@ import {
   FLYOVER_MARKER_SCREEN_Y,
   FLYOVER_MAX_VERTICAL_ACCEL_MPS2,
   FLYOVER_MAX_VERTICAL_SPEED_MPS,
+  FLYOVER_PITCH,
   FLYOVER_PITCH_MIN,
   MAP_VERTICAL_FOV_RAD,
 } from './constants'
@@ -62,14 +63,14 @@ describe('terrain occlusion avoidance', () => {
   it('keeps the follow pitch when nothing is in the way', () => {
     const camera = build(flat)
     for (const { frame } of travelFrames(camera)) {
-      expect(frame.camera.pitchDeg).toBeCloseTo(60, 9)
+      expect(frame.camera.pitchDeg).toBeCloseTo(FLYOVER_PITCH.follow, 9)
       expect(frame.markerAlpha).toBe(1)
     }
   })
 
   it('does not change anything without terrain data', () => {
     for (const { frame } of travelFrames(build(null))) {
-      expect(frame.camera.pitchDeg).toBe(60)
+      expect(frame.camera.pitchDeg).toBe(FLYOVER_PITCH.follow)
       expect(frame.groundFromTerrain).toBe(false)
     }
   })
@@ -79,11 +80,11 @@ describe('terrain occlusion avoidance', () => {
 
   it('raises the camera before a ridge that would hide the route, within the pitch limits', () => {
     const pitches = frames.map(f => f.frame.camera.pitchDeg)
-    expect(Math.min(...pitches)).toBeLessThan(55)
+    expect(Math.min(...pitches)).toBeLessThan(FLYOVER_PITCH.follow - 1)
     expect(Math.min(...pitches)).toBeGreaterThanOrEqual(FLYOVER_PITCH_MIN)
     // Starts and ends at the normal follow pitch, away from the ridge.
-    expect(pitches[0]).toBeCloseTo(60, 6)
-    expect(pitches[pitches.length - 1]).toBeCloseTo(60, 6)
+    expect(pitches[0]).toBeCloseTo(FLYOVER_PITCH.follow, 6)
+    expect(pitches[pitches.length - 1]).toBeCloseTo(FLYOVER_PITCH.follow, 6)
   })
 
   it('leaves a clear line of sight to the moving point wherever the pitch was not pinned at its limit', () => {

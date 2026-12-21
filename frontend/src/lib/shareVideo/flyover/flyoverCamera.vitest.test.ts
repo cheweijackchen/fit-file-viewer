@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FLYOVER_FLAT_HOLD_SECONDS, FLYOVER_MAX_TURN_DEG_PER_SEC, MAP_VERTICAL_FOV_RAD } from './constants'
+import { FLYOVER_FLAT_HOLD_SECONDS, FLYOVER_MAX_TURN_DEG_PER_SEC, FLYOVER_PITCH, MAP_VERTICAL_FOV_RAD } from './constants'
 import { createFlyoverCamera, travelProgress } from './flyoverCamera'
 import { computeFlyoverSegments, getFlyoverDefaultDurationMs } from './flyoverTimeline'
 import { toLocal } from './geo'
@@ -106,7 +106,7 @@ describe('createFlyoverCamera', () => {
     expect(start.target.lng).toBeCloseTo(track[0].lng, 5)
     expect(start.target.lat).toBeCloseTo(track[0].lat, 5)
     expect(start.distanceM).toBeCloseTo(camera.followDistanceM)
-    expect(start.pitchDeg).toBeCloseTo(60)
+    expect(start.pitchDeg).toBeCloseTo(FLYOVER_PITCH.follow)
 
     const panorama = camera.frameAt(SEGMENTS.outroEnd)
     expect(panorama.progress).toBe(1)

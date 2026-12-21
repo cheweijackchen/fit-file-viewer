@@ -24,7 +24,7 @@ export const FLYOVER_SECONDS_PER_KM = 1.5
 /** Camera pitch (degrees from straight down) at the start and end of each part. */
 export const FLYOVER_PITCH = {
   introStart: 40,
-  follow: 60,
+  follow: 65,
   outroEnd: 45,
   /** Top-down. */
   flat: 0,
