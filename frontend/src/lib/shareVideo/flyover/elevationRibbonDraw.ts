@@ -1,3 +1,4 @@
+import { type AscentTransitionState, ascentTransitionState } from './elevationAscentTransition'
 import {
   distanceToX,
   elevationRange,
@@ -25,6 +26,13 @@ const AXIS_ALPHA = 0.9
 /** Smallest text (design units, 405 wide = about 29 px at 1080): axis labels and the peak label. */
 const AUX_FONT = 11
 const SUBTITLE_ALPHA = 0.85
+const SWEEP_ALPHA = 0.4
+
+/** The closing swap from elevation to total ascent: the total in meters and how far along the swap is (0 = not started). */
+export interface RibbonAscent {
+  totalM: number;
+  t: number;
+}
 
 function linePath(ctx: VideoContext2D, points: ProfilePoint[]) {
   ctx.beginPath()
@@ -72,32 +80,114 @@ export function drawRibbonHeader(
   ctx.restore()
 }
 
+/** Arrow pointing up, tip at (x, tipY); the track color. */
+function drawUpArrow(ctx: VideoContext2D, x: number, tipY: number, u: number, color: string) {
+  ctx.save()
+  ctx.strokeStyle = color
+  ctx.lineWidth = 2.2 * u
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  ctx.beginPath()
+  ctx.moveTo(x, tipY + (11 * u))
+  ctx.lineTo(x, tipY)
+  ctx.moveTo(x - (4.5 * u), tipY + (4.5 * u))
+  ctx.lineTo(x, tipY)
+  ctx.lineTo(x + (4.5 * u), tipY + (4.5 * u))
+  ctx.stroke()
+  ctx.restore()
+}
+
+function drawMetersValue(ctx: VideoContext2D, layout: RibbonLayout, meters: number, slot: number, options: ShareVideoOptions, offsetY: number, alpha: number) {
+  const u = layout.unit
+  const left = layout.card.x + layout.pad.x
+  ctx.save()
+  ctx.globalAlpha = alpha
+  setFont(ctx, 700, 30 * u, options.fonts.numeric)
+  fillFixedTextRight(ctx, formatShareMeters(meters), left + slot, layout.valueBaseline + offsetY)
+  ctx.globalAlpha = alpha * AXIS_ALPHA
+  setFont(ctx, 500, 14 * u, options.fonts.numeric)
+  ctx.fillText(' m', left + slot, layout.valueBaseline + offsetY)
+  ctx.restore()
+}
+
+/** The big number row on the card's left: the altitude, which gives way to the total ascent, an up arrow and its label once the walk ends. */
+function drawValueRow(
+  ctx: VideoContext2D,
+  layout: RibbonLayout,
+  reading: RibbonReading,
+  peakM: number,
+  ascent: RibbonAscent | null,
+  options: ShareVideoOptions,
+) {
+  const u = layout.unit
+  const left = layout.card.x + layout.pad.x
+  const rowHeight = 30 * u
+  const swap: AscentTransitionState | null = ascent && ascent.t > 0 ? ascentTransitionState(ascent.t) : null
+
+  // A slot as wide as the widest value shown here, so the unit never shifts.
+  setFont(ctx, 700, 30 * u, options.fonts.numeric)
+  const slot = Math.max(
+    measureFixedText(ctx, formatShareMeters(peakM)),
+    ascent ? measureFixedText(ctx, formatShareMeters(ascent.totalM)) : 0,
+  )
+  setFont(ctx, 500, 14 * u, options.fonts.numeric)
+  const unitWidth = ctx.measureText(' m').width
+  const label = options.labels?.ascent
+  setFont(ctx, 600, 12 * u, options.fonts.text)
+  const labelWidth = label ? ctx.measureText(label).width : 0
+  const arrowX = left + slot + unitWidth + (14 * u)
+  const labelX = arrowX + (8 * u)
+
+  if (!swap || !ascent) {
+    if (reading.elevationM !== null) {
+      drawMetersValue(ctx, layout, reading.elevationM, slot, options, 0, 1)
+    }
+    return
+  }
+
+  // Everything that slides is cut to this row, so it looks like dropping out of / rising into the card.
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(left - (2 * u), layout.valueBaseline - (rowHeight * 0.95), slot + unitWidth + (28 * u) + labelWidth, rowHeight * 1.15)
+  ctx.clip()
+  if (reading.elevationM !== null && swap.elevation.alpha > 0) {
+    drawMetersValue(ctx, layout, reading.elevationM, slot, options, swap.elevation.shift * rowHeight, swap.elevation.alpha)
+  }
+  if (swap.count.alpha > 0) {
+    drawMetersValue(ctx, layout, ascent.totalM * swap.count.factor, slot, options, swap.count.shift * rowHeight * 0.5, swap.count.alpha)
+  }
+  if (swap.arrow.alpha > 0) {
+    ctx.globalAlpha = swap.arrow.alpha
+    drawUpArrow(ctx, arrowX, layout.valueBaseline - (12 * u) + (swap.arrow.rise * rowHeight), u, options.trackColor)
+  }
+  ctx.restore()
+
+  if (label && swap.labelAlpha > 0) {
+    ctx.save()
+    ctx.globalAlpha = swap.labelAlpha * AXIS_ALPHA
+    setFont(ctx, 600, 12 * u, options.fonts.text)
+    ctx.textAlign = 'left'
+    ctx.fillText(label, labelX, layout.valueBaseline - ((1 - swap.labelAlpha) * 4 * u))
+    ctx.restore()
+  }
+}
+
 function drawReadouts(
   ctx: VideoContext2D,
   layout: RibbonLayout,
   reading: RibbonReading,
   totalKm: number,
   peakM: number,
+  ascent: RibbonAscent | null,
   options: ShareVideoOptions,
 ) {
   const u = layout.unit
-  const left = layout.card.x + layout.pad.x
   const right = layout.card.x + layout.card.width - layout.pad.x
   ctx.textAlign = 'left'
   ctx.fillStyle = overlayTextColor(options)
 
-  // Current elevation: a slot as wide as the highest value, so the unit never shifts.
-  const valueSize = 30 * u
-  setFont(ctx, 700, valueSize, options.fonts.numeric)
-  const slot = measureFixedText(ctx, formatShareMeters(peakM))
-  if (reading.elevationM !== null) {
-    fillFixedTextRight(ctx, formatShareMeters(reading.elevationM), left + slot, layout.valueBaseline)
-    ctx.save()
-    ctx.globalAlpha = AXIS_ALPHA
-    setFont(ctx, 500, 14 * u, options.fonts.numeric)
-    ctx.fillText(' m', left + slot, layout.valueBaseline)
-    ctx.restore()
-  }
+  drawValueRow(ctx, layout, reading, peakM, ascent, options)
+  ctx.textAlign = 'left'
 
   // Walked / total km, right aligned; the walked part is the track color.
   setFont(ctx, 500, 13 * u, options.fonts.numeric)
@@ -156,6 +246,42 @@ export function prepareRibbonProfile(layout: RibbonLayout, data: ShareRenderData
   }
 }
 
+/** A soft light bar over the filled part of the profile (clipped to it), at `sweep.position` of the plot width. */
+function drawSweep(
+  ctx: VideoContext2D,
+  layout: RibbonLayout,
+  points: ProfilePoint[],
+  bottom: number,
+  sweep: AscentTransitionState['sweep'],
+  options: ShareVideoOptions,
+) {
+  const { chart, unit: u } = layout
+  const centerX = chart.x + (chart.width * sweep.position)
+  ctx.save()
+  areaPath(ctx, points, bottom)
+  ctx.clip()
+  ctx.fillStyle = overlayTextColor(options)
+  const bands = [
+    {
+      half: 26 * u,
+      alpha: 0.25 
+    },
+    {
+      half: 14 * u,
+      alpha: 0.4 
+    },
+    {
+      half: 5 * u,
+      alpha: 0.7 
+    },
+  ]
+  for (const band of bands) {
+    ctx.globalAlpha = SWEEP_ALPHA * sweep.alpha * band.alpha
+    ctx.fillRect(centerX - band.half, chart.y - (20 * u), band.half * 2, chart.height + (40 * u))
+  }
+  ctx.restore()
+}
+
 function drawProfile(
   ctx: VideoContext2D,
   layout: RibbonLayout,
@@ -163,6 +289,7 @@ function drawProfile(
   profile: RibbonProfile,
   reading: RibbonReading,
   totalKm: number,
+  sweep: AscentTransitionState['sweep'] | null,
   options: ShareVideoOptions,
 ) {
   const u = layout.unit
@@ -202,6 +329,9 @@ function drawProfile(
     ctx.lineWidth = 2.2 * u
     linePath(ctx, points)
     ctx.stroke()
+    if (sweep && sweep.alpha > 0) {
+      drawSweep(ctx, layout, points, bottom, sweep, options)
+    }
     ctx.restore()
   }
 
@@ -232,7 +362,7 @@ function drawProfile(
   return peak.elevationM
 }
 
-/** The bottom card: current elevation, walked / total km, the elevation profile and its axis. */
+/** The bottom card: current elevation (the total ascent once the swap `ascent` describes has run), walked / total km, the elevation profile and its axis. */
 export function drawRibbonCard(
   ctx: VideoContext2D,
   layout: RibbonLayout,
@@ -240,6 +370,7 @@ export function drawRibbonCard(
   profile: RibbonProfile,
   reading: RibbonReading,
   totalKm: number,
+  ascent: RibbonAscent | null,
   options: ShareVideoOptions,
 ) {
   ctx.save()
@@ -248,8 +379,9 @@ export function drawRibbonCard(
   roundedRectPath(ctx, layout.card, layout.radius)
   ctx.fill()
 
-  const peakM = drawProfile(ctx, layout, data, profile, reading, totalKm, options)
-  drawReadouts(ctx, layout, reading, totalKm, peakM, options)
+  const sweep = ascent && ascent.t > 0 ? ascentTransitionState(ascent.t).sweep : null
+  const peakM = drawProfile(ctx, layout, data, profile, reading, totalKm, sweep, options)
+  drawReadouts(ctx, layout, reading, totalKm, peakM, ascent, options)
 
   const u = layout.unit
   ctx.fillStyle = overlayTextColor(options)

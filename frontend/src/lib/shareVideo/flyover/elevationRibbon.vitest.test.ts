@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createElevationRibbonOverlay } from './elevationRibbonOverlay'
 import { createRibbonReader, ribbonTotalKm } from './elevationRibbonState'
-import { createRecordingContext } from './overlayTestContext'
+import { createRecordingContext, OVERLAY_TEST_OPTIONS } from './overlayTestContext'
 import type { ShareRenderData } from '../../shareImage/types'
 import type { ShareVideoOptions, VideoContext2D } from '../types'
 
@@ -204,5 +204,106 @@ describe('createElevationRibbonOverlay', () => {
     const sizes = recording.fontSizes()
     expect(sizes.length).toBeGreaterThan(0)
     expect(Math.min(...sizes)).toBeGreaterThanOrEqual(((11 / 405) * 1080) - 1e-9)
+  })
+})
+
+describe('elevation → total ascent swap', () => {
+  const DURATION = 20000
+  const withAscent = {
+    ...options,
+    labels: { ascent: 'Ascent' } 
+  } as unknown as ShareVideoOptions
+
+  function drawAt(tMs: number, data = makeData(true), opts = withAscent) {
+    const overlay = createElevationRibbonOverlay()({
+      data,
+      options: opts,
+      size: SIZE,
+      durationMs: DURATION 
+    })
+    const recording = createRecordingContext()
+    overlay.draw(recording.ctx, tMs, {
+      progress: 1,
+      bearingDeg: 0,
+      markerAlpha: 1 
+    })
+    return recording
+  }
+
+  function travelEnd() {
+    return createRibbonReader(makeData(true), DURATION).travelEndMs
+  }
+
+  it('shows the elevation and no ascent label before the walk ends', () => {
+    const texts = drawAt(travelEnd() - 1).texts()
+    expect(texts).toContain('1,400')
+    expect(texts).not.toContain('Ascent')
+    expect(texts).not.toContain('90')
+  })
+
+  it('shows the total ascent and the label, not the elevation, once it has settled', () => {
+    for (const tMs of [travelEnd() + 1200, DURATION]) {
+      const texts = drawAt(tMs).texts()
+      expect(texts).toContain('90')
+      expect(texts).toContain('Ascent')
+      expect(texts).not.toContain('1,400')
+    }
+  })
+
+  it('draws the arrow in the track color once it settles', () => {
+    const recording = drawAt(DURATION)
+    expect(recording.calls.some(call => call.name === 'stroke')).toBe(true)
+  })
+
+  it('is the final state at the thumbnail time (video end)', () => {
+    expect(drawAt(DURATION).texts()).toContain('90')
+  })
+
+  it('draws the same pixels for the same time, whatever was drawn before', () => {
+    const overlay = createElevationRibbonOverlay()({
+      data: makeData(true),
+      options: withAscent,
+      size: SIZE,
+      durationMs: DURATION 
+    })
+    const frame = {
+      progress: 1,
+      bearingDeg: 0,
+      markerAlpha: 1 
+    }
+    const first = createRecordingContext()
+    overlay.draw(first.ctx, travelEnd() + 600, frame)
+    const warm = createRecordingContext()
+    overlay.draw(warm.ctx, DURATION, frame)
+    const again = createRecordingContext()
+    overlay.draw(again.ctx, travelEnd() + 600, frame)
+    expect(again.texts()).toEqual(first.texts())
+  })
+
+  it('counts through values between 0 and the total in the middle of the swap', () => {
+    const texts = drawAt(travelEnd() + 780).texts()
+    const counted = texts.map(t => Number(t.replace(/,/g, ''))).filter(n => Number.isFinite(n) && n >= 0 && n <= 90 * 1.05)
+    expect(counted.length).toBeGreaterThan(0)
+  })
+
+  it('keeps showing the elevation when there is no total ascent', () => {
+    const data = makeData(true)
+    const flat = {
+      ...data,
+      stats: {
+        ...data.stats,
+        ascentM: 0 
+      } 
+    }
+    const texts = drawAt(DURATION, flat).texts()
+    expect(texts).toContain('1,400')
+    expect(texts).not.toContain('Ascent')
+  })
+
+  it('keeps every text at least 11 design units during and after the swap', () => {
+    for (const offset of [100, 300, 600, 900, 1200, 5000]) {
+      const sizes = drawAt(travelEnd() + offset, makeData(true), OVERLAY_TEST_OPTIONS).fontSizes()
+      expect(Math.min(...sizes)).toBeGreaterThanOrEqual(((11 / 405) * 1080) - 1e-9)
+    }
   })
 })

@@ -28,6 +28,8 @@ export function createRibbonReader(data: ShareRenderData, durationMs: number) {
   const { durationSec } = data.stats
   return {
     totalKm,
+    /** Video time at which the walk ends and the outro starts. */
+    travelEndMs: sampler.segments.travelEnd,
     readAt(progress: number): RibbonReading {
       const p = Math.min(1, Math.max(0, progress))
       const sample = sampler.sampleAt(p)
