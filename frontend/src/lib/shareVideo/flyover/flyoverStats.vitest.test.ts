@@ -5,7 +5,7 @@ import { createFlyoverStatsOverlay, measureFlyoverStatsBounds } from './flyoverS
 import { createFlyoverStatsState } from './flyoverStatsState'
 import { computeFlyoverSegments } from './flyoverTimeline'
 import type { ShareRenderData, TrackTimelinePoint } from '../../shareImage/types'
-import { chooseStatsArrangement, chooseStatsPosition, resolveStatsChoice, resolveStatsOffset, STATS_LAYOUTS, statsSliderSpec, offsetToSlider } from '../statsPosition'
+import { applyStatsPlacement, chooseStatsArrangement, chooseStatsPosition, resolveStatsPlacementChoice, resolveStatsOffset, STATS_LAYOUTS, statsSliderSpec, offsetToSlider } from '../statsPosition'
 import { flyoverStatsTemplate } from '../templates/flyoverStats'
 import type { ShareStatKey, ShareVideoOptions, StatsOffset, StatsPosition, VideoContext2D } from '../types'
 
@@ -510,75 +510,93 @@ describe('stats choice helpers', () => {
     expect(flyoverStatsTemplate.statsOffsetBounds).toBeTypeOf('function')
   })
 
-  it('defaults to a row at the top', () => {
-    expect(resolveStatsChoice(STATS_LAYOUTS, undefined)).toEqual({
+  it('defaults to a row at the top, and falls back to defaults for an invalid stored placement', () => {
+    expect(resolveStatsPlacementChoice(STATS_LAYOUTS, undefined)).toEqual({
       arrangement: 'row',
-      position: 'top',
-      offset: {
-        x: 0,
-        y: 0 
-      } 
+      position: 'top' 
     })
-    expect(resolveStatsChoice(STATS_LAYOUTS, { arrangement: 'column' }).position).toBe('topLeft')
+    expect(resolveStatsPlacementChoice(STATS_LAYOUTS, { arrangement: 'column' }).position).toBe('topLeft')
+    expect(resolveStatsPlacementChoice(STATS_LAYOUTS, {
+      arrangement: 'diagonal' as never,
+      positions: { row: 'topLeft' } 
+    })).toEqual({
+      arrangement: 'row',
+      position: 'top' 
+    })
+    expect(resolveStatsPlacementChoice(STATS_LAYOUTS, {
+      arrangement: 'column',
+      positions: { column: 'bottom' } 
+    }).position).toBe('topLeft')
   })
 
-  it('resets the offset when the position changes, but not when the same one is picked again', () => {
+  it('keeps the same placement object when the same position or arrangement is picked again', () => {
     const tuned = {
       arrangement: 'column',
-      positions: { column: 'topLeft' },
-      offset: {
-        x: 50,
-        y: -20 
-      } 
+      positions: { column: 'topLeft' } 
     } as const
+    expect(chooseStatsPosition(STATS_LAYOUTS, tuned, 'topLeft')).toBe(tuned)
+    expect(chooseStatsArrangement(STATS_LAYOUTS, tuned, 'column')).toBe(tuned)
     expect(chooseStatsPosition(STATS_LAYOUTS, tuned, 'bottomRight')).toEqual({
       arrangement: 'column',
       positions: { column: 'bottomRight' },
-      offset: {
+    })
+  })
+
+  it('applyStatsPlacement resets that template\'s offset only when the placement changes, without mutating', () => {
+    const placements = {
+      a: {
+        arrangement: 'column',
+        positions: { column: 'topLeft' } 
+      } 
+    } as const
+    const offsets = {
+      a: {
+        x: 50,
+        y: -20 
+      },
+      b: {
+        x: 1,
+        y: 2 
+      } 
+    }
+    const unchanged = applyStatsPlacement(placements, offsets, 'a', placements.a)
+    expect(unchanged.placements).toBe(placements)
+    expect(unchanged.offsets).toBe(offsets)
+
+    const next = applyStatsPlacement(placements, offsets, 'a', chooseStatsPosition(STATS_LAYOUTS, placements.a, 'bottomRight'))
+    expect(next.placements.a?.positions?.column).toBe('bottomRight')
+    expect(next.offsets).toEqual({
+      a: {
         x: 0,
         y: 0 
       },
+      b: {
+        x: 1,
+        y: 2 
+      } 
     })
-    expect(chooseStatsPosition(STATS_LAYOUTS, tuned, 'topLeft')).toBe(tuned)
+    expect(offsets.a).toEqual({
+      x: 50,
+      y: -20 
+    })
+    expect(placements.a.positions.column).toBe('topLeft')
   })
 
-  it('restores the position of each arrangement when switching back, resetting the offset every time', () => {
+  it('restores the position of each arrangement when switching back', () => {
     let choice = chooseStatsPosition(STATS_LAYOUTS, undefined, 'bottom')
-    choice = {
-      ...choice,
-      offset: {
-        x: 10,
-        y: 20 
-      } 
-    }
-    choice = chooseStatsArrangement(choice, 'column')
-    expect(resolveStatsChoice(STATS_LAYOUTS, choice)).toEqual({
+    choice = chooseStatsArrangement(STATS_LAYOUTS, choice, 'column')
+    expect(resolveStatsPlacementChoice(STATS_LAYOUTS, choice)).toEqual({
       arrangement: 'column',
-      position: 'topLeft',
-      offset: {
-        x: 0,
-        y: 0 
-      } 
+      position: 'topLeft' 
     })
     choice = chooseStatsPosition(STATS_LAYOUTS, choice, 'bottomRight')
-    choice = {
-      ...choice,
-      offset: {
-        x: -5,
-        y: 5 
-      } 
-    }
-    choice = chooseStatsArrangement(choice, 'row')
-    expect(resolveStatsChoice(STATS_LAYOUTS, choice)).toEqual({
+    choice = chooseStatsArrangement(STATS_LAYOUTS, choice, 'row')
+    expect(resolveStatsPlacementChoice(STATS_LAYOUTS, choice)).toEqual({
       arrangement: 'row',
-      position: 'bottom',
-      offset: {
-        x: 0,
-        y: 0 
-      } 
+      position: 'bottom' 
     })
-    choice = chooseStatsArrangement(choice, 'column')
-    expect(resolveStatsChoice(STATS_LAYOUTS, choice).position).toBe('bottomRight')
+    choice = chooseStatsArrangement(STATS_LAYOUTS, choice, 'column')
+    expect(resolveStatsPlacementChoice(STATS_LAYOUTS, choice).position).toBe('bottomRight')
   })
 })
 

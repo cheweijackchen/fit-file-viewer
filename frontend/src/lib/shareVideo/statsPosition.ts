@@ -76,43 +76,41 @@ export function resolveStatsPlacement(
   }
 }
 
-/** What the user chose for one template; missing parts fall back to the template defaults / no shift. */
-export interface StatsChoice {
+type StatsLayouts = Record<StatsArrangement, readonly StatsPosition[]>
+
+/** What the user chose for one template's placement; missing parts fall back to the template defaults. Independent of the offset. */
+export interface StatsPlacementChoice {
   arrangement?: StatsArrangement;
   /** The last position of every arrangement, so switching back restores it. */
   positions?: Partial<Record<StatsArrangement, StatsPosition>>;
-  offset?: StatsOffset;
 }
 
-/** The placement a choice stands for, valid for `layouts`. */
-export function resolveStatsChoice(layouts: Record<StatsArrangement, readonly StatsPosition[]>, choice: StatsChoice | undefined) {
+/** The valid placement a choice stands for, for `layouts`. */
+export function resolveStatsPlacementChoice(layouts: StatsLayouts, choice: StatsPlacementChoice | undefined) {
   const { arrangement } = resolveStatsPlacement(layouts, choice?.arrangement, undefined)
   const { position } = resolveStatsPlacement(layouts, arrangement, choice?.positions?.[arrangement])
   return {
     arrangement,
-    position,
-    offset: resolveStatsOffset(choice?.offset),
+    position 
   }
 }
 
-/** Next choice after picking an arrangement: its remembered position comes back, the offset (relative to the old anchor) restarts. */
-export function chooseStatsArrangement(previous: StatsChoice | undefined, arrangement: StatsArrangement): StatsChoice {
-  return previous?.arrangement === arrangement ? previous : {
+/** Next choice after picking an arrangement (its remembered position comes back); the same object when nothing changes. */
+export function chooseStatsArrangement(layouts: StatsLayouts, previous: StatsPlacementChoice | undefined, arrangement: StatsArrangement): StatsPlacementChoice | undefined {
+  if (resolveStatsPlacementChoice(layouts, previous).arrangement === arrangement) {
+    return previous
+  }
+  return {
     ...previous,
-    arrangement,
-    offset: NO_STATS_OFFSET 
+    arrangement 
   }
 }
 
-/** Next choice after picking a position of the current arrangement: remembered for it, the offset restarts. */
-export function chooseStatsPosition(
-  layouts: Record<StatsArrangement, readonly StatsPosition[]>,
-  previous: StatsChoice | undefined,
-  position: StatsPosition,
-): StatsChoice {
-  const current = resolveStatsChoice(layouts, previous)
+/** Next choice after picking a position of the current arrangement (remembered for it); the same object when nothing changes. */
+export function chooseStatsPosition(layouts: StatsLayouts, previous: StatsPlacementChoice | undefined, position: StatsPosition): StatsPlacementChoice | undefined {
+  const current = resolveStatsPlacementChoice(layouts, previous)
   if (current.position === position) {
-    return previous ?? {}
+    return previous
   }
   return {
     ...previous,
@@ -121,6 +119,33 @@ export function chooseStatsPosition(
       ...previous?.positions,
       [current.arrangement]: position 
     },
-    offset: NO_STATS_OFFSET,
+  }
+}
+
+/**
+ * Stores a new placement for template `id` and restarts its offset (it is relative to the old anchor), without mutating the maps.
+ * A placement that is unchanged (same reference) leaves both maps as they are.
+ */
+export function applyStatsPlacement<K extends string>(
+  placements: Partial<Record<K, StatsPlacementChoice>>,
+  offsets: Partial<Record<K, StatsOffset>>,
+  id: K,
+  next: StatsPlacementChoice | undefined,
+) {
+  if (next === placements[id]) {
+    return {
+      placements,
+      offsets 
+    }
+  }
+  return {
+    placements: {
+      ...placements,
+      [id]: next 
+    },
+    offsets: {
+      ...offsets,
+      [id]: NO_STATS_OFFSET 
+    },
   }
 }

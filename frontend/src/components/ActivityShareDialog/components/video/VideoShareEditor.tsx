@@ -7,12 +7,13 @@ import { buildFontSampleText } from '@/lib/shareImage/format'
 import { resolveShareFonts } from '@/lib/shareImage/resolveStyle'
 import type { ShareLabels, ShareRenderData, ShareTextColorId } from '@/lib/shareImage/types'
 import { getAvailableStatKeys, getDefaultStatKeys } from '@/lib/shareVideo/statSelection'
-import { chooseStatsArrangement, chooseStatsPosition, resolveStatsChoice, type StatsChoice } from '@/lib/shareVideo/statsPosition'
+import { applyStatsPlacement, chooseStatsArrangement, chooseStatsPosition, resolveStatsOffset, resolveStatsPlacementChoice, type StatsPlacementChoice } from '@/lib/shareVideo/statsPosition'
 import { VIDEO_TEMPLATES } from '@/lib/shareVideo/templates'
 import type {
   FlyoverCameraDistance,
   ShareStatKey,
   ShareVideoTemplateId,
+  StatsOffset,
   VideoBackground,
   VideoBackgroundKind,
   VideoTemplate,
@@ -62,7 +63,8 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
   const [trackPosition, setTrackPosition] = useState<VideoTrackPosition>('center')
   const [cameraDistance, setCameraDistance] = useState<FlyoverCameraDistance>('standard')
   // Templates have different position choices, so each remembers its own.
-  const [statsChoices, setStatsChoices] = useState<Partial<Record<ShareVideoTemplateId, StatsChoice>>>({})
+  const [statsPlacements, setStatsPlacements] = useState<Partial<Record<ShareVideoTemplateId, StatsPlacementChoice>>>({})
+  const [statsOffsets, setStatsOffsets] = useState<Partial<Record<ShareVideoTemplateId, StatsOffset>>>({})
   const [selectedStats, setSelectedStats] = useState<ShareStatKey[]>(() => getDefaultStatKeys(data.stats))
   // Each template remembers its own length. `draft` follows the slider live; renderers are rebuilt only for the released value.
   const [chosenDurations, setChosenDurations] = useState<Partial<Record<ShareVideoTemplateId, number>>>({})
@@ -74,7 +76,7 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
   const durationMs = durations[template.id]
   const draftMs = draft?.id === template.id ? draft.ms : durationMs
   const statsLayouts = template.statsLayouts
-  const stats = statsLayouts ? resolveStatsChoice(statsLayouts, statsChoices[template.id]) : undefined
+  const statsPlacement = statsLayouts ? resolveStatsPlacementChoice(statsLayouts, statsPlacements[template.id]) : undefined
   const backgroundImage = useBackgroundImage(template.size)
   const { image } = backgroundImage
 
@@ -116,9 +118,17 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
     durations,
     trackPosition,
     cameraDistance,
-    statsChoices,
+    statsPlacements,
+    statsOffsets,
     fontsKey,
   })
+
+  // A new placement restarts that template's offset in the same update (the offset is relative to the old anchor).
+  function handleStatsPlacementChange(next: StatsPlacementChoice | undefined) {
+    const result = applyStatsPlacement(statsPlacements, statsOffsets, template.id, next)
+    setStatsPlacements(result.placements)
+    setStatsOffsets(result.offsets)
+  }
 
   const { canShare, setFile, handleDownload, handleShare } =
     useShareExport(data.stats.activityName, VIDEO_MIME_TYPE)
@@ -205,27 +215,22 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
                   />
                 </>
               )}
-              {statsLayouts && stats && (
+              {statsLayouts && statsPlacement && (
                 <VideoStatsPositionControls
                   layouts={statsLayouts}
-                  arrangement={stats.arrangement}
-                  position={stats.position}
-                  offset={stats.offset}
+                  arrangement={statsPlacement.arrangement}
+                  position={statsPlacement.position}
+                  offset={resolveStatsOffset(statsOffsets[template.id])}
                   bounds={statsBounds?.[template.id] ?? null}
-                  onArrangementChange={arrangement => setStatsChoices(previous => ({
+                  onArrangementChange={arrangement => handleStatsPlacementChange(
+                    chooseStatsArrangement(statsLayouts, statsPlacements[template.id], arrangement),
+                  )}
+                  onPositionChange={position => handleStatsPlacementChange(
+                    chooseStatsPosition(statsLayouts, statsPlacements[template.id], position),
+                  )}
+                  onOffsetChange={offset => setStatsOffsets(previous => ({
                     ...previous,
-                    [template.id]: chooseStatsArrangement(previous[template.id], arrangement),
-                  }))}
-                  onPositionChange={position => setStatsChoices(previous => ({
-                    ...previous,
-                    [template.id]: chooseStatsPosition(statsLayouts, previous[template.id], position),
-                  }))}
-                  onOffsetChange={offset => setStatsChoices(previous => ({
-                    ...previous,
-                    [template.id]: {
-                      ...previous[template.id],
-                      offset,
-                    },
+                    [template.id]: offset,
                   }))}
                 />
               )}
