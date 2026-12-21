@@ -4,6 +4,7 @@ import { computeFlatView, lngLatToViewPixel, loadSatelliteBackdrop } from './fla
 import { createFlyoverCamera } from './flyoverCamera'
 import { createFlyoverMap, type FlyoverMapHandle, type FlyoverMapParams } from './flyoverMap'
 import { createMapPool, type MapLease } from './flyoverMapPool'
+import type { FlyoverOverlayFactory } from './flyoverOverlay'
 import type { FlyoverTrackPoint } from './route'
 import { drawRouteThumbnail } from './routeThumbnail'
 import type { ShareRenderData } from '../../shareImage/types'
@@ -41,6 +42,8 @@ interface Params {
   data: ShareRenderData;
   options: ShareVideoOptions;
   size: { width: number; height: number; };
+  /** Draws over the map (e.g. title and live stats); absent = the bare flyover. */
+  createOverlay?: FlyoverOverlayFactory;
 }
 
 function toTrackPoints(data: ShareRenderData): FlyoverTrackPoint[] {
@@ -56,7 +59,7 @@ function toTrackPoints(data: ShareRenderData): FlyoverTrackPoint[] {
  * shows it is created lazily by the first `drawFrame` / `prepareFrame` and freed by `dispose`
  * (the renderer can be drawn again afterwards, which re-creates the map).
  */
-export function createFlyoverRenderer({ data, options, size }: Params): VideoFrameRenderer {
+export function createFlyoverRenderer({ data, options, size, createOverlay }: Params): VideoFrameRenderer {
   const trackPoints = toTrackPoints(data)
   const buildCamera = (terrain: ElevationSampler | null) => createFlyoverCamera(trackPoints, {
     durationMs: options.durationMs,
@@ -66,6 +69,12 @@ export function createFlyoverRenderer({ data, options, size }: Params): VideoFra
   })
   // Starts without terrain data (no occlusion avoidance); swapped for the full camera once the terrain is loaded.
   let camera = buildCamera(null)
+  const overlay = createOverlay?.({
+    data,
+    options,
+    size,
+    durationMs: camera.durationMs
+  })
   let terrainRequested = false
   let terrainFailure: unknown = null
   const routeLngLat = data.trackPoints.map(p => [p.lng, p.lat] as [number, number])
@@ -189,7 +198,10 @@ export function createFlyoverRenderer({ data, options, size }: Params): VideoFra
 
   return {
     durationMs: camera.durationMs,
-    drawThumbnail,
+    drawThumbnail(ctx) {
+      drawThumbnail(ctx)
+      overlay?.draw(ctx, camera.durationMs, 1)
+    },
     async loadThumbnail() {
       let pendingBackdrop = backdropCache.get(data)
       if (!pendingBackdrop) {
@@ -215,6 +227,7 @@ export function createFlyoverRenderer({ data, options, size }: Params): VideoFra
           ensureMap(width, height).catch(() => undefined)
         }
         drawPlaceholder(ctx)
+        overlay?.draw(ctx, tMs, camera.frameAt(tMs).progress)
         return
       }
       const frame = camera.frameAt(tMs)
@@ -226,6 +239,7 @@ export function createFlyoverRenderer({ data, options, size }: Params): VideoFra
       ctx.fillRect(0, 0, size.width, size.height)
       ctx.drawImage(handle.canvas, 0, 0, width, height, 0, 0, size.width, size.height)
       drawMarker(ctx, handle, frame.progress, frame.markerAlpha, size.width / width)
+      overlay?.draw(ctx, tMs, frame.progress)
     },
     async preload({ size: previewSize, signal, onProgress }) {
       const throwIfAborted = () => {

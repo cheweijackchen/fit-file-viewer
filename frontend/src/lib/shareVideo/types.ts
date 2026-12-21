@@ -1,6 +1,6 @@
 import type { ShareFonts, ShareLabels, ShareRenderData } from '../shareImage/types'
 
-export const SHARE_VIDEO_TEMPLATE_IDS = ['routeReveal', 'routeRevealIcons', 'routeOnly', 'flyover'] as const
+export const SHARE_VIDEO_TEMPLATE_IDS = ['routeReveal', 'routeRevealIcons', 'routeOnly', 'flyover', 'flyoverStatsTop', 'flyoverStatsBottom', 'flyoverStatsSide'] as const
 export type ShareVideoTemplateId = typeof SHARE_VIDEO_TEMPLATE_IDS[number]
 
 export type ShareStatKey =

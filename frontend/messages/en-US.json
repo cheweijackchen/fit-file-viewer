@@ -473,7 +473,10 @@
         "routeReveal": "Route Reveal",
         "routeRevealIcons": "Route Reveal · Icons",
         "routeOnly": "Route Only",
-        "flyover": "Flyover"
+        "flyover": "Flyover",
+        "flyoverStatsTop": "Flyover stats (top)",
+        "flyoverStatsBottom": "Flyover stats (bottom)",
+        "flyoverStatsSide": "Flyover stats (side)"
       },
       "video": {
         "noTrack": "This file has no GPS track, so no share video can be created.",

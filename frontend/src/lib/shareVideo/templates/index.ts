@@ -1,6 +1,7 @@
 import type { ShareRenderData } from '../../shareImage/types'
 import { SHARE_VIDEO_TEMPLATE_IDS, type ShareVideoTemplateId, type VideoRequirement, type VideoTemplate } from '../types'
 import { flyoverTemplate } from './flyover'
+import { flyoverStatsBottomTemplate, flyoverStatsSideTemplate, flyoverStatsTopTemplate } from './flyoverStats'
 import { routeOnlyTemplate } from './routeOnly'
 import { routeRevealTemplate } from './routeReveal'
 import { routeRevealIconsTemplate } from './routeRevealIcons'
@@ -12,6 +13,9 @@ export const VIDEO_TEMPLATES: Record<ShareVideoTemplateId, VideoTemplate> = {
   routeRevealIcons: routeRevealIconsTemplate,
   routeOnly: routeOnlyTemplate,
   flyover: flyoverTemplate,
+  flyoverStatsTop: flyoverStatsTopTemplate,
+  flyoverStatsBottom: flyoverStatsBottomTemplate,
+  flyoverStatsSide: flyoverStatsSideTemplate,
 }
 
 export function getAvailableVideoTemplates(data: ShareRenderData | null | undefined): ShareVideoTemplateId[] {

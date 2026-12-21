@@ -3,7 +3,7 @@ import { createFlyoverRenderer } from '../flyover/flyoverRenderer'
 import { getFlyoverDefaultDurationMs } from '../flyover/flyoverTimeline'
 import type { VideoDurationRange, VideoTemplate } from '../types'
 
-const FLYOVER_DURATION: VideoDurationRange = {
+export const FLYOVER_DURATION: VideoDurationRange = {
   minMs: FLYOVER_DURATION_SECONDS.min * 1000,
   maxMs: FLYOVER_DURATION_SECONDS.max * 1000,
   stepMs: FLYOVER_DURATION_SECONDS.step * 1000,
@@ -11,7 +11,7 @@ const FLYOVER_DURATION: VideoDurationRange = {
   marksSeconds: FLYOVER_DURATION_SECONDS.marks,
 }
 
-const FLYOVER_VIDEO_SIZE = {
+export const FLYOVER_VIDEO_SIZE = {
   width: 1080,
   height: 1920 
 }
