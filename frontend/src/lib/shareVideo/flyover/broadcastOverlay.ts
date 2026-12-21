@@ -2,7 +2,7 @@ import { type Box, decimateIndices, fitMinimap, pickInkColor, type Point, shrink
 import { FLYOVER_BROADCAST_MAX_STATS } from './constants'
 import type { FlyoverOverlay, FlyoverOverlayFactory } from './flyoverOverlay'
 import { createOverlaySampler, projectTrack, roundedRectPath } from './flyoverOverlayKit'
-import { fitFixedStatWidth, overlayShadeColor, overlayTextColor, setFont } from './flyoverStatsText'
+import { overlayShadeColor, overlayTextColor, setFont } from './flyoverStatsText'
 import { withAlpha } from '../../shareImage/color'
 import { formatShareDuration, truncateText } from '../../shareImage/format'
 import { createLiveStats, type StatLayer } from '../liveStats'
@@ -28,6 +28,12 @@ const BAR_PAD_LEFT = 18
 const BAR_PAD_RIGHT = 28
 const STAT_GAP = 14
 const LABEL_GAP = 3
+/** Units are half the value size, but never smaller than this (design units) so they stay legible once scaled to the frame. */
+const UNIT_MIN_FONT = 11
+
+function unitFontSize(valueFont: number): number {
+  return Math.max(UNIT_MIN_FONT, Math.round(valueFont / 2))
+}
 const SLIDE_MS = 700
 const SHADOW_ALPHA = 0.4
 const SHADOW_BLUR = 6
@@ -188,7 +194,10 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
         const reserve = liveStats.reservations[i]
         setFont(ctx, 500, font, options.fonts.text)
         const labelWidth = ctx.measureText(`${stat.item.label} `).width + LABEL_GAP
-        const { slot, unit } = fitFixedStatWidth(ctx, options, reserve, font)
+        setFont(ctx, 700, font, options.fonts.numeric)
+        const slot = measureFixedText(ctx, reserve.value)
+        setFont(ctx, 700, unitFontSize(font), options.fonts.numeric)
+        const unit = reserve.unit ? ctx.measureText(` ${reserve.unit}`).width : 0
         const planned = {
           x,
           labelWidth,
@@ -230,7 +239,7 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
           ctx.fillText(layer.item.value, right - ctx.measureText(layer.item.value).width, baseline)
         }
         if (layer.item.unit) {
-          setFont(ctx, 700, Math.round(font / 2), options.fonts.numeric)
+          setFont(ctx, 700, unitFontSize(font), options.fonts.numeric)
           ctx.fillText(` ${layer.item.unit}`, right, baseline)
         }
       }
