@@ -2,6 +2,7 @@ import {
   distanceToX,
   elevationRange,
   elevationToY,
+  type ElevationRange,
   type ProfilePoint,
   type RibbonLayout,
   resampleProfile,
@@ -135,19 +136,35 @@ function drawPeak(
   ctx.fillText(text, flip ? x - (9 * u) : x + (9 * u), base)
 }
 
+/** The profile in canvas coordinates; it only changes with the activity and the frame size, so it is computed once. */
+export interface RibbonProfile {
+  points: ProfilePoint[];
+  range: ElevationRange;
+  peak: ElevationSample;
+}
+
+export function prepareRibbonProfile(layout: RibbonLayout, data: ShareRenderData, totalKm: number): RibbonProfile {
+  const { elevations, peak } = resampleProfile(data.elevationSamples, totalKm)
+  const range = elevationRange(elevations, peak.elevationM)
+  return {
+    points: profilePoints(elevations, range, layout.chart),
+    range,
+    peak,
+  }
+}
+
 function drawProfile(
   ctx: VideoContext2D,
   layout: RibbonLayout,
   data: ShareRenderData,
+  profile: RibbonProfile,
   reading: RibbonReading,
   totalKm: number,
   options: ShareVideoOptions,
 ) {
   const u = layout.unit
   const { chart } = layout
-  const { elevations, peak } = resampleProfile(data.elevationSamples, totalKm)
-  const range = elevationRange(elevations, peak.elevationM)
-  const points = profilePoints(elevations, range, chart)
+  const { points, range, peak } = profile
   const bottom = chart.y + chart.height
   const cursorX = distanceToX(reading.walkedKm, totalKm, chart)
   const cursorElevation = interpolateElevation(data.elevationSamples, reading.walkedKm) ?? peak.elevationM
@@ -217,6 +234,7 @@ export function drawRibbonCard(
   ctx: VideoContext2D,
   layout: RibbonLayout,
   data: ShareRenderData,
+  profile: RibbonProfile,
   reading: RibbonReading,
   totalKm: number,
   options: ShareVideoOptions,
@@ -227,7 +245,7 @@ export function drawRibbonCard(
   roundedRectPath(ctx, layout.card, layout.radius)
   ctx.fill()
 
-  const peakM = drawProfile(ctx, layout, data, reading, totalKm, options)
+  const peakM = drawProfile(ctx, layout, data, profile, reading, totalKm, options)
   drawReadouts(ctx, layout, reading, totalKm, peakM, options)
 
   const u = layout.unit

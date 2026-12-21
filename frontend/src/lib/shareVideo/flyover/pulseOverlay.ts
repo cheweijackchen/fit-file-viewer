@@ -30,14 +30,14 @@ function drawHeader(ctx: VideoContext2D, layout: PulseLayout, options: ShareVide
   ctx.restore()
 }
 
-function drawHeart(ctx: VideoContext2D, layout: PulseLayout, color: string) {
+function drawHeart(ctx: VideoContext2D, layout: PulseLayout, color: string, path: Path2D) {
   const { x, y, size } = layout.heart
   ctx.save()
   ctx.shadowColor = 'transparent'
   ctx.fillStyle = color
   ctx.translate(x, y)
   ctx.scale(size / HEART_VIEWBOX, size / HEART_VIEWBOX)
-  ctx.fill(new Path2D(HEART_PATH))
+  ctx.fill(path)
   ctx.restore()
 }
 
@@ -47,12 +47,12 @@ function roundedRect(ctx: VideoContext2D, x: number, y: number, w: number, h: nu
   ctx.fill()
 }
 
-function drawReadout(ctx: VideoContext2D, layout: PulseLayout, options: ShareVideoOptions, colors: PulseColors, readout: PulseReadout) {
+function drawReadout(ctx: VideoContext2D, layout: PulseLayout, options: ShareVideoOptions, colors: PulseColors, readout: PulseReadout, heartPath: Path2D) {
   const { value } = layout
   const hearty = readout.heartView
   const valueX = hearty ? value.x : value.plainX
   if (hearty) {
-    drawHeart(ctx, layout, colors.heart)
+    drawHeart(ctx, layout, colors.heart, heartPath)
   }
   ctx.textAlign = 'left'
   setFont(ctx, 700, value.size, options.fonts.numeric)
@@ -155,6 +155,8 @@ export function createFlyoverPulseOverlay(): FlyoverOverlayFactory {
     const colors = resolvePulseColors()
     const heartView = hasHeartRate(data)
     const { travelEnd } = sampler.segments
+    // Built on the first draw (Path2D is a browser API), then reused by every frame.
+    let heartPath: Path2D | null = null
     const clock = heartView ? createPulseBeatClock(data, sampler, durationMs) : null
     return {
       draw(ctx, tMs, { progress }) {
@@ -175,7 +177,8 @@ export function createFlyoverPulseOverlay(): FlyoverOverlayFactory {
         ctx.fillStyle = overlayTextColor(options)
         applyTextShadow(ctx, options, size.width)
         drawHeader(ctx, layout, options, `${formatShareDuration(elapsed)} · ${formatShareDistanceKm(distance)} km`)
-        drawReadout(ctx, layout, options, colors, readout)
+        heartPath ??= new Path2D(HEART_PATH)
+        drawReadout(ctx, layout, options, colors, readout, heartPath)
         if (heartView) {
           drawZones(ctx, layout, colors, readout.zone)
         }

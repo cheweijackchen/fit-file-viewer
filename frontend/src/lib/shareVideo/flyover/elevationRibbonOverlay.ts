@@ -1,4 +1,4 @@
-import { drawRibbonCard, drawRibbonHeader } from './elevationRibbonDraw'
+import { drawRibbonCard, drawRibbonHeader, prepareRibbonProfile } from './elevationRibbonDraw'
 import { planRibbonLayout } from './elevationRibbonMath'
 import { createRibbonReader } from './elevationRibbonState'
 import type { FlyoverOverlay, FlyoverOverlayFactory } from './flyoverOverlay'
@@ -12,11 +12,12 @@ export function createElevationRibbonOverlay(): FlyoverOverlayFactory {
     const reader = createRibbonReader(data, durationMs)
     const layout = planRibbonLayout(size, options.title !== null && options.title !== '')
     const hasProfile = data.elevationSamples.length > 0 && reader.totalKm > 0
+    const profile = hasProfile ? prepareRibbonProfile(layout, data, reader.totalKm) : null
     return {
       draw(ctx, _tMs, { progress }) {
         drawRibbonHeader(ctx, layout, data, options, size.width)
-        if (hasProfile) {
-          drawRibbonCard(ctx, layout, data, reader.readAt(progress), reader.totalKm, options)
+        if (profile) {
+          drawRibbonCard(ctx, layout, data, profile, reader.readAt(progress), reader.totalKm, options)
         }
       },
     }
