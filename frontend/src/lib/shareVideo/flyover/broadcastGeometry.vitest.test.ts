@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
-  cumulativeFractions,
-  decimate,
+  decimateIndices,
   fitMinimap,
   pickInkColor,
   shrinkToFit,
   slantedPlate,
   truncateToWidth,
-  walkedPolyline,
+  walkedUpTo,
 } from './broadcastGeometry'
+import { createPathProgress } from '../pathProgress'
 
 const measure = (text: string) => text.length * 10
 
@@ -62,6 +62,12 @@ describe('pickInkColor', () => {
   it('uses dark ink on white and light ink on deep blue', () => {
     expect(pickInkColor('#ffffff', [dark, light])).toBe(dark)
     expect(pickInkColor('#1c2a8a', [dark, light])).toBe(light)
+  })
+
+  it('understands the named colors the overlay text color can be (white / black)', () => {
+    expect(pickInkColor('#1c2a8a', [dark, 'white'])).toBe('white')
+    expect(pickInkColor('#000000', ['WHITE', dark])).toBe('WHITE')
+    expect(pickInkColor('#fcc419', ['black', 'white'])).toBe('black')
   })
 
   it('falls back to the first candidate for an unparsable plate color', () => {
@@ -174,45 +180,48 @@ describe('fitMinimap', () => {
   })
 })
 
-describe('decimate / walkedPolyline', () => {
+describe('decimateIndices', () => {
   it('keeps the ends and the limit', () => {
-    const items = Array.from({ length: 1000 }, (_, i) => i)
-    const result = decimate(items, 50)
+    const result = decimateIndices(1000, 50)
     expect(result).toHaveLength(50)
     expect(result[0]).toBe(0)
     expect(result[49]).toBe(999)
-    expect(decimate([1, 2], 50)).toEqual([1, 2])
+    expect(decimateIndices(2, 50)).toEqual([0, 1])
+    expect(decimateIndices(0, 50)).toEqual([])
+  })
+})
+
+describe('walkedUpTo', () => {
+  // A zigzag of 2000 points: the old length-fraction cut of the decimated line drifted from the dot by up to ~19px.
+  const count = 2000
+  const track = Array.from({ length: count }, (_, i) => ({
+    x: (i * 0.2) + (i % 2 === 0 ? 0 : 0.3),
+    y: (i % 2 === 0 ? 0 : 40) + (Math.floor(i / 100) * 3),
+  }))
+  const path = createPathProgress(track)
+  const kept = decimateIndices(count, 400)
+  const decimated = kept.map(i => track[i])
+
+  it('ends exactly on the head, so the line and the dot agree', () => {
+    for (const progress of [0, 0.013, 0.1, 0.37, 0.5, 0.731, 0.99, 1]) {
+      const head = path.pointAt(progress)
+      const walked = walkedUpTo(decimated, kept, path.segmentAt(progress).index, head)
+      expect(walked.at(-1)).toEqual(head)
+    }
   })
 
-  const line = [{
-    x: 0,
-    y: 0 
-  }, {
-    x: 10,
-    y: 0 
-  }, {
-    x: 10,
-    y: 10 
-  }]
-  const fractions = cumulativeFractions(line)
-
-  it('computes length fractions', () => {
-    expect(fractions).toEqual([0, 0.5, 1])
-    expect(cumulativeFractions([{
-      x: 1,
-      y: 1 
-    }, {
-      x: 1,
-      y: 1 
-    }])).toEqual([0, 0])
+  it('only contains decimated points the marker has already passed', () => {
+    const progress = 0.5
+    const { index } = path.segmentAt(progress)
+    const walked = walkedUpTo(decimated, kept, index, path.pointAt(progress))
+    expect(walked.slice(0, -1)).toEqual(decimated.filter((_, k) => kept[k] <= index))
   })
 
-  it('cuts the line at the progress with an interpolated end', () => {
-    expect(walkedPolyline(line, fractions, 0)).toEqual([line[0]])
-    expect(walkedPolyline(line, fractions, 0.75)).toEqual([line[0], line[1], {
-      x: 10,
-      y: 5 
-    }])
-    expect(walkedPolyline(line, fractions, 1)).toEqual(line)
+  it('is just the head at the very start and handles an empty line', () => {
+    const head = {
+      x: 1,
+      y: 2 
+    }
+    expect(walkedUpTo([], [], 0, head)).toEqual([head])
   })
 })

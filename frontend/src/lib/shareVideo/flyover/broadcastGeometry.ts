@@ -50,19 +50,37 @@ export function contrastRatio(a: Rgb, b: Rgb): number {
   return (hi + 0.05) / (lo + 0.05)
 }
 
+const NAMED_COLORS: Record<string, Rgb> = {
+  white: {
+    r: 255,
+    g: 255,
+    b: 255 
+  },
+  black: {
+    r: 0,
+    g: 0,
+    b: 0 
+  },
+}
+
+/** `parseOpaqueColor` plus the two named colors an overlay text color can be (`white`, `black`). */
+function parseInkColor(input: string): Rgb | null {
+  return parseOpaqueColor(input) ?? NAMED_COLORS[input.trim().toLowerCase()] ?? null
+}
+
 /**
  * The ink (text) color that reads best on `plate`: the candidate with the higher contrast ratio.
  * An unparsable plate color falls back to the first candidate; unparsable candidates are skipped.
  */
 export function pickInkColor(plate: string, candidates: readonly [string, string]): string {
-  const rgb = parseOpaqueColor(plate)
+  const rgb = parseInkColor(plate)
   if (!rgb) {
     return candidates[0]
   }
   const scored = candidates.map(color => ({
     color,
     ratio: (() => {
-      const parsed = parseOpaqueColor(color)
+      const parsed = parseInkColor(color)
       return parsed ? contrastRatio(rgb, parsed) : 0
     })(),
   }))
@@ -141,50 +159,25 @@ export function fitMinimap(points: readonly PathPoint[], box: Box, padding: numb
   }
 }
 
-/** At most `limit` points of `points` (always keeping the first and last), evenly strided. */
-export function decimate<T>(points: readonly T[], limit: number): T[] {
-  if (points.length <= limit || limit < 2) {
-    return [...points]
+/** Indices of at most `limit` evenly strided entries of a list of `count` (always keeping the first and last). */
+export function decimateIndices(count: number, limit: number): number[] {
+  if (count <= limit || limit < 2) {
+    return Array.from({ length: count }, (_, i) => i)
   }
-  const result: T[] = []
-  const step = (points.length - 1) / (limit - 1)
-  for (let i = 0; i < limit; i++) {
-    result.push(points[Math.round(i * step)])
-  }
-  return result
+  const step = (count - 1) / (limit - 1)
+  return Array.from({ length: limit }, (_, i) => Math.round(i * step))
 }
 
-/** Cumulative length share (0..1) at every point of a polyline; all 0 for a zero-length one. */
-export function cumulativeFractions(points: readonly Point[]): number[] {
-  const lengths: number[] = [0]
-  for (let i = 1; i < points.length; i++) {
-    lengths.push(lengths[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y))
+/**
+ * The part of a decimated polyline the marker has walked: the points whose original index (`keptIndices`) is at or
+ * before `segmentIndex` (the start of the segment the marker is on), then `head` itself. Same position the dot is drawn
+ * at, so the line always ends under the dot, however much the line was thinned out.
+ */
+export function walkedUpTo(points: readonly Point[], keptIndices: readonly number[], segmentIndex: number, head: Point): Point[] {
+  const walked: Point[] = []
+  for (let i = 0; i < points.length && keptIndices[i] <= segmentIndex; i++) {
+    walked.push(points[i])
   }
-  const total = lengths[lengths.length - 1] ?? 0
-  return lengths.map(length => (total === 0 ? 0 : length / total))
-}
-
-/** The part of a polyline (with its `fractions`) up to `progress`, ending on an interpolated point. */
-export function walkedPolyline(points: readonly Point[], fractions: readonly number[], progress: number): Point[] {
-  if (points.length === 0) {
-    return []
-  }
-  if (progress <= 0) {
-    return [points[0]]
-  }
-  const result: Point[] = [points[0]]
-  for (let i = 1; i < points.length; i++) {
-    if (fractions[i] <= progress) {
-      result.push(points[i])
-      continue
-    }
-    const span = fractions[i] - fractions[i - 1]
-    const t = span === 0 ? 0 : (progress - fractions[i - 1]) / span
-    result.push({
-      x: points[i - 1].x + ((points[i].x - points[i - 1].x) * t),
-      y: points[i - 1].y + ((points[i].y - points[i - 1].y) * t),
-    })
-    break
-  }
-  return result
+  walked.push(head)
+  return walked
 }

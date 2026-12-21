@@ -1,4 +1,4 @@
-import { cumulativeFractions, decimate, fitMinimap, type Box, pickInkColor, shrinkToFit, slantedPlate, truncateToWidth, walkedPolyline, type Point } from './broadcastGeometry'
+import { type Box, decimateIndices, fitMinimap, pickInkColor, type Point, shrinkToFit, slantedPlate, truncateToWidth, walkedUpTo } from './broadcastGeometry'
 import { FLYOVER_BROADCAST_MAX_STATS } from './constants'
 import type { FlyoverOverlay, FlyoverOverlayFactory } from './flyoverOverlay'
 import { createOverlaySampler, projectTrack } from './flyoverOverlayKit'
@@ -29,7 +29,9 @@ const BAR_PAD_RIGHT = 28
 const STAT_GAP = 14
 const LABEL_GAP = 3
 const SLIDE_MS = 700
-const SHADOW = 'rgba(0, 0, 0, 0.4)'
+const SHADOW_ALPHA = 0.4
+const SHADOW_BLUR = 6
+const SHADOW_OFFSET_Y = 2
 const PLATE_ALPHA = 0.9
 const MINIMAP_ALPHA = 0.78
 const BAR_FONT = 13
@@ -111,8 +113,13 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
       height: MINIMAP_SIZE 
     }
     const fit = fitMinimap(points, minimapBox, MINIMAP_PADDING)
-    const mapPoints = decimate(points, MINIMAP_POINTS).map(fit.project)
-    const fractions = cumulativeFractions(mapPoints)
+    // The thinned-out line keeps the original index of every point, so the walked part can be cut where the dot is.
+    const keptIndices = decimateIndices(points.length, MINIMAP_POINTS)
+    const mapPoints = keptIndices.map(i => fit.project(points[i]))
+    const shadowColor = overlayShadeColor(options, SHADOW_ALPHA)
+    const textColor = overlayTextColor(options)
+    // Fixed for the factory's life: the dark background color and the overlay text color are what the plate ink can be.
+    const ink = pickInkColor(options.trackColor, [options.backgroundColors.dark, textColor])
     const clockReserve = formatShareDuration(data.stats.durationSec)
     let plan: Plan | null = null
 
@@ -239,7 +246,7 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
       ctx.globalAlpha = 1
     }
 
-    function drawMap(ctx: VideoContext2D, box: Box, progress: number, head: { x: number; y: number; }) {
+    function drawMap(ctx: VideoContext2D, box: Box, segmentIndex: number, head: { x: number; y: number; }) {
       ctx.save()
       roundedRectPath(ctx, box, 8)
       ctx.clip()
@@ -253,7 +260,8 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
       ctx.strokeStyle = withAlpha(overlayTextColor(options), 0.5)
       trace(mapPoints)
       ctx.stroke()
-      const walked = walkedPolyline(mapPoints, fractions, progress)
+      const here = fit.project(head)
+      const walked = walkedUpTo(mapPoints, keptIndices, segmentIndex, here)
       ctx.lineWidth = 3
       ctx.strokeStyle = options.trackColor
       trace(walked)
@@ -263,7 +271,6 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
         ctx.beginPath()
         ctx.arc(mapPoints[0].x, mapPoints[0].y, 3.2, 0, Math.PI * 2)
         ctx.fill()
-        const here = fit.project(head)
         ctx.fillStyle = overlayTextColor(options)
         ctx.strokeStyle = options.trackColor
         ctx.lineWidth = 2.5
@@ -280,8 +287,7 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
         plan ??= planLayout(ctx)
         const p = plan
         const dark = overlayShadeColor(options, PLATE_ALPHA)
-        const text = overlayTextColor(options)
-        const ink = pickInkColor(options.trackColor, [options.backgroundColors.dark, text])
+        const text = textColor
         const slide = 1 - easeOutCubic(phaseProgress(tMs, 0, SLIDE_MS))
         const sample = sampler.sampleAt(progress)
         const elapsed = sample ? sample.elapsedSec : data.stats.durationSec * progress
@@ -289,9 +295,12 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
         ctx.save()
         ctx.scale(p.scale, p.scale)
         ctx.textBaseline = 'alphabetic'
-        ctx.shadowColor = SHADOW
-        ctx.shadowBlur = 6 * p.scale
-        ctx.shadowOffsetY = 2 * p.scale
+        // Shadow blur ignores the transform: scale it by canvas / video width like the kit's text shadow (preview canvases are smaller).
+        const canvasWidth = ctx.canvas?.width
+        const shadowScale = p.scale * (typeof canvasWidth === 'number' && canvasWidth > 0 ? canvasWidth / size.width : 1)
+        ctx.shadowColor = shadowColor
+        ctx.shadowBlur = SHADOW_BLUR * shadowScale
+        ctx.shadowOffsetY = SHADOW_OFFSET_Y * shadowScale
 
         // Time tag, sliding in from the left.
         ctx.save()
@@ -301,7 +310,7 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
         ctx.fillRect(badge.x, badge.y, badge.width, badge.height)
         ctx.shadowColor = 'transparent'
         drawPlayIcon(ctx, badge, ink)
-        ctx.shadowColor = SHADOW
+        ctx.shadowColor = shadowColor
         ctx.fillStyle = overlayShadeColor(options, 0.85)
         ctx.fillRect(clock.x, clock.y, clock.width, clock.height)
         ctx.shadowColor = 'transparent'
@@ -322,7 +331,7 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
         ctx.strokeStyle = withAlpha(text, 0.25)
         ctx.lineWidth = 1
         ctx.stroke()
-        drawMap(ctx, p.minimap, progress, sampler.path.pointAt(progress))
+        drawMap(ctx, p.minimap, sampler.segmentAt(progress).index, sampler.path.pointAt(progress))
         ctx.fillStyle = withAlpha(text, 0.85)
         ctx.textAlign = 'left'
         setFont(ctx, 500, 10, options.fonts.numeric)
@@ -332,7 +341,7 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
         // Name plate and stats bar, sliding in from the left.
         ctx.save()
         ctx.translate(-slide * (BAR_WIDTH + 40), 0)
-        ctx.shadowColor = SHADOW
+        ctx.shadowColor = shadowColor
         if (p.plate) {
           ctx.fillStyle = options.trackColor
           fillPolygon(ctx, slantedPlate(p.plate.box, PLATE_SLANT))
@@ -343,7 +352,7 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
           ctx.fillText(p.plate.title, PLATE_PAD_LEFT, p.plate.box.y + p.plate.box.height - 10)
         }
         if (p.bar) {
-          ctx.shadowColor = SHADOW
+          ctx.shadowColor = shadowColor
           ctx.fillStyle = dark
           fillPolygon(ctx, slantedPlate(p.bar.box, BAR_SLANT))
           ctx.shadowColor = 'transparent'
