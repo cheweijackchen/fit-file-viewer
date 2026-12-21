@@ -101,6 +101,20 @@ describe('createRibbonReader', () => {
     expect(reading.elevationM).toBeCloseTo(1100)
   })
 
+  it('reads the elapsed time from the timeline, else progress × total time', () => {
+    expect(createRibbonReader(makeData(true), 20000).readAt(0.5).elapsedSec).toBeCloseTo(1200, 0)
+    expect(createRibbonReader(makeData(false), 20000).readAt(0.5).elapsedSec).toBeCloseTo(1200)
+    const data = makeData(false)
+    const noDuration = {
+      ...data,
+      stats: {
+        ...data.stats,
+        durationSec: 0 
+      } 
+    }
+    expect(createRibbonReader(noDuration, 20000).readAt(0.5).elapsedSec).toBeNull()
+  })
+
   it('ends on the total at progress 1', () => {
     expect(createRibbonReader(makeData(false), 20000).readAt(1).walkedKm).toBe(4)
   })
@@ -133,10 +147,29 @@ describe('createElevationRibbonOverlay', () => {
       durationMs: 20000 
     }).draw(ctx, 0, frame)
     expect(texts).toContain('Peak')
-    expect(texts).toContain('0:40:00 · 4.00 km')
+    expect(texts).toContain('0:40:00')
+    expect(texts.some(t => t.includes(' · '))).toBe(false)
     expect(texts).toContain('0 km')
     expect(texts).toContain('4.00 km')
     expect(texts).toContain('1,200 m')
+  })
+
+  it('shows the elapsed time at the flown point under the title, not the trip total', () => {
+    const overlay = createElevationRibbonOverlay()({
+      data: makeData(true),
+      options,
+      size: SIZE,
+      durationMs: 20000
+    })
+    const half = recordingContext()
+    overlay.draw(half.ctx, 0, {
+      ...frame,
+      progress: 0.5
+    })
+    expect(half.texts).toContain('0:20:00')
+    const end = recordingContext()
+    overlay.draw(end.ctx, 0, frame)
+    expect(end.texts).toContain('0:40:00')
   })
 
   it('omits the title when there is none and the card when there is no profile', () => {
@@ -150,7 +183,7 @@ describe('createElevationRibbonOverlay', () => {
       size: SIZE,
       durationMs: 20000 
     }).draw(ctx, 0, frame)
-    expect(texts).toEqual(['0:40:00 · 4.00 km'])
+    expect(texts).toEqual(['0:40:00'])
   })
 
   it('keeps every text at least 11 design units (about 29 px at 1080 wide)', () => {

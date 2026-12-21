@@ -4,7 +4,7 @@ import { createRibbonReader } from './elevationRibbonState'
 import type { FlyoverOverlay, FlyoverOverlayFactory } from './flyoverOverlay'
 
 /**
- * Title and trip summary at the top; an elevation profile card at the bottom whose filled part and cursor
+ * Title and the elapsed time at the top; an elevation profile card at the bottom whose filled part and cursor
  * follow the flight. Without an elevation profile only the title block is drawn.
  */
 export function createElevationRibbonOverlay(): FlyoverOverlayFactory {
@@ -15,9 +15,10 @@ export function createElevationRibbonOverlay(): FlyoverOverlayFactory {
     const profile = hasProfile ? prepareRibbonProfile(layout, data, reader.totalKm) : null
     return {
       draw(ctx, _tMs, { progress }) {
-        drawRibbonHeader(ctx, layout, data, options, size.width)
+        const reading = reader.readAt(progress)
+        drawRibbonHeader(ctx, layout, reading.elapsedSec, options, size.width)
         if (profile) {
-          drawRibbonCard(ctx, layout, data, profile, reader.readAt(progress), reader.totalKm, options)
+          drawRibbonCard(ctx, layout, data, profile, reading, reader.totalKm, options)
         }
       },
     }

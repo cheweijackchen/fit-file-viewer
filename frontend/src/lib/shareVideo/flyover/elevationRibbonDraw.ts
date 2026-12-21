@@ -38,11 +38,11 @@ function areaPath(ctx: VideoContext2D, points: ProfilePoint[], bottom: number) {
   ctx.closePath()
 }
 
-/** Title (top left) with the total time and distance under it, over a scrim fading from the top edge. */
+/** Title (top left) with the elapsed time at the flown point under it, over a scrim fading from the top edge. */
 export function drawRibbonHeader(
   ctx: VideoContext2D,
   layout: RibbonLayout,
-  data: ShareRenderData,
+  elapsedSec: number | null,
   options: ShareVideoOptions,
   width: number,
 ) {
@@ -64,10 +64,11 @@ export function drawRibbonHeader(
     setFont(ctx, 700, 22 * u, options.fonts.text)
     ctx.fillText(truncateText(options.title, maxWidth, v => ctx.measureText(v).width), layout.title.x, layout.title.baseline)
   }
-  ctx.globalAlpha = SUBTITLE_ALPHA
-  setFont(ctx, 500, 12 * u, options.fonts.numeric)
-  const sub = `${formatShareDuration(data.stats.durationSec)} · ${formatShareDistanceKm(data.stats.distanceKm)} km`
-  ctx.fillText(sub, layout.title.x, layout.title.subBaseline)
+  if (elapsedSec !== null) {
+    ctx.globalAlpha = SUBTITLE_ALPHA
+    setFont(ctx, 500, 12 * u, options.fonts.numeric)
+    ctx.fillText(formatShareDuration(elapsedSec), layout.title.x, layout.title.subBaseline)
+  }
   ctx.restore()
 }
 

@@ -6,6 +6,8 @@ export interface RibbonReading {
   walkedKm: number;
   /** Altitude to show: the activity's own reading when it has one, else the profile's. */
   elevationM: number | null;
+  /** Elapsed activity time at this point: the activity's own reading, else progress × total time; null without a total. */
+  elapsedSec: number | null;
 }
 
 /** Whole-route distance the profile is drawn over: the official total, else the end of the samples. */
@@ -18,11 +20,12 @@ export function ribbonTotalKm(data: ShareRenderData): number {
   return samples.length > 0 ? samples[samples.length - 1].distanceKm : 0
 }
 
-/** Reads walked distance and altitude at a route progress; falls back to progress × total without a timeline. */
+/** Reads walked distance, altitude and elapsed time at a route progress; falls back to progress × total without a timeline. */
 export function createRibbonReader(data: ShareRenderData, durationMs: number) {
   const sampler = createOverlaySampler(data, durationMs)
   const totalKm = ribbonTotalKm(data)
   const samples: readonly ElevationSample[] = data.elevationSamples
+  const { durationSec } = data.stats
   return {
     totalKm,
     readAt(progress: number): RibbonReading {
@@ -32,6 +35,7 @@ export function createRibbonReader(data: ShareRenderData, durationMs: number) {
       return {
         walkedKm,
         elevationM: sample?.altitudeM ?? interpolateElevation(samples, walkedKm),
+        elapsedSec: sample ? sample.elapsedSec : (durationSec > 0 ? p * durationSec : null),
       }
     },
   }
