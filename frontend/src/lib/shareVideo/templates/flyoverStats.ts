@@ -1,7 +1,7 @@
 import { FLYOVER_DURATION, FLYOVER_VIDEO_SIZE } from './flyover'
 import { FLYOVER_DEFAULT_CAMERA_DISTANCE } from '../flyover/constants'
 import { createFlyoverRenderer } from '../flyover/flyoverRenderer'
-import { createFlyoverStatsOverlay } from '../flyover/flyoverStatsOverlay'
+import { createFlyoverStatsOverlay, measureFlyoverStatsBounds } from '../flyover/flyoverStatsOverlay'
 import { getFlyoverDefaultDurationMs } from '../flyover/flyoverTimeline'
 import { resolveStatsOffset, resolveStatsPlacement, STATS_LAYOUTS } from '../statsPosition'
 import type { ShareVideoOptions, VideoTemplate } from '../types'
@@ -13,7 +13,7 @@ export function resolveFlyoverStatsPlacement(options: ShareVideoOptions) {
   return {
     statsArrangement: arrangement,
     statsPosition: position,
-    statsOffset: resolveStatsOffset(arrangement, position, options.statsOffset),
+    statsOffset: resolveStatsOffset(options.statsOffset),
   }
 }
 
@@ -31,6 +31,7 @@ export const flyoverStatsTemplate: VideoTemplate = {
   statsLayouts: STATS_LAYOUTS,
   supportsBackground: false,
   supportsCameraDistance: true,
+  statsOffsetBounds: (data, options) => measureFlyoverStatsBounds(data, options, FLYOVER_VIDEO_SIZE),
   createRenderer: (data, options) => createFlyoverRenderer({
     data,
     options: {

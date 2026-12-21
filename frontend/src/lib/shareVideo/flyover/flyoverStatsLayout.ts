@@ -2,7 +2,7 @@ import type { FlyoverStatsState } from './flyoverStatsState'
 import { fitFontSize, fitSharedFontSize, truncateText } from '../../shareImage/format'
 import type { StatReservation } from '../liveStats'
 import { fitFixedStatWidth, setFont } from './flyoverStatsText'
-import type { ShareVideoOptions, StatsArrangement, StatsPosition, VideoContext2D } from '../types'
+import type { ShareVideoOptions, StatsArrangement, StatsOffsetBounds, StatsPosition, VideoContext2D } from '../types'
 
 export type FlyoverStatsLayout = StatsArrangement
 
@@ -24,6 +24,12 @@ const STATS_TOP_WITHOUT_TITLE = 115
 const SIDE_COLUMN_WIDTH = 500
 const SIDE_ROW_GAP = 30
 const BOTTOM_MARGIN = 150
+/** Closest the stats block may get to a frame edge when it is moved by hand. */
+export const FRAME_SAFE_PADDING = 24
+/** Share of the title font size that hangs below its baseline. */
+const TITLE_DESCENT = 0.25
+/** Clear space kept between the title and the stats block when it is moved up. */
+const TITLE_STATS_GAP = 24
 const TITLE_SCRIM_PAD = 130
 const STATS_SCRIM_PAD = 150
 const SCRIM_ALPHA = 0.6
@@ -58,8 +64,19 @@ export type ScrimPlan =
 
 export interface OverlayPlan {
   title: TitlePlan | null;
+  /** Already shifted by the requested offset (limited to `bounds`). */
   stats: StatPlan[];
   scrims: ScrimPlan[];
+  /** How far the stats block may move from its anchored position (the one at offset 0); both ends include 0. */
+  bounds: StatsOffsetBounds;
+}
+
+/** Bounding box of the drawn stats (labels, values and units), canvas units. */
+export interface StatsBox {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
 }
 
 interface PlanInput {
@@ -210,23 +227,46 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
 }
 
+function statsBox(input: PlanInput, stats: StatPlan[]): StatsBox {
+  const extents = stats.map((plan, i) => statExtent(input, plan, input.state.reservations[i]))
+  return {
+    left: Math.min(...extents.map(e => e.left)),
+    right: Math.max(...extents.map(e => e.right)),
+    top: stats[0].labelBaseline - stats[0].labelSize,
+    bottom: stats[stats.length - 1].valueBaseline,
+  }
+}
+
+const NO_BOUNDS: StatsOffsetBounds = {
+  x: [0, 0],
+  y: [0, 0],
+}
+
 /**
- * Moves the stats block by the requested offset, limited so that it keeps the side margins, stays under the title
- * (or the top margin without one) and above the bottom margin. The anchored position is always reachable.
+ * How far a stats block (its bounding box at the anchored position) can move before it leaves the frame (keeping
+ * `FRAME_SAFE_PADDING`) or, moving up, touches the title (`titleBottom`; null = no title). Whole units, always containing 0.
  */
-function applyOffset(input: PlanInput, stats: StatPlan[], statsTop: number): StatPlan[] {
-  const { size, state } = input
-  const offset = input.options.statsOffset
-  if (!offset || stats.length === 0) {
+export function statsOffsetBounds(box: StatsBox, titleBottom: number | null, size: { width: number; height: number; }): StatsOffsetBounds {
+  const topLimit = titleBottom === null ? FRAME_SAFE_PADDING : Math.max(FRAME_SAFE_PADDING, titleBottom + TITLE_STATS_GAP)
+  return {
+    x: [
+      Math.min(0, Math.ceil(FRAME_SAFE_PADDING - box.left)),
+      Math.max(0, Math.floor(size.width - FRAME_SAFE_PADDING - box.right)),
+    ],
+    y: [
+      Math.min(0, Math.ceil(topLimit - box.top)),
+      Math.max(0, Math.floor(size.height - FRAME_SAFE_PADDING - box.bottom)),
+    ],
+  }
+}
+
+/** Shifts the anchored stats by the requested offset, limited to the bounds the block itself allows. */
+function applyOffset(stats: StatPlan[], offset: { x: number; y: number; } | undefined, bounds: StatsOffsetBounds): StatPlan[] {
+  if (!offset) {
     return stats
   }
-  const extents = stats.map((plan, i) => statExtent(input, plan, state.reservations[i]))
-  const left = Math.min(...extents.map(e => e.left))
-  const right = Math.max(...extents.map(e => e.right))
-  const top = stats[0].labelBaseline - stats[0].labelSize
-  const bottom = stats[stats.length - 1].valueBaseline
-  const dx = clamp(offset.x, Math.min(0, MARGIN_X - left), Math.max(0, size.width - MARGIN_X - right))
-  const dy = clamp(offset.y, Math.min(0, statsTop - top), Math.max(0, size.height - BOTTOM_MARGIN - bottom))
+  const dx = clamp(offset.x, bounds.x[0], bounds.x[1])
+  const dy = clamp(offset.y, bounds.y[0], bounds.y[1])
   return stats.map(plan => ({
     ...plan,
     x: plan.x + dx,
@@ -243,19 +283,25 @@ export function planOverlay(input: PlanInput): OverlayPlan {
     return {
       title,
       stats: [],
-      scrims: titleScrim(title) 
+      scrims: titleScrim(title),
+      bounds: NO_BOUNDS,
     }
   }
   const statsTop = title ? STATS_TOP_WITH_TITLE : STATS_TOP_WITHOUT_TITLE
+  const titleBottom = title ? title.baseline + (title.size * TITLE_DESCENT) : null
+  const anchored = layout === 'column'
+    ? planColumnStats(input, isBottom(position) ? { bottomValueBaseline: size.height - BOTTOM_MARGIN } : { top: statsTop })
+    : (position === 'bottom' ? planRowStats(input, null, size.height - BOTTOM_MARGIN) : planRowStats(input, statsTop + LABEL_SIZE, null))
+  const bounds = statsOffsetBounds(statsBox(input, anchored), titleBottom, size)
+  const stats = applyOffset(anchored, input.options.statsOffset, bounds)
   if (layout === 'column') {
-    const anchored = planColumnStats(input, isBottom(position) ? { bottomValueBaseline: size.height - BOTTOM_MARGIN } : { top: statsTop })
-    const stats = applyOffset(input, anchored, statsTop)
     const first = stats[0]
     const last = stats[stats.length - 1]
     const top = first.labelBaseline - first.labelSize
     return {
       title,
       stats,
+      bounds,
       scrims: [...titleScrim(title), {
         kind: 'radial',
         cx: isRight(position) ? size.width : 0,
@@ -266,10 +312,10 @@ export function planOverlay(input: PlanInput): OverlayPlan {
     }
   }
   if (position === 'bottom') {
-    const stats = applyOffset(input, planRowStats(input, null, size.height - BOTTOM_MARGIN), statsTop)
     return {
       title,
       stats,
+      bounds,
       scrims: [...titleScrim(title), {
         kind: 'linear',
         top: stats[0].labelBaseline - STATS_SCRIM_PAD - 50,
@@ -279,10 +325,10 @@ export function planOverlay(input: PlanInput): OverlayPlan {
       }],
     }
   }
-  const stats = applyOffset(input, planRowStats(input, statsTop + LABEL_SIZE, null), statsTop)
   return {
     title,
     stats,
+    bounds,
     scrims: [{
       kind: 'linear',
       top: 0,

@@ -104,7 +104,7 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
 
   const fonts = useMemo(() => resolveShareFonts(), [])
   const fontsKey = useShareFontsReady(fonts, buildFontSampleText([title, ...Object.values(labels)]))
-  const renderers = useVideoRenderers({
+  const { renderers, statsBounds } = useVideoRenderers({
     templateIds,
     data,
     labels,
@@ -211,6 +211,7 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
                   arrangement={stats.arrangement}
                   position={stats.position}
                   offset={stats.offset}
+                  bounds={statsBounds?.[template.id] ?? null}
                   onArrangementChange={arrangement => setStatsChoices(previous => ({
                     ...previous,
                     [template.id]: chooseStatsArrangement(previous[template.id], arrangement),

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { createFlyoverRenderer } from './flyoverRenderer'
-import type { FlyoverStatsLayout } from './flyoverStatsLayout'
-import { createFlyoverStatsOverlay } from './flyoverStatsOverlay'
+import { FRAME_SAFE_PADDING, type FlyoverStatsLayout } from './flyoverStatsLayout'
+import { createFlyoverStatsOverlay, measureFlyoverStatsBounds } from './flyoverStatsOverlay'
 import { createFlyoverStatsState } from './flyoverStatsState'
 import { computeFlyoverSegments } from './flyoverTimeline'
 import type { ShareRenderData, TrackTimelinePoint } from '../../shareImage/types'
-import { chooseStatsArrangement, chooseStatsPosition, resolveStatsChoice, resolveStatsOffset, STATS_LAYOUTS, statsOffsetRange, statsSliderSpec, offsetToSlider } from '../statsPosition'
+import { chooseStatsArrangement, chooseStatsPosition, resolveStatsChoice, resolveStatsOffset, STATS_LAYOUTS, statsSliderSpec, offsetToSlider } from '../statsPosition'
 import { flyoverStatsTemplate } from '../templates/flyoverStats'
 import type { ShareStatKey, ShareVideoOptions, StatsOffset, StatsPosition, VideoContext2D } from '../types'
 
@@ -363,152 +363,151 @@ describe.each(CASES)('flyover stats offset (%s, %s)', (layout, position) => {
     expect(moved[0].left - base[0].left).toBeCloseTo(offset.x)
   })
 
-  it.each(['min', 'max'] as const)('clamps the extreme offset (%s of the range) to the margins and under the title, with 1 and 5 stats', (end) => {
-    const range = statsOffsetRange(layout, position)
-    const offset = {
-      x: range.x ? range.x[end === 'min' ? 0 : 1] : 0,
-      y: range.y[end === 'min' ? 0 : 1] 
-    }
-    for (const title of titles) {
-      for (const count of [1, 5]) {
-        const options = makeOptions(ALL_KEYS.slice(0, count), title)
-        const texts = drawOverlayAt(layout, position, options, DURATION_MS, 1, offset)
-        const titleText = title ? texts.find(text => text.y === TITLE_BASELINE) : undefined
-        for (const text of nonTitle(texts)) {
-          expect(text.left, text.text).toBeGreaterThanOrEqual(60 - 0.001)
-          expect(text.right, text.text).toBeLessThanOrEqual(SIZE.width - 60 + 0.001)
-          expect(text.y, text.text).toBeLessThanOrEqual(SIZE.height - 150)
-          expect(text.y - text.size, text.text).toBeGreaterThan(titleText ? titleText.y : 0)
-        }
+  describe.each([1, 5])('measured bounds with %i stats', (count) => {
+    const inside = (texts: TextCall[], titleText: TextCall | undefined) => {
+      for (const text of nonTitle(texts)) {
+        expect(text.left, text.text).toBeGreaterThanOrEqual(FRAME_SAFE_PADDING - 0.001)
+        expect(text.right, text.text).toBeLessThanOrEqual(SIZE.width - FRAME_SAFE_PADDING + 0.001)
+        expect(text.y, text.text).toBeLessThanOrEqual(SIZE.height - FRAME_SAFE_PADDING + 0.001)
+        expect(text.y - text.size, text.text).toBeGreaterThanOrEqual((titleText ? titleText.y : 0) + (titleText ? 0 : FRAME_SAFE_PADDING) - 0.001)
       }
     }
+
+    it.each(titles)('contain 0, keep the block inside the frame and below the title at every end, and clamp beyond (title: %s)', (title) => {
+      const options = {
+        ...makeOptions(ALL_KEYS.slice(0, count), title),
+        statsArrangement: layout,
+        statsPosition: position,
+      }
+      const bounds = measureFlyoverStatsBounds(data, options, SIZE, createRecordingContext().ctx)
+      for (const axis of ['x', 'y'] as const) {
+        expect(bounds[axis][0]).toBeLessThanOrEqual(0)
+        expect(bounds[axis][1]).toBeGreaterThanOrEqual(0)
+      }
+      const base = nonTitle(drawOverlayAt(layout, position, options, DURATION_MS, 1))
+      for (const x of [bounds.x[0], bounds.x[1]]) {
+        for (const y of [bounds.y[0], bounds.y[1]]) {
+          const texts = drawOverlayAt(layout, position, options, DURATION_MS, 1, {
+            x,
+            y 
+          })
+          inside(texts, title ? texts.find(text => text.y === TITLE_BASELINE) : undefined)
+          // The offset is honoured exactly: bounds are what the draw-time clamp uses.
+          const moved = nonTitle(texts)
+          expect(moved[0].left - base[0].left).toBeCloseTo(x)
+          expect(moved[0].y - base[0].y).toBeCloseTo(y)
+        }
+      }
+      // One step past the end is clamped back to it.
+      const beyond = nonTitle(drawOverlayAt(layout, position, options, DURATION_MS, 1, {
+        x: bounds.x[1] + 10,
+        y: bounds.y[0] - 10 
+      }))
+      expect(beyond[0].left - base[0].left).toBeCloseTo(bounds.x[1])
+      expect(beyond[0].y - base[0].y).toBeCloseTo(bounds.y[0])
+      const beyondOther = nonTitle(drawOverlayAt(layout, position, options, DURATION_MS, 1, {
+        x: bounds.x[0] - 10,
+        y: bounds.y[1] + 10 
+      }))
+      expect(beyondOther[0].left - base[0].left).toBeCloseTo(bounds.x[0])
+      expect(beyondOther[0].y - base[0].y).toBeCloseTo(bounds.y[1])
+    })
+
+    it('leave room in the directions a static rule would have forbidden', () => {
+      const options = {
+        ...makeOptions(ALL_KEYS.slice(0, count), 'My hike'),
+        statsArrangement: layout,
+        statsPosition: position,
+      }
+      const bounds = measureFlyoverStatsBounds(data, options, SIZE, createRecordingContext().ctx)
+      if (position === 'top') {
+        expect(bounds.y[0]).toBeLessThan(0)
+      }
+      if (layout === 'row') {
+        expect(bounds.x[0]).toBeLessThan(0)
+        expect(bounds.x[1]).toBeGreaterThan(0)
+      }
+      if (position.endsWith('Left')) {
+        expect(bounds.x[0]).toBeLessThan(0)
+      }
+      if (position.endsWith('Right')) {
+        expect(bounds.x[1]).toBeGreaterThan(0)
+      }
+    })
   })
 })
 
 describe('stats choice helpers', () => {
-  it('has the documented offset range for every placement', () => {
-    expect(statsOffsetRange('row', 'top')).toEqual({
-      x: null,
-      y: [0, 600] 
-    })
-    expect(statsOffsetRange('row', 'bottom')).toEqual({
-      x: null,
-      y: [-600, 0] 
-    })
-    expect(statsOffsetRange('column', 'topLeft')).toEqual({
-      x: [0, 300],
-      y: [0, 600] 
-    })
-    expect(statsOffsetRange('column', 'topRight')).toEqual({
-      x: [-300, 0],
-      y: [0, 600] 
-    })
-    expect(statsOffsetRange('column', 'bottomLeft')).toEqual({
-      x: [0, 300],
-      y: [-600, 0] 
-    })
-    expect(statsOffsetRange('column', 'bottomRight')).toEqual({
-      x: [-300, 0],
-      y: [-600, 0] 
-    })
-  })
-
-  it('limits the offset to the range of the placement and drops invalid or out-of-direction values', () => {
-    expect(resolveStatsOffset('row', 'top', undefined)).toEqual({
+  it('keeps a finite offset under a generous cap and drops invalid values', () => {
+    expect(resolveStatsOffset(undefined)).toEqual({
       x: 0,
       y: 0 
     })
-    expect(resolveStatsOffset('row', 'top', {
-      x: 50,
-      y: 9999 
-    })).toEqual({
-      x: 0,
-      y: 600 
-    })
-    expect(resolveStatsOffset('row', 'top', {
-      x: 0,
-      y: -50 
-    })).toEqual({
-      x: 0,
-      y: 0 
-    })
-    expect(resolveStatsOffset('row', 'bottom', {
-      x: 0,
-      y: 50 
-    })).toEqual({
-      x: 0,
-      y: 0 
-    })
-    expect(resolveStatsOffset('row', 'bottom', {
-      x: 0,
-      y: -9999 
-    })).toEqual({
-      x: 0,
-      y: -600 
-    })
-    expect(resolveStatsOffset('column', 'topLeft', {
-      x: -50,
-      y: -50 
-    })).toEqual({
-      x: 0,
-      y: 0 
-    })
-    expect(resolveStatsOffset('column', 'topRight', {
-      x: -9999,
-      y: 9999 
-    })).toEqual({
-      x: -300,
-      y: 600 
-    })
-    expect(resolveStatsOffset('column', 'bottomLeft', {
-      x: 9999,
-      y: -9999 
-    })).toEqual({
-      x: 300,
-      y: -600 
-    })
-    expect(resolveStatsOffset('column', 'bottomRight', {
-      x: 50,
-      y: 50 
-    })).toEqual({
-      x: 0,
-      y: 0 
-    })
-    expect(resolveStatsOffset('column', 'topLeft', {
+    expect(resolveStatsOffset({
       x: Number.NaN,
       y: 5 
     })).toEqual({
       x: 0,
       y: 5 
     })
+    expect(resolveStatsOffset({
+      x: -50,
+      y: 50 
+    })).toEqual({
+      x: -50,
+      y: 50 
+    })
+    expect(resolveStatsOffset({
+      x: 99999,
+      y: -99999 
+    })).toEqual({
+      x: 1080,
+      y: -1920 
+    })
   })
 
-  it('maps every placement onto a slider whose rest value 0 is the fill origin and whose drag follows the physical direction', () => {
-    for (const [arrangement, positions] of Object.entries(STATS_LAYOUTS)) {
-      for (const position of positions) {
-        const range = statsOffsetRange(arrangement as 'row' | 'column', position)
-        for (const axis of ['x', 'y'] as const) {
-          const axisRange = range[axis]
-          if (!axisRange) {
-            continue
-          }
-          const { min, max, inverted } = statsSliderSpec(axis, axisRange)
-          // 0 is the end the fill grows from: left end for a normal slider, right end for an inverted one.
-          expect(inverted ? max : min, `${position} ${axis}`).toBe(0)
-          // The farthest slider value maps back to the farthest allowed offset.
-          const far = inverted ? min : max
-          const farOffset = offsetToSlider(axis, far)
-          expect(axisRange).toContain(farOffset)
-          // Physical direction: x right = +, y up = −; top / left anchors move right / down, bottom / right anchors left / up.
-          const towards = axis === 'x' ? (position.endsWith('Right') ? -1 : 1) : (position.startsWith('bottom') ? -1 : 1)
-          expect(Math.sign(farOffset), `${position} ${axis}`).toBe(towards)
-          // Dragging right never moves the stats down: for y the slider value grows as the stats go up.
-          if (axis === 'y' && !inverted) {
-            expect(farOffset).toBeLessThan(0)
-          }
-        }
-      }
+  it('maps bounds onto a centred slider: 0 at the centre, thumb limited to the real bounds, vertical mirrored', () => {
+    const x = statsSliderSpec('x', [-36, 120], 10)
+    expect(x).toEqual({
+      min: -36,
+      max: 120,
+      domain: [-120, 120] 
+    })
+    // Offsets to the right / up are positive slider values: y is mirrored.
+    const y = statsSliderSpec('y', [-91, 40], 10)
+    expect(y).toEqual({
+      min: -40,
+      max: 91,
+      domain: [-100, 100] 
+    })
+    expect(offsetToSlider('y', -91)).toBe(91)
+    expect(offsetToSlider('y', 40)).toBe(-40)
+    expect(offsetToSlider('x', 7)).toBe(7)
+    expect(offsetToSlider('y', 0)).toBe(0)
+    // No room at all still gives a usable track around 0.
+    expect(statsSliderSpec('x', [0, 0], 10)).toEqual({
+      min: 0,
+      max: 0,
+      domain: [-10, 10] 
+    })
+    // Real bounds always lie inside the domain, whose centre is 0.
+    for (const spec of [x, y]) {
+      expect(spec.domain[0] + spec.domain[1]).toBe(0)
+      expect(spec.min).toBeGreaterThanOrEqual(spec.domain[0])
+      expect(spec.max).toBeLessThanOrEqual(spec.domain[1])
     }
+  })
+
+  it('offers the template bounds through statsOffsetBounds', () => {
+    const options = {
+      ...makeOptions(ALL_KEYS.slice(0, 3), 'My hike'),
+      statsArrangement: 'row' as const,
+      statsPosition: 'top' as const,
+    }
+    const viaModule = measureFlyoverStatsBounds(data, options, SIZE, createRecordingContext().ctx)
+    expect(viaModule.y[0]).toBeLessThan(0)
+    expect(viaModule.y[1]).toBeGreaterThan(0)
+    expect(flyoverStatsTemplate.statsOffsetBounds).toBeTypeOf('function')
   })
 
   it('defaults to a row at the top', () => {

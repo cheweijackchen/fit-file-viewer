@@ -3,10 +3,11 @@
 import { Accordion, Button, SegmentedControl, Slider, Text } from '@mantine/core'
 import { IconAdjustmentsHorizontal } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
-import { NO_STATS_OFFSET, offsetToSlider, STATS_ARRANGEMENTS, statsOffsetRange, statsSliderSpec, type StatsOffsetAxis } from '@/lib/shareVideo/statsPosition'
-import type { StatsArrangement, StatsOffset, StatsPosition } from '@/lib/shareVideo/types'
+import { type CSSProperties, useState } from 'react'
+import { NO_STATS_OFFSET, offsetToSlider, STATS_ARRANGEMENTS, statsSliderSpec, type StatsOffsetAxis } from '@/lib/shareVideo/statsPosition'
+import type { StatsArrangement, StatsOffset, StatsOffsetBounds, StatsPosition } from '@/lib/shareVideo/types'
 import { ShareOptionRow } from '../ShareOptionRow'
+import classes from './VideoStatsPositionControls.module.scss'
 
 interface Props {
   /** The arrangements of the active template with their positions. */
@@ -14,20 +15,34 @@ interface Props {
   arrangement: StatsArrangement;
   position: StatsPosition;
   offset: StatsOffset;
+  /** How far the stats can move on each axis; null until it is measured (the sliders wait). */
+  bounds: StatsOffsetBounds | null;
   onArrangementChange: (value: StatsArrangement) => void;
   onPositionChange: (value: StatsPosition) => void;
   onOffsetChange: (value: StatsOffset) => void;
 }
 
 const OFFSET_AXES: readonly StatsOffsetAxis[] = ['x', 'y']
+const SLIDER_STEP = 10
+const CENTER_MARK = [{ value: 0 }]
+const NO_BOUNDS: StatsOffsetBounds = {
+  x: [0, 0],
+  y: [0, 0],
+}
+
+/** A signed distance for the value text: + = right / up, − = left / down. */
+function formatSliderValue(value: number): string {
+  const rounded = Math.round(value)
+  return `${rounded > 0 ? '+' : (rounded < 0 ? '−' : '')}${Math.abs(rounded)} px`
+}
 
 /** Arrangement (row / column) and position of the live stats, with a collapsed fine-tune section. */
-export function VideoStatsPositionControls({ layouts, arrangement, position, offset, onArrangementChange, onPositionChange, onOffsetChange }: Props) {
+export function VideoStatsPositionControls({ layouts, arrangement, position, offset, bounds, onArrangementChange, onPositionChange, onOffsetChange }: Props) {
   const t = useTranslations('fit-file-viewer.share')
   // Renderers (a WebGL map) are rebuilt only for the released value; the sliders follow the drag through `draft`.
   const [draft, setDraft] = useState<StatsOffset | null>(null)
   const shown = draft ?? offset
-  const range = statsOffsetRange(arrangement, position)
+  const limits = bounds ?? NO_BOUNDS
   const moved = offset.x !== 0 || offset.y !== 0
 
   return (
@@ -82,11 +97,10 @@ export function VideoStatsPositionControls({ layouts, arrangement, position, off
               c="dimmed"
             >{t('video.statsOffset.unit')}</Text>
             {OFFSET_AXES.map((axis) => {
-              const axisRange = range[axis]
-              if (!axisRange) {
-                return null
-              }
-              const spec = statsSliderSpec(axis, axisRange)
+              const spec = statsSliderSpec(axis, limits[axis], SLIDER_STEP)
+              const sliderValue = offsetToSlider(axis, shown[axis])
+              // Percent positions on the symmetric track; the bar runs from the centre (50) to the thumb.
+              const thumbPercent = ((sliderValue - spec.domain[0]) / (spec.domain[1] - spec.domain[0])) * 100
               return (
                 <div
                   key={axis}
@@ -98,28 +112,37 @@ export function VideoStatsPositionControls({ layouts, arrangement, position, off
                       size="sm"
                       c="dimmed"
                       className="tabular-nums"
-                    >{`${Math.abs(shown[axis])} px`}</Text>
+                    >{formatSliderValue(sliderValue)}</Text>
                   </div>
-                  <Slider
-                    min={spec.min}
-                    max={spec.max}
-                    inverted={spec.inverted}
-                    step={10}
-                    value={offsetToSlider(axis, shown[axis])}
-                    label={null}
-                    thumbLabel={t(`video.statsOffset.${axis}`)}
-                    onChange={next => setDraft({
-                      ...shown,
-                      [axis]: offsetToSlider(axis, next),
-                    })}
-                    onChangeEnd={(next) => {
-                      onOffsetChange({
+                  {/* The fill variables are inherited by the slider's bar (see the module's `.bar`). */}
+                  <div style={{
+                    '--stats-fill-start': Math.min(50, thumbPercent),
+                    '--stats-fill-width': Math.abs(thumbPercent - 50),
+                  } as CSSProperties}
+                  >
+                    <Slider
+                      min={spec.min}
+                      max={spec.max}
+                      domain={spec.domain}
+                      step={SLIDER_STEP}
+                      value={sliderValue}
+                      marks={CENTER_MARK}
+                      disabled={!bounds}
+                      classNames={{ bar: classes.bar }}
+                      thumbLabel={t(`video.statsOffset.${axis}`)}
+                      onChange={next => setDraft({
                         ...shown,
                         [axis]: offsetToSlider(axis, next),
-                      })
-                      setDraft(null)
-                    }}
-                  />
+                      })}
+                      onChangeEnd={(next) => {
+                        onOffsetChange({
+                          ...shown,
+                          [axis]: offsetToSlider(axis, next),
+                        })
+                        setDraft(null)
+                      }}
+                    />
+                  </div>
                 </div>
               )
             })}

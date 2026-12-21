@@ -13,65 +13,47 @@ export const NO_STATS_OFFSET: StatsOffset = {
   y: 0 
 }
 
-const MAX_OFFSET_X = 300
-const MAX_OFFSET_Y = 600
-
-type OffsetRange = readonly [min: number, max: number]
-
-/**
- * The offset range (template units 1080 × 1920, canvas convention: y grows downwards) a position allows: the stats can only move
- * away from their anchor, never past it. `x` is null when there is no horizontal freedom (a row spans the full width).
- */
-export function statsOffsetRange(arrangement: StatsArrangement, position: StatsPosition): { x: OffsetRange | null; y: OffsetRange; } {
-  const y: OffsetRange = position.startsWith('bottom') ? [-MAX_OFFSET_Y, 0] : [0, MAX_OFFSET_Y]
-  if (arrangement === 'row') {
-    return {
-      x: null,
-      y 
-    }
-  }
-  return {
-    x: position.endsWith('Right') ? [-MAX_OFFSET_X, 0] : [0, MAX_OFFSET_X],
-    y,
-  }
+/** Generous sanity cap (template units) on a stored offset; the real limit is measured from the layout (`statsOffsetBounds`). */
+const OFFSET_CAP: StatsOffset = {
+  x: 1080,
+  y: 1920 
 }
 
-/** A finite offset within the range of the placement; anything else (missing, NaN, a direction the position does not allow) = no shift. */
-export function resolveStatsOffset(arrangement: StatsArrangement, position: StatsPosition, offset: StatsOffset | undefined): StatsOffset {
+/** A finite offset within the sanity cap; anything else (missing, NaN) = no shift. */
+export function resolveStatsOffset(offset: StatsOffset | undefined): StatsOffset {
   if (!offset) {
     return NO_STATS_OFFSET
   }
-  const range = statsOffsetRange(arrangement, position)
-  const limit = (value: number, bounds: OffsetRange | null) =>
-    bounds && Number.isFinite(value) ? Math.min(bounds[1], Math.max(bounds[0], value)) + 0 : 0
+  const limit = (value: number, cap: number) => (Number.isFinite(value) ? Math.min(cap, Math.max(-cap, value)) + 0 : 0)
   return {
-    x: limit(offset.x, range.x),
-    y: limit(offset.y, range.y) 
+    x: limit(offset.x, OFFSET_CAP.x),
+    y: limit(offset.y, OFFSET_CAP.y) 
   }
 }
 
 export type StatsOffsetAxis = 'x' | 'y'
 
-/** How one offset axis maps onto a Mantine Slider. */
+/** How one offset axis maps onto a Mantine Slider with a centred track. */
 export interface StatsSliderSpec {
+  /** Selectable limits (the real bounds, in slider space). */
   min: number;
   max: number;
-  /** The fill runs from the thumb to the right end: used when the rest value 0 is the right end. */
-  inverted: boolean;
+  /** Symmetric track around 0, wide enough for the larger side and rounded up to the step, so 0 sits at the centre. */
+  domain: [number, number];
 }
 
 /**
  * Slider space of an offset axis. A slider dragged to the right should move the stats right / up, so the vertical axis is mirrored
- * (slider value = −offset). The range then always has 0 at one end: [0, N] is a normal slider (fill grows from the left),
- * [−N, 0] is `inverted` (fill grows from the right). Dragging away from 0 moves the stats in the physical direction the position allows.
+ * (slider value = −offset). The thumb is limited to the real bounds, while the track is symmetric so that 0 is its centre.
  */
-export function statsSliderSpec(axis: StatsOffsetAxis, range: OffsetRange): StatsSliderSpec {
-  const [min, max] = axis === 'y' ? [-range[1], -range[0]] : range
+export function statsSliderSpec(axis: StatsOffsetAxis, bounds: readonly [min: number, max: number], step: number): StatsSliderSpec {
+  const [min, max] = axis === 'y' ? [-bounds[1], -bounds[0]] : bounds
+  const radius = Math.max(step, Math.ceil(Math.max(Math.abs(min), Math.abs(max)) / step) * step)
   // `+ 0` turns a negated zero (−0) back into 0.
   return {
     min: min + 0,
     max: max + 0,
-    inverted: max === 0 && min < 0 
+    domain: [-radius, radius],
   }
 }
 
@@ -109,7 +91,7 @@ export function resolveStatsChoice(layouts: Record<StatsArrangement, readonly St
   return {
     arrangement,
     position,
-    offset: resolveStatsOffset(arrangement, position, choice?.offset),
+    offset: resolveStatsOffset(choice?.offset),
   }
 }
 

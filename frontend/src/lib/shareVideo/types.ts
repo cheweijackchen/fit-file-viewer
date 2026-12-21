@@ -64,6 +64,12 @@ export interface StatsOffset {
   y: number;
 }
 
+/** The offsets a stats block can take on each axis, `[min, max]` with min ≤ 0 ≤ max (canvas units, positive y = down). */
+export interface StatsOffsetBounds {
+  x: readonly [min: number, max: number];
+  y: readonly [min: number, max: number];
+}
+
 /** How far the flyover camera trails behind the moving point. */
 export type FlyoverCameraDistance = 'near' | 'standard' | 'far' | 'extraFar'
 
@@ -161,6 +167,11 @@ export interface VideoTemplate {
   supportsBackground: boolean;
   /** Reads `ShareVideoOptions.cameraDistance`. */
   supportsCameraDistance: boolean;
+  /**
+   * How far the stats block can be moved from its anchored position for these inputs (the offset in `options` is ignored).
+   * Measures text, so call it only once the fonts are loaded. Only for templates with `statsLayouts`.
+   */
+  statsOffsetBounds?: (data: ShareRenderData, options: ShareVideoOptions) => StatsOffsetBounds;
   createRenderer: (data: ShareRenderData, options: ShareVideoOptions) => VideoFrameRenderer;
 }
 

@@ -1,0 +1,7 @@
+// A centred slider fills from the middle of the track to the thumb, not from the left end. Mantine writes the bar's
+// width / offset as inline custom properties, so the override has to be `!important`; the percentages come from the
+// `--stats-fill-*` variables set on the slider root.
+.bar {
+  inset-inline-start: calc(var(--stats-fill-start) * 1%) !important;
+  width: calc(var(--stats-fill-width) * 1%) !important;
+}

@@ -11,7 +11,10 @@ import type {
   FlyoverCameraDistance,
   ShareStatKey,
   ShareVideoTemplateId,
+  StatsArrangement,
+  StatsPosition,
   VideoBackground,
+  StatsOffsetBounds,
   VideoFrameRenderer,
   VideoTrackPosition,
 } from '@/lib/shareVideo/types'
@@ -38,26 +41,61 @@ interface Params {
   fontsKey: string | null;
 }
 
-/** One renderer per available template, recreated only when an input changes. */
+/** The placement part of the stats choices ("arrangement/position" per template), unchanged while only the offset moves. */
+function placementKey(templateIds: ShareVideoTemplateId[], statsChoices: Partial<Record<ShareVideoTemplateId, StatsChoice>>): string {
+  return templateIds.map((id) => {
+    const { statsLayouts } = VIDEO_TEMPLATES[id]
+    const stats = statsLayouts ? resolveStatsChoice(statsLayouts, statsChoices[id]) : undefined
+    return stats ? `${id}:${stats.arrangement}/${stats.position}` : ''
+  }).join('|')
+}
+
+/** One renderer per available template, recreated only when an input changes; plus how far each template's stats can be moved. */
 export function useVideoRenderers({ templateIds, data, labels, color, textColor, title, background, statKeys, durations, trackPosition, cameraDistance, statsChoices, fontsKey }: Params) {
   const [trackColor] = useDebouncedValue(color, COLOR_DEBOUNCE_MS)
   const [textColorId] = useDebouncedValue(textColor, COLOR_DEBOUNCE_MS)
+
+  const baseOptions = useMemo(() => ({
+    ...resolveVideoStyle(),
+    trackColor: resolveShareColor(trackColor),
+    textColor: resolvePresetColor(textColorId),
+    labels,
+    title,
+    background,
+    statKeys,
+    trackPosition,
+    cameraDistance,
+  }), [trackColor, textColorId, labels, title, background, statKeys, trackPosition, cameraDistance])
+
+  // Not a function of the offset: the bounds are what the offset is limited to. `fontsKey`: text measures differ once fonts load.
+  const placements = placementKey(templateIds, statsChoices)
+  const statsBounds = useMemo<Partial<Record<ShareVideoTemplateId, StatsOffsetBounds>> | null>(() => {
+    if (fontsKey === null) {
+      return null
+    }
+    const bounds: Partial<Record<ShareVideoTemplateId, StatsOffsetBounds>> = {}
+    for (const entry of placements.split('|')) {
+      const [id, placement] = entry.split(':') as [ShareVideoTemplateId, string | undefined]
+      const template = id ? VIDEO_TEMPLATES[id] : undefined
+      if (!template?.statsOffsetBounds || !placement) {
+        continue
+      }
+      const [arrangement, position] = placement.split('/') as [StatsArrangement, StatsPosition]
+      bounds[id] = template.statsOffsetBounds(data, {
+        ...baseOptions,
+        durationMs: durations[id],
+        statsArrangement: arrangement,
+        statsPosition: position,
+      })
+    }
+    return bounds
+  }, [placements, data, baseOptions, durations, fontsKey])
 
   const renderers = useMemo<Partial<Record<ShareVideoTemplateId, VideoFrameRenderer>> | null>(() => {
     if (fontsKey === null) {
       return null
     }
-    const options = {
-      ...resolveVideoStyle(),
-      trackColor: resolveShareColor(trackColor),
-      textColor: resolvePresetColor(textColorId),
-      labels,
-      title,
-      background,
-      statKeys,
-      trackPosition,
-      cameraDistance,
-    }
+    const options = baseOptions
     const renderers: Partial<Record<ShareVideoTemplateId, VideoFrameRenderer>> = {}
     for (const id of templateIds) {
       const { statsLayouts } = VIDEO_TEMPLATES[id]
@@ -72,7 +110,7 @@ export function useVideoRenderers({ templateIds, data, labels, color, textColor,
     }
     return renderers
     // `fontsKey` is part of the deps on purpose: loaded fonts need a redraw.
-  }, [templateIds, data, labels, trackColor, textColorId, title, background, statKeys, durations, trackPosition, cameraDistance, statsChoices, fontsKey])
+  }, [templateIds, data, baseOptions, durations, statsChoices, fontsKey])
 
   // Renderers may hold heavy resources (a WebGL map); release them once replaced or on unmount.
   useEffect(() => () => {
@@ -81,5 +119,8 @@ export function useVideoRenderers({ templateIds, data, labels, color, textColor,
     }
   }, [renderers])
 
-  return renderers
+  return {
+    renderers,
+    statsBounds 
+  }
 }
