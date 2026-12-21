@@ -1,10 +1,13 @@
 import { FLYOVER_DURATION, FLYOVER_VIDEO_SIZE } from './flyover'
+import { createFlyoverBroadcastOverlay } from '../flyover/broadcastOverlay'
 import { FLYOVER_DEFAULT_CAMERA_DISTANCE } from '../flyover/constants'
 import { createFlyoverRenderer } from '../flyover/flyoverRenderer'
 import { getFlyoverDefaultDurationMs } from '../flyover/flyoverTimeline'
 import type { VideoTemplate } from '../types'
 
-// TODO: placeholder shell, behaves like `flyover` (no overlay) until this template is implemented.
+const createOverlay = createFlyoverBroadcastOverlay()
+
+/** The flyover with sports-broadcast cards: elapsed-time tag, 2D minimap and a slanted name plate with live stats. */
 export const flyoverBroadcastTemplate: VideoTemplate = {
   id: 'flyoverBroadcast',
   size: FLYOVER_VIDEO_SIZE,
@@ -12,7 +15,8 @@ export const flyoverBroadcastTemplate: VideoTemplate = {
   duration: FLYOVER_DURATION,
   defaultDurationMs: data => getFlyoverDefaultDurationMs(data.stats.distanceKm),
   requirements: ['track'],
-  showsText: false,
+  // The cards use the track color and the shared overlay text color, so there are no background controls; title and stats pickers are shown.
+  showsText: true,
   supportsTrackPosition: false,
   supportsBackground: false,
   supportsCameraDistance: true,
@@ -24,5 +28,6 @@ export const flyoverBroadcastTemplate: VideoTemplate = {
       cameraDistance: options.cameraDistance ?? FLYOVER_DEFAULT_CAMERA_DISTANCE,
     },
     size: FLYOVER_VIDEO_SIZE,
+    createOverlay,
   }),
 }
