@@ -5,7 +5,7 @@ import { createFlyoverStatsOverlay } from './flyoverStatsOverlay'
 import { createFlyoverStatsState } from './flyoverStatsState'
 import { computeFlyoverSegments } from './flyoverTimeline'
 import type { ShareRenderData, TrackTimelinePoint } from '../../shareImage/types'
-import { chooseStatsArrangement, chooseStatsPosition, resolveStatsChoice, resolveStatsOffset, STATS_LAYOUTS, STATS_OFFSET_RANGE } from '../statsPosition'
+import { chooseStatsArrangement, chooseStatsPosition, resolveStatsChoice, resolveStatsOffset, STATS_LAYOUTS, statsOffsetRange, statsSliderSpec, offsetToSlider } from '../statsPosition'
 import { flyoverStatsTemplate } from '../templates/flyoverStats'
 import type { ShareStatKey, ShareVideoOptions, StatsOffset, StatsPosition, VideoContext2D } from '../types'
 
@@ -363,24 +363,12 @@ describe.each(CASES)('flyover stats offset (%s, %s)', (layout, position) => {
     expect(moved[0].left - base[0].left).toBeCloseTo(offset.x)
   })
 
-  it.each([
-    {
-      x: -STATS_OFFSET_RANGE.x,
-      y: -STATS_OFFSET_RANGE.y 
-    },
-    {
-      x: STATS_OFFSET_RANGE.x,
-      y: STATS_OFFSET_RANGE.y 
-    },
-    {
-      x: STATS_OFFSET_RANGE.x,
-      y: -STATS_OFFSET_RANGE.y 
-    },
-    {
-      x: -STATS_OFFSET_RANGE.x,
-      y: STATS_OFFSET_RANGE.y 
-    },
-  ])('clamps the extreme offset %o to the margins and under the title, with 1 and 5 stats', (offset) => {
+  it.each(['min', 'max'] as const)('clamps the extreme offset (%s of the range) to the margins and under the title, with 1 and 5 stats', (end) => {
+    const range = statsOffsetRange(layout, position)
+    const offset = {
+      x: range.x ? range.x[end === 'min' ? 0 : 1] : 0,
+      y: range.y[end === 'min' ? 0 : 1] 
+    }
     for (const title of titles) {
       for (const count of [1, 5]) {
         const options = makeOptions(ALL_KEYS.slice(0, count), title)
@@ -398,25 +386,129 @@ describe.each(CASES)('flyover stats offset (%s, %s)', (layout, position) => {
 })
 
 describe('stats choice helpers', () => {
-  it('limits the offset to the slider range and drops invalid numbers', () => {
-    expect(resolveStatsOffset(undefined)).toEqual({
+  it('has the documented offset range for every placement', () => {
+    expect(statsOffsetRange('row', 'top')).toEqual({
+      x: null,
+      y: [0, 600] 
+    })
+    expect(statsOffsetRange('row', 'bottom')).toEqual({
+      x: null,
+      y: [-600, 0] 
+    })
+    expect(statsOffsetRange('column', 'topLeft')).toEqual({
+      x: [0, 300],
+      y: [0, 600] 
+    })
+    expect(statsOffsetRange('column', 'topRight')).toEqual({
+      x: [-300, 0],
+      y: [0, 600] 
+    })
+    expect(statsOffsetRange('column', 'bottomLeft')).toEqual({
+      x: [0, 300],
+      y: [-600, 0] 
+    })
+    expect(statsOffsetRange('column', 'bottomRight')).toEqual({
+      x: [-300, 0],
+      y: [-600, 0] 
+    })
+  })
+
+  it('limits the offset to the range of the placement and drops invalid or out-of-direction values', () => {
+    expect(resolveStatsOffset('row', 'top', undefined)).toEqual({
       x: 0,
       y: 0 
     })
-    expect(resolveStatsOffset({
+    expect(resolveStatsOffset('row', 'top', {
+      x: 50,
+      y: 9999 
+    })).toEqual({
+      x: 0,
+      y: 600 
+    })
+    expect(resolveStatsOffset('row', 'top', {
+      x: 0,
+      y: -50 
+    })).toEqual({
+      x: 0,
+      y: 0 
+    })
+    expect(resolveStatsOffset('row', 'bottom', {
+      x: 0,
+      y: 50 
+    })).toEqual({
+      x: 0,
+      y: 0 
+    })
+    expect(resolveStatsOffset('row', 'bottom', {
+      x: 0,
+      y: -9999 
+    })).toEqual({
+      x: 0,
+      y: -600 
+    })
+    expect(resolveStatsOffset('column', 'topLeft', {
+      x: -50,
+      y: -50 
+    })).toEqual({
+      x: 0,
+      y: 0 
+    })
+    expect(resolveStatsOffset('column', 'topRight', {
+      x: -9999,
+      y: 9999 
+    })).toEqual({
+      x: -300,
+      y: 600 
+    })
+    expect(resolveStatsOffset('column', 'bottomLeft', {
       x: 9999,
       y: -9999 
     })).toEqual({
-      x: STATS_OFFSET_RANGE.x,
-      y: -STATS_OFFSET_RANGE.y 
+      x: 300,
+      y: -600 
     })
-    expect(resolveStatsOffset({
+    expect(resolveStatsOffset('column', 'bottomRight', {
+      x: 50,
+      y: 50 
+    })).toEqual({
+      x: 0,
+      y: 0 
+    })
+    expect(resolveStatsOffset('column', 'topLeft', {
       x: Number.NaN,
       y: 5 
     })).toEqual({
       x: 0,
       y: 5 
     })
+  })
+
+  it('maps every placement onto a slider whose rest value 0 is the fill origin and whose drag follows the physical direction', () => {
+    for (const [arrangement, positions] of Object.entries(STATS_LAYOUTS)) {
+      for (const position of positions) {
+        const range = statsOffsetRange(arrangement as 'row' | 'column', position)
+        for (const axis of ['x', 'y'] as const) {
+          const axisRange = range[axis]
+          if (!axisRange) {
+            continue
+          }
+          const { min, max, inverted } = statsSliderSpec(axis, axisRange)
+          // 0 is the end the fill grows from: left end for a normal slider, right end for an inverted one.
+          expect(inverted ? max : min, `${position} ${axis}`).toBe(0)
+          // The farthest slider value maps back to the farthest allowed offset.
+          const far = inverted ? min : max
+          const farOffset = offsetToSlider(axis, far)
+          expect(axisRange).toContain(farOffset)
+          // Physical direction: x right = +, y up = −; top / left anchors move right / down, bottom / right anchors left / up.
+          const towards = axis === 'x' ? (position.endsWith('Right') ? -1 : 1) : (position.startsWith('bottom') ? -1 : 1)
+          expect(Math.sign(farOffset), `${position} ${axis}`).toBe(towards)
+          // Dragging right never moves the stats down: for y the slider value grows as the stats go up.
+          if (axis === 'y' && !inverted) {
+            expect(farOffset).toBeLessThan(0)
+          }
+        }
+      }
+    }
   })
 
   it('defaults to a row at the top', () => {

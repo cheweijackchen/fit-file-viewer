@@ -8,11 +8,12 @@ import type { ShareVideoOptions, VideoTemplate } from '../types'
 
 const createOverlay = createFlyoverStatsOverlay()
 
-function placement(options: ShareVideoOptions) {
+export function resolveFlyoverStatsPlacement(options: ShareVideoOptions) {
   const { arrangement, position } = resolveStatsPlacement(STATS_LAYOUTS, options.statsArrangement, options.statsPosition)
   return {
     statsArrangement: arrangement,
-    statsPosition: position 
+    statsPosition: position,
+    statsOffset: resolveStatsOffset(arrangement, position, options.statsOffset),
   }
 }
 
@@ -34,10 +35,9 @@ export const flyoverStatsTemplate: VideoTemplate = {
     data,
     options: {
       ...options,
-      ...placement(options),
+      ...resolveFlyoverStatsPlacement(options),
       durationMs: Math.min(FLYOVER_DURATION.maxMs, Math.max(FLYOVER_DURATION.minMs, options.durationMs)),
       cameraDistance: options.cameraDistance ?? FLYOVER_DEFAULT_CAMERA_DISTANCE,
-      statsOffset: resolveStatsOffset(options.statsOffset),
     },
     size: FLYOVER_VIDEO_SIZE,
     createOverlay,

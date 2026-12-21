@@ -8,27 +8,76 @@ export const STATS_LAYOUTS: Record<StatsArrangement, readonly StatsPosition[]> =
 
 export const STATS_ARRANGEMENTS: readonly StatsArrangement[] = ['row', 'column']
 
-/** Slider range of the stats fine-tuning in template units (1080 × 1920); the overlay still limits it to the frame. */
-export const STATS_OFFSET_RANGE = {
-  x: 300,
-  y: 600 
-} as const
-
 export const NO_STATS_OFFSET: StatsOffset = {
   x: 0,
   y: 0 
 }
 
-/** A finite offset within the slider range; anything else (missing, NaN) = no shift. */
-export function resolveStatsOffset(offset: StatsOffset | undefined): StatsOffset {
+const MAX_OFFSET_X = 300
+const MAX_OFFSET_Y = 600
+
+type OffsetRange = readonly [min: number, max: number]
+
+/**
+ * The offset range (template units 1080 × 1920, canvas convention: y grows downwards) a position allows: the stats can only move
+ * away from their anchor, never past it. `x` is null when there is no horizontal freedom (a row spans the full width).
+ */
+export function statsOffsetRange(arrangement: StatsArrangement, position: StatsPosition): { x: OffsetRange | null; y: OffsetRange; } {
+  const y: OffsetRange = position.startsWith('bottom') ? [-MAX_OFFSET_Y, 0] : [0, MAX_OFFSET_Y]
+  if (arrangement === 'row') {
+    return {
+      x: null,
+      y 
+    }
+  }
+  return {
+    x: position.endsWith('Right') ? [-MAX_OFFSET_X, 0] : [0, MAX_OFFSET_X],
+    y,
+  }
+}
+
+/** A finite offset within the range of the placement; anything else (missing, NaN, a direction the position does not allow) = no shift. */
+export function resolveStatsOffset(arrangement: StatsArrangement, position: StatsPosition, offset: StatsOffset | undefined): StatsOffset {
   if (!offset) {
     return NO_STATS_OFFSET
   }
-  const limit = (value: number, range: number) => Number.isFinite(value) ? Math.min(range, Math.max(-range, value)) : 0
+  const range = statsOffsetRange(arrangement, position)
+  const limit = (value: number, bounds: OffsetRange | null) =>
+    bounds && Number.isFinite(value) ? Math.min(bounds[1], Math.max(bounds[0], value)) + 0 : 0
   return {
-    x: limit(offset.x, STATS_OFFSET_RANGE.x),
-    y: limit(offset.y, STATS_OFFSET_RANGE.y) 
+    x: limit(offset.x, range.x),
+    y: limit(offset.y, range.y) 
   }
+}
+
+export type StatsOffsetAxis = 'x' | 'y'
+
+/** How one offset axis maps onto a Mantine Slider. */
+export interface StatsSliderSpec {
+  min: number;
+  max: number;
+  /** The fill runs from the thumb to the right end: used when the rest value 0 is the right end. */
+  inverted: boolean;
+}
+
+/**
+ * Slider space of an offset axis. A slider dragged to the right should move the stats right / up, so the vertical axis is mirrored
+ * (slider value = −offset). The range then always has 0 at one end: [0, N] is a normal slider (fill grows from the left),
+ * [−N, 0] is `inverted` (fill grows from the right). Dragging away from 0 moves the stats in the physical direction the position allows.
+ */
+export function statsSliderSpec(axis: StatsOffsetAxis, range: OffsetRange): StatsSliderSpec {
+  const [min, max] = axis === 'y' ? [-range[1], -range[0]] : range
+  // `+ 0` turns a negated zero (−0) back into 0.
+  return {
+    min: min + 0,
+    max: max + 0,
+    inverted: max === 0 && min < 0 
+  }
+}
+
+/** Offset (canvas units) -> slider value; its own inverse. */
+export function offsetToSlider(axis: StatsOffsetAxis, value: number): number {
+  return axis === 'y' ? -value + 0 : value
 }
 
 /** A valid arrangement / position pair: an unknown arrangement becomes the first one, a position not allowed for it that arrangement's first. */
@@ -56,10 +105,11 @@ export interface StatsChoice {
 /** The placement a choice stands for, valid for `layouts`. */
 export function resolveStatsChoice(layouts: Record<StatsArrangement, readonly StatsPosition[]>, choice: StatsChoice | undefined) {
   const { arrangement } = resolveStatsPlacement(layouts, choice?.arrangement, undefined)
+  const { position } = resolveStatsPlacement(layouts, arrangement, choice?.positions?.[arrangement])
   return {
     arrangement,
-    position: resolveStatsPlacement(layouts, arrangement, choice?.positions?.[arrangement]).position,
-    offset: resolveStatsOffset(choice?.offset),
+    position,
+    offset: resolveStatsOffset(arrangement, position, choice?.offset),
   }
 }
 

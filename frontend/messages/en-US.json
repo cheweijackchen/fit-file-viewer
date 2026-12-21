@@ -536,7 +536,8 @@
           "toggle": "Fine-tune position",
           "x": "Horizontal",
           "y": "Vertical",
-          "reset": "Reset"
+          "reset": "Reset",
+          "unit": "Units: video pixels (1080 × 1920)"
         },
         "image": "Background photo",
         "chooseImage": "Choose photo",

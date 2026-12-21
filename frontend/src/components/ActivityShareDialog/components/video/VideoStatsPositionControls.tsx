@@ -4,7 +4,7 @@ import { Accordion, Button, SegmentedControl, Slider, Text } from '@mantine/core
 import { IconAdjustmentsHorizontal } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
-import { NO_STATS_OFFSET, STATS_ARRANGEMENTS, STATS_OFFSET_RANGE } from '@/lib/shareVideo/statsPosition'
+import { NO_STATS_OFFSET, offsetToSlider, STATS_ARRANGEMENTS, statsOffsetRange, statsSliderSpec, type StatsOffsetAxis } from '@/lib/shareVideo/statsPosition'
 import type { StatsArrangement, StatsOffset, StatsPosition } from '@/lib/shareVideo/types'
 import { ShareOptionRow } from '../ShareOptionRow'
 
@@ -19,15 +19,7 @@ interface Props {
   onOffsetChange: (value: StatsOffset) => void;
 }
 
-const OFFSET_AXES = ['x', 'y'] as const
-
-/**
- * Slider value <-> offset. The offset is in canvas units (y grows downwards), but a slider dragged to the right
- * should move the stats up, so the vertical axis is mirrored. The mapping is its own inverse.
- */
-function toSlider(axis: (typeof OFFSET_AXES)[number], value: number): number {
-  return axis === 'y' ? -value : value
-}
+const OFFSET_AXES: readonly StatsOffsetAxis[] = ['x', 'y']
 
 /** Arrangement (row / column) and position of the live stats, with a collapsed fine-tune section. */
 export function VideoStatsPositionControls({ layouts, arrangement, position, offset, onArrangementChange, onPositionChange, onOffsetChange }: Props) {
@@ -35,6 +27,7 @@ export function VideoStatsPositionControls({ layouts, arrangement, position, off
   // Renderers (a WebGL map) are rebuilt only for the released value; the sliders follow the drag through `draft`.
   const [draft, setDraft] = useState<StatsOffset | null>(null)
   const shown = draft ?? offset
+  const range = statsOffsetRange(arrangement, position)
   const moved = offset.x !== 0 || offset.y !== 0
 
   return (
@@ -84,40 +77,52 @@ export function VideoStatsPositionControls({ layouts, arrangement, position, off
             >{t('video.statsOffset.toggle')}</Text>
           </Accordion.Control>
           <Accordion.Panel>
-            {OFFSET_AXES.map(axis => (
-              <div
-                key={axis}
-                className="flex flex-col gap-1"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <Text size="sm">{t(`video.statsOffset.${axis}`)}</Text>
-                  <Text
-                    size="sm"
-                    c="dimmed"
-                    className="tabular-nums"
-                  >{toSlider(axis, shown[axis])}</Text>
-                </div>
-                <Slider
-                  min={-STATS_OFFSET_RANGE[axis]}
-                  max={STATS_OFFSET_RANGE[axis]}
-                  step={10}
-                  value={toSlider(axis, shown[axis])}
-                  label={null}
-                  thumbLabel={t(`video.statsOffset.${axis}`)}
-                  onChange={next => setDraft({
-                    ...shown,
-                    [axis]: toSlider(axis, next),
-                  })}
-                  onChangeEnd={(next) => {
-                    onOffsetChange({
+            <Text
+              size="xs"
+              c="dimmed"
+            >{t('video.statsOffset.unit')}</Text>
+            {OFFSET_AXES.map((axis) => {
+              const axisRange = range[axis]
+              if (!axisRange) {
+                return null
+              }
+              const spec = statsSliderSpec(axis, axisRange)
+              return (
+                <div
+                  key={axis}
+                  className="flex flex-col gap-1"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <Text size="sm">{t(`video.statsOffset.${axis}`)}</Text>
+                    <Text
+                      size="sm"
+                      c="dimmed"
+                      className="tabular-nums"
+                    >{`${Math.abs(shown[axis])} px`}</Text>
+                  </div>
+                  <Slider
+                    min={spec.min}
+                    max={spec.max}
+                    inverted={spec.inverted}
+                    step={10}
+                    value={offsetToSlider(axis, shown[axis])}
+                    label={null}
+                    thumbLabel={t(`video.statsOffset.${axis}`)}
+                    onChange={next => setDraft({
                       ...shown,
-                      [axis]: toSlider(axis, next),
-                    })
-                    setDraft(null)
-                  }}
-                />
-              </div>
-            ))}
+                      [axis]: offsetToSlider(axis, next),
+                    })}
+                    onChangeEnd={(next) => {
+                      onOffsetChange({
+                        ...shown,
+                        [axis]: offsetToSlider(axis, next),
+                      })
+                      setDraft(null)
+                    }}
+                  />
+                </div>
+              )
+            })}
             <div className="flex justify-end">
               <Button
                 variant="default"
