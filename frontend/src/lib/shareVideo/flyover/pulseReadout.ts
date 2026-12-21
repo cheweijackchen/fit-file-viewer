@@ -58,7 +58,7 @@ export function buildPulseReadout(
   return {
     value: shown === null ? NO_PULSE_VALUE : String(shown),
     unit: shown === null ? '' : 'bpm',
-    zone: shown === null ? null : heartRateZoneIndex(shown),
+    zone: shown === null ? null : heartRateZoneIndex(shown, data.heartRateSettings),
     heartView: true,
     caption: finished
       ? {

@@ -4,6 +4,7 @@ import { Alert } from '@mantine/core'
 import { useTranslations } from 'next-intl'
 import { useMemo, useState } from 'react'
 import { DEFAULT_SHEET_SNAP, type SheetSnap } from '@/lib/bottomSheet'
+import { resolveHeartRateSettings } from '@/lib/resolveHeartRateSettings'
 import {
   extractElevationSamples,
   extractShareStats,
@@ -39,7 +40,12 @@ export function ActivityShareBody({ onColorPickerOpenChange }: Props) {
     if (!fitData) {
       return null
     }
+    const { restingHeartRate, maxHeartRate } = resolveHeartRateSettings(fitData)
     return {
+      heartRateSettings: {
+        restingHeartRate,
+        maxHeartRate 
+      },
       stats: extractShareStats(fitData, fileName, defaultActivityName),
       trackPoints: extractTrackPoints(fitData),
       timeline: extractTrackTimeline(fitData),

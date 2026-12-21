@@ -98,3 +98,18 @@ describe('buildPulseReadout', () => {
     })
   })
 })
+
+describe('buildPulseReadout zones with heart-rate settings', () => {
+  it('uses the activity settings to find the zone', () => {
+    const custom = {
+      ...data,
+      heartRateSettings: {
+        restingHeartRate: 50,
+        maxHeartRate: 180 
+      } 
+    } as ShareRenderData
+    // 138 bpm is Z1 with the defaults (Z2 starts at 144) and Z2 with rest 50 / max 180 (Z2 starts at 128).
+    expect(buildPulseReadout(data, labels, { heartRate: 138 } as ActivitySample, false, true).zone).toBe(0)
+    expect(buildPulseReadout(custom, labels, { heartRate: 138 } as ActivitySample, false, true).zone).toBe(1)
+  })
+})

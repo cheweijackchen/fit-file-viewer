@@ -97,8 +97,16 @@ export interface TrackTimelinePoint {
   altitudeM: number | null;
 }
 
+/** The athlete's heart-rate settings (as resolved for the FIT viewer's zone page), used to place readings in zones. */
+export interface ShareHeartRateSettings {
+  restingHeartRate: number;
+  maxHeartRate: number;
+}
+
 export interface ShareRenderData {
   stats: ShareStats;
+  /** Absent = the app's default resting / max heart rate. */
+  heartRateSettings?: ShareHeartRateSettings;
   trackPoints: GeoPoint[];
   /** Parallel to `trackPoints`; lets the video show live values. Absent = static stats only. */
   timeline?: TrackTimelinePoint[];
