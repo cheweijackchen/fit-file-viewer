@@ -31,6 +31,7 @@
 - [Trail Map](docs/features/trail-map.md)
 - [Hiking Trail Planner](docs/features/hiking-trail-planner.md)
 - [路線資料整理規則](docs/features/hiking-trail-data-authoring.md)（步程示意圖 → `hiking-trails/*.ts`）
+- [分享影片 Flyover 模板](docs/features/share-video-flyover.md)（鏡頭規格、模板種類與候選設計稿）
 
 ---
 
@@ -92,6 +93,7 @@ fit-file-viewer/
 │   └── package.json
 ├── docs/
 │   ├── features/               # 功能別說明文件
+│   ├── images/                 # 文件用的圖片，依文件名分子資料夾（例：images/share-video-flyover/）
 │   └── plans/                  # 規劃文件
 ├── .devcontainer/
 ├── oconf                       # 多環境設定工具腳本

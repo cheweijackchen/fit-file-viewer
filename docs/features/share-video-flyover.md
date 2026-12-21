@@ -1,4 +1,4 @@
-# 分享影片 Flyover 模板規劃
+# 分享影片 Flyover 模板
 
 讀者：人（同職能：前端開發，本功能維護者）
 
@@ -16,6 +16,7 @@ fit-file-viewer 的分享影片新增第 4 個模板 `flyover`，在 3D 地形�
 - **閱讀順序**
   - 想改行為：已定決策與理由 → 需求 → 鏡頭行為規格
   - 想改程式：渲染與匯出架構 → 實作階段與狀態
+  - 想挑新模板或找設計稿：模板種類
   - 遇到 bug：問題與修正紀錄
   - 想知道 Strava 怎麼做：最後一節「背景：Strava Flyover 調查」
 
@@ -186,6 +187,62 @@ fit-file-viewer 的分享影片新增第 4 個模板 `flyover`，在 3D 地形�
 | 結尾統計卡 | 結尾段淡入 | 第二階段 |
 | 圖資版權標示 | 小字；Esri 衛星影像與 OSM 圖資都規定要標示 | 第二階段 |
 
+## 模板種類
+
+這節列出 flyover 系列的模板：已實作的兩款，以及用來挑下一批實作的候選設計稿。
+
+### 已實作的模板
+
+兩款共用同一套鏡頭與底圖，差別在地圖上有沒有疊文字。
+
+| 模板 ID | 畫面 | 使用者可調的設定 |
+|---|---|---|
+| `flyover` | 地圖、整條路線、已走過的軌跡、移動點；沒有文字 | 影片長度、鏡頭距離、軌跡顏色 |
+| `flyoverStats` | 同 `flyover`，再疊上標題與即時數據；數值隨進度累加，白字加陰影，文字後方墊半透明深色漸層 | 同 `flyover`，加上標題、數據（最多 5 項）、排列方式（橫列放上方或下方，直欄放四個角落）、位置微調 |
+
+程式位置：`frontend/src/lib/shareVideo/templates/flyover.ts`、`flyoverStats.ts`；數據疊加層在 `frontend/src/lib/shareVideo/flyover/flyoverStatsOverlay.ts`。
+
+### 候選設計稿（2026-12-21）
+
+12 款候選模板的設計稿，用來挑下一批要實作的模板；還沒有任何一款排入開發。
+
+- **設計稿連結**：Claude Design 畫布 https://claude.ai/artifact/3KEsCofGKyowkQe3eQ45YJ
+  - 目前只有作者看得到；要給其他人看，先在畫布頁面上分享
+  - 畫布上每張設計稿下方的便利貼，寫的概念、資料與難度跟下表一致
+- **下表的圖是設計稿的截圖**，放在 `docs/images/share-video-flyover/`
+  - 設計稿改了之後要重新截圖，圖不會自動更新
+- **看圖前要知道的事**
+  - 畫面都是 9:16，影片播到 62% 時的樣子
+  - 地圖是 SVG 示意圖，實際畫面是 MapLibre 衛星影像加 3D 地形
+  - 數據是排版用的假資料（合歡北峰、4.60 km），不是真實活動
+  - 主色沿用 TrailKit 的 `--mantine-color-yellow-5`
+- **難度的分級**
+  - 低：只加一層 2D 疊加層（`FlyoverOverlay`），不動地圖與鏡頭
+  - 中：要改地圖圖層或鏡頭構圖，或要寫新的資料處理（例如自動切章節）
+  - 高：要加新套件或新的資料來源
+
+#### 飛行過程中的即時數據
+
+| 設計稿 | 模板 | 概念 | 要用到的資料 | 難度 |
+|---|---|---|---|---|
+| <img src="../images/share-video-flyover/a1-elevation-ribbon.jpg" width="160" alt="海拔剖面設計稿"> | 海拔剖面 | 底部常駐海拔剖面，已走段填色，游標跟著移動點走，峰頂標出高度 | 海拔剖面（`elevationSamples`）、進度 | 低 |
+| <img src="../images/share-video-flyover/a2-hud.jpg" width="160" alt="飛行儀表設計稿"> | 飛行儀表 HUD | 左側海拔滾動刻度、上方方位羅盤，移動點外加準星框 | 目前海拔（`ActivitySeries.sampleAt`）、鏡頭方位 | 低～中：要把鏡頭方位傳給疊加層 |
+| <img src="../images/share-video-flyover/a3-pulse.jpg" width="160" alt="心跳設計稿"> | 心跳 | 心電圖線依心率節奏跳動，大字心率加 5 個區間條 | 逐點心率（`timeline.heartRate`）；沒有心率時改顯示配速（設計稿未畫） | 低 |
+| <img src="../images/share-video-flyover/a4-broadcast.jpg" width="160" alt="轉播字卡設計稿"> | 轉播字卡 | 運動轉播風的斜切名牌與數據條，右上角小地圖標出目前位置 | 軌跡點（`trackPoints`）畫成小地圖 | 低 |
+| <img src="../images/share-video-flyover/a5-frame-progress.jpg" width="160" alt="邊框進度設計稿"> | 邊框進度 | 進度沿畫面邊框順時針繞一圈，四個角只放標題、總距離、時間、百分比 | 進度 | 低 |
+| <img src="../images/share-video-flyover/a6-split-view.jpg" width="160" alt="雙視角設計稿"> | 雙視角 | 上半 3D 飛行，下半俯視全圖、海拔剖面與三項數據 | 軌跡點、海拔剖面 | 中：地圖要縮到上半部，鏡頭構圖要重調 |
+
+#### 敘事、排版與結尾卡
+
+| 設計稿 | 模板 | 概念 | 要用到的資料 | 難度 |
+|---|---|---|---|---|
+| <img src="../images/share-video-flyover/b1-kinetic-type.jpg" width="160" alt="大字報設計稿"> | 大字報 | 每個階段只放一個巨大數字：開場片名 → 行進段距離 → 結尾爬升 | 總計數據、`ActivitySeries.sampleAt` | 低：依五段時間軸的時間點切換版面 |
+| <img src="../images/share-video-flyover/b2-cinematic.jpg" width="160" alt="電影寬銀幕設計稿"> | 電影寬銀幕 | 上下黑邊加章節字卡（出發、爬升、登頂、下山），數據用字幕呈現 | 海拔剖面（依坡度自動切章節） | 中：要寫章節切分邏輯 |
+| <img src="../images/share-video-flyover/b3-km-flags.jpg" width="160" alt="公里旗標設計稿"> | 公里旗標 | 每走 1 km 在地圖上插一支旗，標出那一公里的分段時間；旗子留在原地，跟著地形一起轉 | 逐點累計距離（`timeline.distanceKm`）、`map.project` | 中：被山擋住的旗子要淡出 |
+| <img src="../images/share-video-flyover/b4-heat-trail.jpg" width="160" alt="心率著色軌跡設計稿"> | 心率著色軌跡 | 已走過的軌跡依心率區間上色，右上角放圖例，移動點旁顯示當下心率；也可改用配速或坡度上色 | 逐點心率 | 中：現在的 `line-gradient` 只畫單一顏色，要改成多段色階 |
+| <img src="../images/share-video-flyover/b5-summit-pass.jpg" width="160" alt="登頂證設計稿"> | 登頂證 | 結尾平面俯視停留時，登頂證卡片從底部滑入，海拔剖面畫成條碼 | 總計數據、海拔剖面、活動日期 | 低～中：影片資料目前沒有活動日期，要從 FIT 檔取出 |
+| <img src="../images/share-video-flyover/b6-topo-poster.jpg" width="160" alt="等高線海報設計稿"> | 等高線海報 | 結尾地圖換成紙本風的等高線海報，加上路線、大標題與起點經緯度 | 軌跡點、起點經緯度、地形高度資料 | 高：要從地形高度資料產生等高線，例如加 maplibre-contour 套件 |
+
 ## 控制項
 
 這節列出開放給使用者的控制項與預設值，以及刻意不開放的項目。
@@ -316,6 +373,8 @@ fit-file-viewer 的分享影片新增第 4 個模板 `flyover`，在 3D 地形�
 - **第二階段：疊加資訊與匯出強化**（範圍待討論）
   - 使用者提出：地圖樣式與更多控制項可能做成另一個 flyover 模板，與單純的 flyover 區分；討論定案後重寫本段與「控制項」一節
   - 原本列入的項目：疊加層（標題、即時數據、海拔剖面、結尾統計卡、圖資版權標示）、地圖樣式切換、更新 `docs/features/fit-file-viewer.md` 的分享影片段落
+  - 候選模板的設計稿見「模板種類」，還沒決定要做哪幾款
+  - 🚧 `flyoverStats` 已實作，這段還沒記錄它的範圍與驗證
 
 ## 問題與修正紀錄
 
@@ -454,5 +513,10 @@ fit-file-viewer 的分享影片新增第 4 個模板 `flyover`，在 3D 地形�
    - 整條路線以淡色細線先顯示。作者確認：
    - 預設底圖為衛星影像；文字固定白字加陰影。作者確認：
    - 地形遮擋避讓與地圖樣式切換延到第二階段。作者確認：
+
+   以下由 AI 在 2026-12-21 選擇，作者尚未確認：
+   - 文件從 `docs/plans/` 搬到 `docs/features/` 時改名為 `share-video-flyover.md`，標題拿掉「規劃」。作者確認：
+   - 文件用的圖片放在 `docs/images/<文件名>/`；設計稿截圖用 2 倍解析度的 JPEG，每張約 100 KB。作者確認：
+   - 12 款候選模板的點子、難度分級與每款的難度評估。作者確認：
 4. **最沒把握的是哪一段？**
 
