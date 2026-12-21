@@ -9,8 +9,10 @@ export interface PulseReadout {
   /** The big number. */
   value: string;
   unit: string;
-  /** Zone index 0..4 of the big number; null = no zone (the activity has no heart rate). */
+  /** Zone index 0..4 of the big number; null = no zone (a pace view, or no heart rate reading yet). */
   zone: number | null;
+  /** True when the big number is a heart rate (the heart icon belongs to it, also while there is no reading yet). */
+  heartView: boolean;
   /** Small line under the zone pill: a label, and the value when it is a separate number. */
   caption: { label: string; value: string | null; };
 }
@@ -43,6 +45,7 @@ export function buildPulseReadout(
       value: text,
       unit: text === NO_PULSE_VALUE ? '' : '/km',
       zone: null,
+      heartView: false,
       caption: {
         label: finished ? labels.avgPace : labels.pace,
         value: null 
@@ -55,7 +58,8 @@ export function buildPulseReadout(
   return {
     value: shown === null ? NO_PULSE_VALUE : String(shown),
     unit: shown === null ? '' : 'bpm',
-    zone: shown === null ? 0 : heartRateZoneIndex(shown),
+    zone: shown === null ? null : heartRateZoneIndex(shown),
+    heartView: true,
     caption: finished
       ? {
         label: labels.avgHeartRate,

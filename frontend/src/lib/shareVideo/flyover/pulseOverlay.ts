@@ -1,9 +1,10 @@
 import type { FlyoverOverlay, FlyoverOverlayFactory } from './flyoverOverlay'
 import { applyTextShadow, createOverlaySampler, drawScrim } from './flyoverOverlayKit'
 import { overlayShadeColor, overlayTextColor, setFont } from './flyoverStatsText'
+import { createPulseBeatClock } from './pulseClock'
 import { type PulseLayout, planPulseLayout } from './pulseLayout'
 import { buildPulseReadout, hasHeartRate, type PulseReadout } from './pulseReadout'
-import { BEAT_PEAK, createBeatClock, traceAt } from './pulseWave'
+import { BEAT_PEAK, traceAt } from './pulseWave'
 import { PULSE_ZONE_COUNT, type PulseColors, resolvePulseColors, zoneCode } from './pulseZones'
 import { withAlpha } from '../../shareImage/color'
 import { formatShareDistanceKm, formatShareDuration, truncateText } from '../../shareImage/format'
@@ -48,7 +49,7 @@ function roundedRect(ctx: VideoContext2D, x: number, y: number, w: number, h: nu
 
 function drawReadout(ctx: VideoContext2D, layout: PulseLayout, options: ShareVideoOptions, colors: PulseColors, readout: PulseReadout) {
   const { value } = layout
-  const hearty = readout.zone !== null
+  const hearty = readout.heartView
   const valueX = hearty ? value.x : value.plainX
   if (hearty) {
     drawHeart(ctx, layout, colors.heart)
@@ -153,11 +154,8 @@ export function createFlyoverPulseOverlay(): FlyoverOverlayFactory {
     const layout = planPulseLayout(size)
     const colors = resolvePulseColors()
     const heartView = hasHeartRate(data)
-    const { introEnd, travelEnd } = sampler.segments
-    const progressAt = (tMs: number) => Math.min(1, Math.max(0, (tMs - introEnd) / Math.max(1, travelEnd - introEnd)))
-    const clock = heartView
-      ? createBeatClock(durationMs, tMs => sampler.sampleAt(progressAt(tMs))?.heartRate ?? data.stats.avgHeartRate ?? 0)
-      : null
+    const { travelEnd } = sampler.segments
+    const clock = heartView ? createPulseBeatClock(data, sampler, durationMs) : null
     return {
       draw(ctx, tMs, { progress }) {
         const finished = tMs >= travelEnd

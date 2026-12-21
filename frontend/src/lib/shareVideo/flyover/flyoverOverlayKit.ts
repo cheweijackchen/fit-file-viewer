@@ -1,9 +1,11 @@
+import { travelProgress } from './flyoverCamera'
 import { overlayShadeColor } from './flyoverStatsText'
 import { computeFlyoverSegments, type FlyoverSegments } from './flyoverTimeline'
 import { createLocalFrame, toLocal } from './geo'
 import type { ShareRenderData } from '../../shareImage/types'
 import { type ActivitySample, type ActivitySeries, createActivitySeries } from '../activitySeries'
 import { createPathProgress, type PathPoint, type PathProgress, type PathSegmentPosition } from '../pathProgress'
+import { clamp01 } from '../timeline'
 import type { ShareVideoOptions, VideoContext2D } from '../types'
 
 /** Dark gradient behind overlay text: a band fading from one edge, or a radial spot. */
@@ -63,6 +65,8 @@ export interface OverlaySampler {
   path: PathProgress;
   /** Activity series scaled to the official totals; null when the file has no per-point timeline. */
   series: ActivitySeries | null;
+  /** Share (0..1) of the route the camera has flown at video time `tMs`, with the same speed ramps as the camera. */
+  progressAt: (tMs: number) => number;
   /** Segment of the track at `progress` (0..1 of the route flown). */
   segmentAt: (progress: number) => PathSegmentPosition;
   /** Sample (time, distance, altitude, heart rate…) at `progress`; null without a timeline. */
@@ -81,8 +85,10 @@ export function createOverlaySampler(data: ShareRenderData, durationMs: number):
     : null
   const path = createPathProgress(projectTrack(data))
   const segmentAt = (progress: number) => path.segmentAt(progress)
+  const segments = computeFlyoverSegments(durationMs)
   return {
-    segments: computeFlyoverSegments(durationMs),
+    segments,
+    progressAt: tMs => travelProgress(clamp01((tMs - segments.introEnd) / Math.max(1, segments.travelEnd - segments.introEnd))),
     path,
     series,
     segmentAt,

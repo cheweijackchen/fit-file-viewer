@@ -65,6 +65,15 @@ describe('buildPulseReadout', () => {
     expect(buildPulseReadout(data, labels, null, false, true).value).toBe('138')
   })
 
+  it('lights no zone while there is no reading at all (not Z1)', () => {
+    const empty = { stats: { avgHeartRate: null } } as unknown as ShareRenderData
+    expect(buildPulseReadout(empty, labels, null, false, true).zone).toBeNull()
+    expect(buildPulseReadout(empty, labels, {
+      ...sample,
+      heartRate: null 
+    }, true, true).zone).toBeNull()
+  })
+
   it('shows the pace without a zone when there is no heart rate', () => {
     const live = buildPulseReadout(data, labels, sample, false, false)
     expect(live).toMatchObject({
@@ -83,7 +92,9 @@ describe('buildPulseReadout', () => {
     const empty = { stats: { avgHeartRate: null } } as unknown as ShareRenderData
     expect(buildPulseReadout(empty, labels, null, false, true)).toMatchObject({
       value: '--',
-      unit: '' 
+      unit: '',
+      zone: null,
+      heartView: true,
     })
   })
 })
