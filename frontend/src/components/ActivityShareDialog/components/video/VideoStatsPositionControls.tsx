@@ -1,7 +1,7 @@
 'use client'
 
-import { Button, Collapse, SegmentedControl, Slider, Text } from '@mantine/core'
-import { IconChevronDown, IconChevronRight } from '@tabler/icons-react'
+import { Accordion, Button, SegmentedControl, Slider, Text } from '@mantine/core'
+import { IconAdjustmentsHorizontal } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { NO_STATS_OFFSET, STATS_ARRANGEMENTS, STATS_OFFSET_RANGE } from '@/lib/shareVideo/statsPosition'
@@ -19,10 +19,19 @@ interface Props {
   onOffsetChange: (value: StatsOffset) => void;
 }
 
+const OFFSET_AXES = ['x', 'y'] as const
+
+/**
+ * Slider value <-> offset. The offset is in canvas units (y grows downwards), but a slider dragged to the right
+ * should move the stats up, so the vertical axis is mirrored. The mapping is its own inverse.
+ */
+function toSlider(axis: (typeof OFFSET_AXES)[number], value: number): number {
+  return axis === 'y' ? -value : value
+}
+
 /** Arrangement (row / column) and position of the live stats, with a collapsed fine-tune section. */
 export function VideoStatsPositionControls({ layouts, arrangement, position, offset, onArrangementChange, onPositionChange, onOffsetChange }: Props) {
   const t = useTranslations('fit-file-viewer.share')
-  const [opened, setOpened] = useState(false)
   // Renderers (a WebGL map) are rebuilt only for the released value; the sliders follow the drag through `draft`.
   const [draft, setDraft] = useState<StatsOffset | null>(null)
   const shown = draft ?? offset
@@ -58,68 +67,71 @@ export function VideoStatsPositionControls({ layouts, arrangement, position, off
           }}
         />
       </ShareOptionRow>
-      <div className="flex items-center justify-between gap-3">
-        <Button
-          variant="subtle"
-          color="gray"
-          size="compact-xs"
-          leftSection={opened ? <IconChevronDown size={14} /> : <IconChevronRight size={14} />}
-          aria-expanded={opened}
-          onClick={() => setOpened(previous => !previous)}
-        >{t('video.statsOffset.toggle')}</Button>
-        {moved && (
-          <Button
-            variant="subtle"
-            color="gray"
-            size="compact-xs"
-            onClick={() => {
-              setDraft(null)
-              onOffsetChange(NO_STATS_OFFSET)
-            }}
-          >{t('video.statsOffset.reset')}</Button>
-        )}
-      </div>
-      <Collapse in={opened}>
-        <div className="flex flex-col gap-3 pb-2">
-          {(['x', 'y'] as const).map(axis => (
-            <div
-              key={axis}
-              className="flex flex-col gap-1"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <Text
-                  size="sm"
-                  fw={500}
-                >{t(`video.statsOffset.${axis}`)}</Text>
-                <Text
-                  size="sm"
-                  c="dimmed"
-                  className="tabular-nums"
-                >{shown[axis]}</Text>
-              </div>
-              <Slider
-                min={-STATS_OFFSET_RANGE[axis]}
-                max={STATS_OFFSET_RANGE[axis]}
-                step={10}
-                value={shown[axis]}
-                label={null}
-                thumbLabel={t(`video.statsOffset.${axis}`)}
-                onChange={next => setDraft({
-                  ...shown,
-                  [axis]: next 
-                })}
-                onChangeEnd={(next) => {
-                  onOffsetChange({
+      <Accordion
+        variant="contained"
+        radius="md"
+        chevronPosition="right"
+        classNames={{
+          control: 'py-1',
+          content: 'flex flex-col gap-3',
+        }}
+      >
+        <Accordion.Item value="offset">
+          <Accordion.Control icon={<IconAdjustmentsHorizontal size={16} />}>
+            <Text
+              size="sm"
+              fw={500}
+            >{t('video.statsOffset.toggle')}</Text>
+          </Accordion.Control>
+          <Accordion.Panel>
+            {OFFSET_AXES.map(axis => (
+              <div
+                key={axis}
+                className="flex flex-col gap-1"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <Text size="sm">{t(`video.statsOffset.${axis}`)}</Text>
+                  <Text
+                    size="sm"
+                    c="dimmed"
+                    className="tabular-nums"
+                  >{toSlider(axis, shown[axis])}</Text>
+                </div>
+                <Slider
+                  min={-STATS_OFFSET_RANGE[axis]}
+                  max={STATS_OFFSET_RANGE[axis]}
+                  step={10}
+                  value={toSlider(axis, shown[axis])}
+                  label={null}
+                  thumbLabel={t(`video.statsOffset.${axis}`)}
+                  onChange={next => setDraft({
                     ...shown,
-                    [axis]: next 
-                  })
+                    [axis]: toSlider(axis, next),
+                  })}
+                  onChangeEnd={(next) => {
+                    onOffsetChange({
+                      ...shown,
+                      [axis]: toSlider(axis, next),
+                    })
+                    setDraft(null)
+                  }}
+                />
+              </div>
+            ))}
+            <div className="flex justify-end">
+              <Button
+                variant="default"
+                size="compact-xs"
+                disabled={!moved}
+                onClick={() => {
                   setDraft(null)
+                  onOffsetChange(NO_STATS_OFFSET)
                 }}
-              />
+              >{t('video.statsOffset.reset')}</Button>
             </div>
-          ))}
-        </div>
-      </Collapse>
+          </Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>
     </div>
   )
 }
