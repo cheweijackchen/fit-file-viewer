@@ -260,14 +260,20 @@ class FitDataFormatter {
           }
         }
         const paceInMinutes = 1000 / (valueInMPS * 60)
-        const minutes = Math.floor(paceInMinutes)
-        const seconds = Math.round((paceInMinutes - minutes) * 60)
         return {
-          value: `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`,
+          value: this.formatMinutesAsClock(paceInMinutes),
           unit: 'min/km',
         }
       }
     }
+  }
+
+  /** Format fractional minutes as MM:SS, rounding once on total seconds so 59.5+ s carries into the minute. */
+  private formatMinutesAsClock(totalMinutes: number): string {
+    const totalSeconds = Math.round(totalMinutes * 60)
+    const minutes = Math.floor(totalSeconds / 60)
+    const seconds = totalSeconds % 60
+    return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`
   }
 
   private formatPace(
@@ -298,11 +304,8 @@ class FitDataFormatter {
         break
     }
 
-    const minutes = Math.floor(paceInMinutes)
-    const seconds = Math.round((paceInMinutes - minutes) * 60)
-
     return {
-      value: `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`,
+      value: this.formatMinutesAsClock(paceInMinutes),
       unit,
     }
   }

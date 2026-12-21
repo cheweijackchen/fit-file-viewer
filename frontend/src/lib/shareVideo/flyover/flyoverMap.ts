@@ -1,0 +1,298 @@
+import type { Map as MapLibreMap, StyleSpecification } from 'maplibre-gl'
+import type { FlyoverFrame } from './flyoverCamera'
+import { toCameraPose } from './mapCamera'
+import { SATELLITE_TILES, TERRAIN_EXAGGERATION, TERRARIUM_TILES } from '../../mapTiles'
+
+const SOURCE_SATELLITE = 'flyover-satellite'
+const SOURCE_TERRAIN = 'flyover-terrain'
+const SOURCE_ROUTE = 'flyover-route'
+const LAYER_BASE = 'flyover-route-base'
+const LAYER_PROGRESS = 'flyover-route-progress'
+
+/** Line widths are designed for a 1920 px tall frame and scaled with the real canvas height. */
+const REFERENCE_HEIGHT_PX = 1920
+const BASE_LINE_WIDTH = 8
+const PROGRESS_LINE_WIDTH = 14
+const BASE_LINE_OPACITY = 0.55
+const TRANSPARENT = 'rgba(0, 0, 0, 0)'
+const SETTLE_POLL_MS = 40
+
+export interface FlyoverMapColors {
+  /** Travelled part of the route. */
+  track: string;
+  /** Faint full route. */
+  base: string;
+}
+
+export interface FlyoverMapParams {
+  /** [lng, lat] of every track point, in order. */
+  route: [number, number][];
+  colors: FlyoverMapColors;
+  /** Where the camera starts (the first frame), to avoid loading tiles of the wrong place first. */
+  initial: FlyoverFrame;
+  width: number;
+  height: number;
+  /** Satellite + terrain only, no route source or layers (a map that only exists to warm the tile cache). */
+  withoutRoute?: boolean;
+}
+
+export interface FlyoverMapHandle {
+  /** Changes the route colors without rebuilding the map. */
+  setColors: (colors: FlyoverMapColors) => void;
+  /** Resizes the map (and thus its canvas, `pixelRatio` is 1) if needed. */
+  setSize: (width: number, height: number) => void;
+  /** Applies the frame (camera + travelled share) and renders synchronously. */
+  render: (frame: FlyoverFrame) => void;
+  /** Re-renders until all tiles and terrain are loaded, or `timeoutMs` passed. Resolves either way. */
+  settle: (timeoutMs: number) => Promise<void>;
+  /** Screen position (map canvas pixels) of a coordinate, terrain-aware. */
+  project: (lng: number, lat: number) => { x: number; y: number; };
+  canvas: HTMLCanvasElement;
+  dispose: () => void;
+}
+
+/**
+ * Everything before `progress` (a fraction of the line) in `color`, the rest transparent. Always a step expression:
+ * MapLibre lays out and reuses a line's gradient texture differently for steps and plain colors, and switching between
+ * them at the ends of the route (progress 0 / 1) left stale pieces of the previous loop's gradient on screen.
+ */
+export function progressGradient(progress: number, color: string): unknown {
+  // line-progress is within [0, 1]: a stop at 0 colors nothing, a stop above 1 colors everything.
+  const stop = progress <= 0 ? 0 : (progress >= 1 ? 2 : progress)
+  return ['step', ['line-progress'], color, stop, TRANSPARENT]
+}
+
+function buildStyle({ route, colors, withoutRoute }: Pick<FlyoverMapParams, 'route' | 'colors' | 'withoutRoute'>): StyleSpecification {
+  const routeSources = withoutRoute
+    ? {}
+    : {
+      [SOURCE_ROUTE]: {
+        type: 'geojson',
+        lineMetrics: true,
+        data: {
+          type: 'Feature',
+          properties: {},
+          geometry: {
+            type: 'LineString',
+            coordinates: route 
+          },
+        },
+      },
+    }
+  const routeLayers = () => [
+    {
+      id: LAYER_BASE,
+      type: 'line',
+      source: SOURCE_ROUTE,
+      layout: {
+        'line-cap': 'round',
+        'line-join': 'round' 
+      },
+      paint: {
+        'line-color': colors.base,
+        'line-opacity': BASE_LINE_OPACITY,
+        'line-width': BASE_LINE_WIDTH,
+      },
+    },
+    {
+      id: LAYER_PROGRESS,
+      type: 'line',
+      source: SOURCE_ROUTE,
+      layout: {
+        'line-cap': 'round',
+        'line-join': 'round' 
+      },
+      paint: {
+        'line-width': PROGRESS_LINE_WIDTH,
+        'line-gradient': progressGradient(0, colors.track),
+      },
+    },
+  ]
+  return {
+    version: 8,
+    sources: {
+      [SOURCE_SATELLITE]: {
+        type: 'raster',
+        tiles: [SATELLITE_TILES],
+        tileSize: 256,
+        maxzoom: 19,
+      },
+      [SOURCE_TERRAIN]: {
+        type: 'raster-dem',
+        encoding: 'terrarium',
+        tiles: [TERRARIUM_TILES],
+        tileSize: 256,
+        maxzoom: 15,
+      },
+      ...routeSources,
+    },
+    layers: [
+      {
+        id: 'flyover-satellite',
+        type: 'raster',
+        source: SOURCE_SATELLITE,
+        paint: { 'raster-fade-duration': 0 }
+      },
+      ...(withoutRoute ? [] : routeLayers()),
+    ],
+    terrain: {
+      source: SOURCE_TERRAIN,
+      exaggeration: TERRAIN_EXAGGERATION 
+    },
+  } as StyleSpecification
+}
+
+function waitForLoad(map: MapLibreMap, timeoutMs: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const finish = () => {
+      clearTimeout(timer)
+      signal?.removeEventListener('abort', finish)
+      resolve()
+    }
+    const timer = setTimeout(finish, timeoutMs)
+    signal?.addEventListener('abort', finish)
+    map.once('load', finish)
+  })
+}
+
+/**
+ * An off-screen MapLibre map (satellite + 3D terrain + the route) whose canvas the flyover template copies
+ * into the video frame. `pixelRatio` is 1 so the canvas is exactly `width x height`.
+ */
+export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortSignal, loadTimeoutMs = 10_000): Promise<FlyoverMapHandle> {
+  const { Map: MapLibre } = await import('maplibre-gl')
+  if (signal?.aborted) {
+    throw new DOMException('Aborted', 'AbortError')
+  }
+
+  // Kept in the layout (not display: none) so it has a size, but far outside the viewport.
+  const container = document.createElement('div')
+  container.setAttribute('aria-hidden', 'true')
+  container.style.cssText = 'position:fixed;left:-100000px;top:0;pointer-events:none;'
+  container.style.width = `${params.width}px`
+  container.style.height = `${params.height}px`
+  document.body.appendChild(container)
+
+  let map: MapLibreMap
+  try {
+    map = new MapLibre({
+      container,
+      style: buildStyle(params),
+      interactive: false,
+      attributionControl: false,
+      pixelRatio: 1,
+      fadeDuration: 0,
+      maxPitch: 85,
+      // The camera is placed by absolute position (see render). With the default, MapLibre re-derives the center
+      // elevation from whatever terrain tile happens to be loaded and moves the camera by up to hundreds of meters
+      // from one frame to the next (measured: -0 to -474 m), which shows as vertical jitter.
+      centerClampedToGround: false,
+      canvasContextAttributes: {
+        preserveDrawingBuffer: true,
+        antialias: true 
+      },
+    })
+  } catch (error) {
+    container.remove()
+    throw error
+  }
+
+  let width = params.width
+  let height = params.height
+  let lastProgress = -1
+  let disposed = false
+  let colors = params.colors
+
+  function applyLineWidths() {
+    if (params.withoutRoute) {
+      return
+    }
+    const scale = height / REFERENCE_HEIGHT_PX
+    map.setPaintProperty(LAYER_BASE, 'line-width', BASE_LINE_WIDTH * scale)
+    map.setPaintProperty(LAYER_PROGRESS, 'line-width', PROGRESS_LINE_WIDTH * scale)
+  }
+
+  function render(frame: FlyoverFrame) {
+    // With sampled terrain the camera already knows the ground height (exact, same for preview and export).
+    // Before that, aim at what the map draws now: GPS altitude can be off by tens of meters.
+    const { target } = frame.camera
+    const ground = frame.groundFromTerrain
+      ? target.altM
+      : (map.queryTerrainElevation([target.lng, target.lat]) ?? target.altM)
+    const pose = toCameraPose(frame.camera, ground)
+    const options = map.calculateCameraOptionsFromCameraLngLatAltRotation(
+      [pose.lng, pose.lat],
+      pose.altitudeM,
+      pose.bearingDeg,
+      pose.pitchDeg,
+      0,
+    )
+    map.jumpTo(options)
+    if (!params.withoutRoute && frame.progress !== lastProgress) {
+      lastProgress = frame.progress
+      map.setPaintProperty(LAYER_PROGRESS, 'line-gradient', progressGradient(frame.progress, colors.track))
+    }
+    map.redraw()
+  }
+
+  await waitForLoad(map, loadTimeoutMs, signal)
+  if (signal?.aborted) {
+    // Released while loading: free the WebGL context right away instead of keeping it until the load finished.
+    map.remove()
+    container.remove()
+    throw new DOMException('Aborted', 'AbortError')
+  }
+  applyLineWidths()
+  render(params.initial)
+
+  return {
+    canvas: map.getCanvas(),
+    setColors(next) {
+      if (next.track === colors.track && next.base === colors.base) {
+        return
+      }
+      colors = next
+      lastProgress = -1
+      if (params.withoutRoute) {
+        return
+      }
+      map.setPaintProperty(LAYER_BASE, 'line-color', colors.base)
+    },
+    setSize(nextWidth, nextHeight) {
+      if (nextWidth === width && nextHeight === height) {
+        return
+      }
+      width = nextWidth
+      height = nextHeight
+      container.style.width = `${width}px`
+      container.style.height = `${height}px`
+      map.resize()
+      applyLineWidths()
+    },
+    render,
+    async settle(timeoutMs) {
+      const deadline = performance.now() + timeoutMs
+      while (!disposed && !(map.loaded() && map.areTilesLoaded()) && performance.now() < deadline) {
+        await new Promise(resolve => setTimeout(resolve, SETTLE_POLL_MS))
+        if (!disposed) {
+          map.redraw()
+        }
+      }
+    },
+    project(lng, lat) {
+      const point = map.project([lng, lat])
+      return {
+        x: point.x,
+        y: point.y 
+      }
+    },
+    dispose() {
+      if (disposed) {
+        return
+      }
+      disposed = true
+      map.remove()
+      container.remove()
+    },
+  }
+}

@@ -357,14 +357,20 @@
     },
     "upload": {
       "parsingError": "Parsing Error",
-      "instruction": "Upload your .fit file",
-      "hint": "Drag file here or click to select files, each file should not exceed 5mb."
+      "instruction": "Upload your .fit or .gpx file",
+      "hint": "Drag file here or click to select files, each file should not exceed 5mb. Supports Garmin FIT and GPX files; GPX files without timestamps (e.g. planned routes) show only the data they contain.",
+      "unsupportedFormat": "Only .fit and .gpx files are supported.",
+      "gpxNoPoints": "No track points were found in this GPX file.",
+      "gpxInvalid": "Unable to read this GPX file.",
+      "rejectedTitle": "File Rejected",
+      "rejectedMessage": "Please choose a .fit or .gpx file no larger than 5MB."
     },
     "altitude": {
       "title": "Altitude"
     },
     "heartRate": {
       "title": "Heart Rate Zones",
+      "defaultRestingHeartRateNote": "No resting heart rate found in this file. Heart rate zones use a default of {restingHeartRate} bpm.",
       "zone1": "Zone 1",
       "zone2": "Zone 2",
       "zone3": "Zone 3",
@@ -390,6 +396,190 @@
     },
     "emptyState": {
       "noDataFound": "No data found"
+    },
+    "share": {
+      "button": "Share",
+      "title": "Share Activity",
+      "templates": {
+        "trackStats": "Track + Stats Row",
+        "trackStatsColumn": "Track + Stats List",
+        "trackStatsGrid": "Track + 4 Stats",
+        "trackOverlay": "Track Overlay",
+        "statsColumn": "Stats List",
+        "bigNumber": "Big Number",
+        "bottomBar": "Bottom Bar",
+        "bottomBarLandscape": "Bottom Bar (Landscape)",
+        "elevation": "Elevation Profile",
+        "trackElevation": "Track + Elevation",
+        "trackOnly": "Track Only"
+      },
+      "color": "Track color",
+      "textColor": "Text color",
+      "colors": {
+        "white": "White",
+        "black": "Black",
+        "brand": "Yellow",
+        "custom": "Custom"
+      },
+      "customColor": "Custom color",
+      "hexInput": "Hex color",
+      "hexInputError": "Enter a valid hex color, e.g. #FAB005",
+      "backdrop": "Preview background",
+      "backdrops": {
+        "dark": "Dark",
+        "light": "Light",
+        "checker": "Transparent"
+      },
+      "labels": {
+        "distance": "DISTANCE",
+        "ascent": "ELEVATION GAIN",
+        "time": "TIME",
+        "avgPace": "AVG PACE",
+        "avgSpeed": "AVG SPEED",
+        "avgHeartRate": "AVG HEART RATE",
+        "maxElevation": "MAX ELEVATION",
+        "pace": "PACE",
+        "speed": "SPEED",
+        "heartRate": "HEART RATE"
+      },
+      "defaultActivityName": "Activity",
+      "download": "Download PNG",
+      "systemShare": "Share",
+      "hint": "The image has a transparent background. Place it over your photo.",
+      "noData": "This file has no GPS track or elevation data, so no share image can be created.",
+      "errors": {
+        "renderFailed": "Failed to create the image. Please try again.",
+        "exportFailed": "Failed to export the image. Please try again.",
+        "downloadFailed": "Download failed",
+        "shareFailed": "Share failed",
+        "shareFailedMessage": "Could not share the image. Please try again.",
+        "copyFailed": "Copy failed",
+        "copyFailedMessage": "Could not copy the image. Please try again."
+      },
+      "showTitle": "Show activity name",
+      "titleInput": "Title text",
+      "titlePlaceholder": "Enter a title",
+      "copy": "Copy",
+      "copied": "Image copied to clipboard",
+      "close": "Close",
+      "sheet": {
+        "expand": "Expand settings",
+        "collapse": "Collapse settings"
+      },
+      "prevTemplate": "Previous template",
+      "nextTemplate": "Next template",
+      "goToTemplate": "Go to template: {name}",
+      "mode": {
+        "label": "Share format",
+        "image": "Image",
+        "video": "Video"
+      },
+      "videoTemplates": {
+        "routeReveal": "Route Reveal",
+        "routeRevealIcons": "Route Reveal · Icons",
+        "routeOnly": "Route Only",
+        "flyover": "Flyover",
+        "flyoverStats": "Flyover stats",
+        "flyoverElevation": "Flyover elevation",
+        "flyoverHud": "Flyover HUD",
+        "flyoverPulse": "Flyover pulse",
+        "flyoverBroadcast": "Flyover broadcast"
+      },
+      "video": {
+        "noTrack": "This file has no GPS track, so no share video can be created.",
+        "checking": "Checking video support",
+        "unsupported": {
+          "insecureContext": {
+            "title": "A secure connection is required",
+            "message": "Videos can only be created over HTTPS. Please open this page with an https:// address."
+          },
+          "noWebCodecs": {
+            "title": "Video is not supported in this browser",
+            "message": "This browser is too old to create videos. On Android, update Chrome to version 94 or later; on iPhone, update to iOS 16.4 or later."
+          },
+          "configUnsupported": {
+            "title": "Video is not supported on this device",
+            "message": "This device cannot encode {width}×{height} video. Please try another device, or share an image instead."
+          }
+        },
+        "stats": "Stats to show (up to {max})",
+        "duration": "Video length",
+        "durationValue": "{seconds} s",
+        "background": "Background",
+        "backgrounds": {
+          "light": "Light",
+          "dark": "Dark",
+          "image": "Photo"
+        },
+        "trackPosition": "Route position",
+        "play": "Play preview",
+        "pause": "Pause preview",
+        "preloading": "Loading terrain {percent}%",
+        "cameraDistance": "Camera distance",
+        "cameraDistances": {
+          "near": "Near",
+          "standard": "Standard",
+          "far": "Far",
+          "extraFar": "Extra far"
+        },
+        "trackPositions": {
+          "top": "Top",
+          "center": "Center",
+          "bottom": "Bottom"
+        },
+        "statsArrangement": "Arrangement",
+        "statsArrangements": {
+          "row": "Row",
+          "column": "Column"
+        },
+        "statsPosition": "Stats position",
+        "statsPositions": {
+          "top": "Top",
+          "bottom": "Bottom",
+          "topLeft": "Top left",
+          "topRight": "Top right",
+          "bottomLeft": "Bottom left",
+          "bottomRight": "Bottom right"
+        },
+        "statsOffset": {
+          "toggle": "Fine-tune position",
+          "x": "Horizontal",
+          "y": "Vertical",
+          "reset": "Reset",
+          "unit": "Units: video pixels (1080 × 1920)"
+        },
+        "image": "Background photo",
+        "chooseImage": "Choose photo",
+        "replaceImage": "Replace photo",
+        "zoom": "Zoom",
+        "resetImage": "Reset",
+        "dragHint": "Drag to reposition the photo; pinch or scroll to zoom.",
+        "hint": "The video is rendered frame by frame in your browser. Creating it takes a few seconds; changing any option afterwards means creating it again.",
+        "create": "Create video",
+        "creating": "Creating video",
+        "cancel": "Cancel",
+        "download": "Download MP4",
+        "errors": {
+          "encodeFailed": "Failed to create the video. Please try again.",
+          "imageFailed": "Could not load this photo. Please choose another image."
+        }
+      }
+    },
+    "sourceGuide": {
+      "prompt": "Not sure how to get your file?",
+      "garmin-connect": {
+        "buttonLabel": "Garmin Connect",
+        "title": "Export a FIT file from Garmin Connect",
+        "imageAlt": "Screenshot of the Garmin Connect activity page showing the gear menu with the Export Original option",
+        "steps": {
+          "1": "Open the Garmin Connect website (connect.garmin.com) in a browser and sign in. The Garmin Connect app has no export option.",
+          "2": "Open the activity you want to view.",
+          "3": "Click the gear icon below the activity title and choose “Export Original”.",
+          "4": "You will download a .zip archive. Unzip it and take out the .fit file inside (on a phone, tap the zip in the Files app to unzip it).",
+          "5": "Drag the .fit file onto the upload area above, or click the area to pick the file."
+        },
+        "tip": "“Export to GPX” files can also be uploaded, but FIT files contain the most complete data, so “Export Original” is recommended."
+      }
     }
   },
   "not-found": {

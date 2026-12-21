@@ -357,14 +357,20 @@
     },
     "upload": {
       "parsingError": "解析錯誤",
-      "instruction": "上傳您的 .fit 檔案",
-      "hint": "拖曳檔案至此或點擊選取，每個檔案不得超過 5MB。"
+      "instruction": "上傳您的 .fit 或 .gpx 檔案",
+      "hint": "拖曳檔案至此或點擊選取，每個檔案不得超過 5MB。支援 Garmin FIT 與 GPX 檔案；沒有時間資料的 GPX（例如事先規劃的路線）只會顯示檔案內有的資料。",
+      "unsupportedFormat": "僅支援 .fit 與 .gpx 檔案。",
+      "gpxNoPoints": "此 GPX 檔案中沒有軌跡點資料。",
+      "gpxInvalid": "無法讀取此 GPX 檔案。",
+      "rejectedTitle": "檔案不符合規定",
+      "rejectedMessage": "請選擇不超過 5MB 的 .fit 或 .gpx 檔案。"
     },
     "altitude": {
       "title": "海拔"
     },
     "heartRate": {
       "title": "心率區間",
+      "defaultRestingHeartRateNote": "檔案中沒有靜止心率資料，心率區間以預設值 {restingHeartRate} bpm 計算。",
       "zone1": "區間 1",
       "zone2": "區間 2",
       "zone3": "區間 3",
@@ -390,6 +396,190 @@
     },
     "emptyState": {
       "noDataFound": "找不到資料"
+    },
+    "share": {
+      "button": "分享",
+      "title": "分享活動",
+      "templates": {
+        "trackStats": "軌跡＋橫列數據",
+        "trackStatsColumn": "軌跡＋直列數據",
+        "trackStatsGrid": "軌跡＋四宮格數據",
+        "trackOverlay": "軌跡疊字",
+        "statsColumn": "純數據直列",
+        "bigNumber": "大數字焦點",
+        "bottomBar": "底部資訊條",
+        "bottomBarLandscape": "底部資訊條（橫式）",
+        "elevation": "海拔剖面",
+        "trackElevation": "軌跡＋海拔剖面",
+        "trackOnly": "純軌跡"
+      },
+      "color": "軌跡顏色",
+      "textColor": "文字顏色",
+      "colors": {
+        "white": "白色",
+        "black": "黑色",
+        "brand": "黃色",
+        "custom": "自訂"
+      },
+      "customColor": "自訂顏色",
+      "hexInput": "色碼",
+      "hexInputError": "請輸入有效的色碼，例如 #FAB005",
+      "backdrop": "預覽底色",
+      "backdrops": {
+        "dark": "深色",
+        "light": "淺色",
+        "checker": "透明"
+      },
+      "labels": {
+        "distance": "距離",
+        "ascent": "總爬升",
+        "time": "時間",
+        "avgPace": "平均配速",
+        "avgSpeed": "平均速度",
+        "avgHeartRate": "平均心率",
+        "maxElevation": "最高海拔",
+        "pace": "配速",
+        "speed": "速度",
+        "heartRate": "心率"
+      },
+      "defaultActivityName": "活動",
+      "download": "下載 PNG",
+      "systemShare": "分享",
+      "hint": "圖片為透明背景，可疊在你的照片上使用。",
+      "noData": "此檔案沒有 GPS 軌跡或海拔資料，無法產生分享圖。",
+      "errors": {
+        "renderFailed": "圖片產生失敗，請稍後再試。",
+        "exportFailed": "圖片匯出失敗，請稍後再試。",
+        "downloadFailed": "下載失敗",
+        "shareFailed": "分享失敗",
+        "shareFailedMessage": "無法分享圖片，請稍後再試。",
+        "copyFailed": "複製失敗",
+        "copyFailedMessage": "無法複製圖片，請稍後再試。"
+      },
+      "showTitle": "顯示活動名稱",
+      "titleInput": "標題文字",
+      "titlePlaceholder": "輸入標題",
+      "copy": "複製",
+      "copied": "圖片已複製到剪貼簿",
+      "close": "關閉",
+      "sheet": {
+        "expand": "展開設定",
+        "collapse": "收合設定"
+      },
+      "prevTemplate": "上一個模板",
+      "nextTemplate": "下一個模板",
+      "goToTemplate": "前往模板：{name}",
+      "mode": {
+        "label": "分享格式",
+        "image": "圖片",
+        "video": "影片"
+      },
+      "videoTemplates": {
+        "routeReveal": "軌跡動畫",
+        "routeRevealIcons": "軌跡動畫・圖示",
+        "routeOnly": "純軌跡",
+        "flyover": "空拍飛越",
+        "flyoverStats": "空拍數據",
+        "flyoverElevation": "空拍海拔剖面",
+        "flyoverHud": "空拍儀表",
+        "flyoverPulse": "空拍心跳",
+        "flyoverBroadcast": "空拍轉播"
+      },
+      "video": {
+        "noTrack": "此檔案沒有 GPS 軌跡，無法產生分享影片。",
+        "checking": "正在檢查影片支援",
+        "unsupported": {
+          "insecureContext": {
+            "title": "需要安全連線才能產生影片",
+            "message": "影片只能在 HTTPS 連線下產生。請改用 https:// 開頭的網址開啟此頁面。"
+          },
+          "noWebCodecs": {
+            "title": "此瀏覽器不支援影片",
+            "message": "目前的瀏覽器版本過舊，無法產生影片。Android 請將 Chrome 更新至 94 以上；iPhone 請將 iOS 更新至 16.4 以上。"
+          },
+          "configUnsupported": {
+            "title": "此裝置不支援影片",
+            "message": "這台裝置無法編碼 {width}×{height} 的影片，請改用其他裝置，或改為分享圖片。"
+          }
+        },
+        "stats": "顯示的數據（最多 {max} 項）",
+        "duration": "影片長度",
+        "durationValue": "{seconds} 秒",
+        "background": "背景",
+        "backgrounds": {
+          "light": "淺色",
+          "dark": "深色",
+          "image": "照片"
+        },
+        "trackPosition": "軌跡位置",
+        "play": "播放預覽",
+        "pause": "暫停預覽",
+        "preloading": "載入地形 {percent}%",
+        "cameraDistance": "鏡頭距離",
+        "cameraDistances": {
+          "near": "近",
+          "standard": "標準",
+          "far": "遠",
+          "extraFar": "超遠"
+        },
+        "trackPositions": {
+          "top": "上",
+          "center": "中",
+          "bottom": "下"
+        },
+        "statsArrangement": "排列方式",
+        "statsArrangements": {
+          "row": "橫排",
+          "column": "直排"
+        },
+        "statsPosition": "數據位置",
+        "statsPositions": {
+          "top": "上方",
+          "bottom": "下方",
+          "topLeft": "左上",
+          "topRight": "右上",
+          "bottomLeft": "左下",
+          "bottomRight": "右下"
+        },
+        "statsOffset": {
+          "toggle": "微調位置",
+          "x": "水平",
+          "y": "垂直",
+          "reset": "重設",
+          "unit": "單位：影片畫面像素（1080 × 1920）"
+        },
+        "image": "背景照片",
+        "chooseImage": "選擇照片",
+        "replaceImage": "更換照片",
+        "zoom": "縮放",
+        "resetImage": "重設",
+        "dragHint": "拖曳移動照片，雙指或滾輪縮放。",
+        "hint": "影片會在瀏覽器內逐格產生，需要幾秒鐘；建立後若更改任何設定，需要重新建立。",
+        "create": "建立影片",
+        "creating": "正在建立影片",
+        "cancel": "取消",
+        "download": "下載 MP4",
+        "errors": {
+          "encodeFailed": "影片建立失敗，請稍後再試。",
+          "imageFailed": "無法載入這張照片，請選擇其他圖片。"
+        }
+      }
+    },
+    "sourceGuide": {
+      "prompt": "不知道怎麼取得檔案？",
+      "garmin-connect": {
+        "buttonLabel": "Garmin Connect",
+        "title": "從 Garmin Connect 匯出 FIT 檔",
+        "imageAlt": "Garmin Connect 活動頁面截圖，顯示齒輪選單中的「匯出檔案」選項",
+        "steps": {
+          "1": "用瀏覽器開啟 Garmin Connect 網頁版（connect.garmin.com）並登入。Garmin Connect App 沒有匯出功能。",
+          "2": "打開要查看的活動頁面。",
+          "3": "點活動標題下方的齒輪圖示，選「匯出檔案」。",
+          "4": "下載的會是 .zip 壓縮檔，解壓縮後取出裡面的 .fit 檔（手機可以在「檔案」App 點開 zip 來解壓縮）。",
+          "5": "把 .fit 檔拖進上方上傳區，或點上傳區選擇檔案。"
+        },
+        "tip": "選單裡的「匯出 GPX 檔案」也能上傳，但 FIT 檔的資料最完整，建議優先選「匯出檔案」。"
+      }
     }
   },
   "not-found": {
