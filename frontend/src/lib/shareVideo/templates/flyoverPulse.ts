@@ -2,9 +2,12 @@ import { FLYOVER_DURATION, FLYOVER_VIDEO_SIZE } from './flyover'
 import { FLYOVER_DEFAULT_CAMERA_DISTANCE } from '../flyover/constants'
 import { createFlyoverRenderer } from '../flyover/flyoverRenderer'
 import { getFlyoverDefaultDurationMs } from '../flyover/flyoverTimeline'
+import { createFlyoverPulseOverlay } from '../flyover/pulseOverlay'
 import type { VideoTemplate } from '../types'
 
-// TODO: placeholder shell, behaves like `flyover` (no overlay) until this template is implemented.
+const createOverlay = createFlyoverPulseOverlay()
+
+/** The flyover with a heart-rate trace, the live reading and its zone over the map. */
 export const flyoverPulseTemplate: VideoTemplate = {
   id: 'flyoverPulse',
   size: FLYOVER_VIDEO_SIZE,
@@ -12,7 +15,8 @@ export const flyoverPulseTemplate: VideoTemplate = {
   duration: FLYOVER_DURATION,
   defaultDurationMs: data => getFlyoverDefaultDurationMs(data.stats.distanceKm),
   requirements: ['track'],
-  showsText: false,
+  // Overlay text is white with a shadow over the map: the title control applies, the text color control would not.
+  showsText: true,
   supportsTrackPosition: false,
   supportsBackground: false,
   supportsCameraDistance: true,
@@ -24,5 +28,6 @@ export const flyoverPulseTemplate: VideoTemplate = {
       cameraDistance: options.cameraDistance ?? FLYOVER_DEFAULT_CAMERA_DISTANCE,
     },
     size: FLYOVER_VIDEO_SIZE,
+    createOverlay,
   }),
 }
