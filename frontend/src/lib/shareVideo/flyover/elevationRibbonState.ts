@@ -1,0 +1,39 @@
+import { interpolateElevation } from './elevationRibbonMath'
+import { createOverlaySampler } from './flyoverOverlayKit'
+import type { ElevationSample, ShareRenderData } from '../../shareImage/types'
+
+export interface RibbonReading {
+  /** Distance walked at this point of the flight, km (clamped to the total). */
+  walkedKm: number;
+  /** Altitude to show: the activity's own reading when it has one, else the profile's. */
+  elevationM: number | null;
+}
+
+/** Whole-route distance the profile is drawn over: the official total, else the end of the samples. */
+export function ribbonTotalKm(data: ShareRenderData): number {
+  const { distanceKm } = data.stats
+  if (distanceKm > 0) {
+    return distanceKm
+  }
+  const samples = data.elevationSamples
+  return samples.length > 0 ? samples[samples.length - 1].distanceKm : 0
+}
+
+/** Reads walked distance and altitude at a route progress; falls back to progress × total without a timeline. */
+export function createRibbonReader(data: ShareRenderData, durationMs: number) {
+  const sampler = createOverlaySampler(data, durationMs)
+  const totalKm = ribbonTotalKm(data)
+  const samples: readonly ElevationSample[] = data.elevationSamples
+  return {
+    totalKm,
+    readAt(progress: number): RibbonReading {
+      const p = Math.min(1, Math.max(0, progress))
+      const sample = sampler.sampleAt(p)
+      const walkedKm = Math.min(totalKm, Math.max(0, sample ? sample.distanceKm : p * totalKm))
+      return {
+        walkedKm,
+        elevationM: sample?.altitudeM ?? interpolateElevation(samples, walkedKm),
+      }
+    },
+  }
+}
