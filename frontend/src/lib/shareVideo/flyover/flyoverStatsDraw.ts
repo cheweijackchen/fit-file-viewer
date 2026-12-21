@@ -1,32 +1,12 @@
-import type { OverlayPlan, ScrimPlan, StatPlan, TitlePlan } from './flyoverStatsLayout'
-import { overlayShadeColor, overlayTextColor, setFont } from './flyoverStatsText'
+import { applyTextShadow, drawScrim } from './flyoverOverlayKit'
+import type { OverlayPlan, StatPlan, TitlePlan } from './flyoverStatsLayout'
+import { overlayTextColor, setFont } from './flyoverStatsText'
 import { truncateText } from '../../shareImage/format'
 import type { StatLayer } from '../liveStats'
 import { fillFixedTextRight } from '../templates/fixedWidthText'
 import type { ShareVideoOptions, VideoContext2D } from '../types'
 
-const SHADOW_ALPHA = 0.7
-const SHADOW_BLUR = 14
-const SHADOW_OFFSET_Y = 2
 const LABEL_ALPHA = 0.85
-
-function drawScrim(ctx: VideoContext2D, scrim: ScrimPlan, options: ShareVideoOptions, width: number) {
-  const strong = overlayShadeColor(options, scrim.alpha)
-  const clear = overlayShadeColor(options, 0)
-  if (scrim.kind === 'linear') {
-    const gradient = ctx.createLinearGradient(0, scrim.top, 0, scrim.bottom)
-    gradient.addColorStop(0, scrim.strongEnd === 'top' ? strong : clear)
-    gradient.addColorStop(1, scrim.strongEnd === 'top' ? clear : strong)
-    ctx.fillStyle = gradient
-    ctx.fillRect(0, scrim.top, width, scrim.bottom - scrim.top)
-    return
-  }
-  const gradient = ctx.createRadialGradient(scrim.cx, scrim.cy, 0, scrim.cx, scrim.cy, scrim.radius)
-  gradient.addColorStop(0, strong)
-  gradient.addColorStop(1, clear)
-  ctx.fillStyle = gradient
-  ctx.fillRect(scrim.cx - scrim.radius, scrim.cy - scrim.radius, scrim.radius * 2, scrim.radius * 2)
-}
 
 function drawTitle(ctx: VideoContext2D, title: TitlePlan, options: ShareVideoOptions) {
   ctx.save()
@@ -73,16 +53,11 @@ export function drawOverlay(
   options: ShareVideoOptions,
   size: { width: number; height: number; },
 ) {
-  // Shadow blur ignores the transform, so it follows the canvas / video size ratio (preview canvases are smaller).
-  const canvasWidth = ctx.canvas?.width
-  const scale = typeof canvasWidth === 'number' && canvasWidth > 0 ? canvasWidth / size.width : 1
   ctx.save()
   ctx.textBaseline = 'alphabetic'
   plan.scrims.forEach(scrim => drawScrim(ctx, scrim, options, size.width))
   ctx.fillStyle = overlayTextColor(options)
-  ctx.shadowColor = overlayShadeColor(options, SHADOW_ALPHA)
-  ctx.shadowBlur = SHADOW_BLUR * scale
-  ctx.shadowOffsetY = SHADOW_OFFSET_Y * scale
+  applyTextShadow(ctx, options, size.width)
   if (plan.title) {
     drawTitle(ctx, plan.title, options)
   }

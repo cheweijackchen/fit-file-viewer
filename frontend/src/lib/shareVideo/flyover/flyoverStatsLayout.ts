@@ -1,3 +1,4 @@
+import type { ScrimPlan } from './flyoverOverlayKit'
 import type { FlyoverStatsState } from './flyoverStatsState'
 import { fitFontSize, fitSharedFontSize, truncateText } from '../../shareImage/format'
 import type { StatReservation } from '../liveStats'
@@ -57,10 +58,6 @@ export interface StatPlan {
   labelBaseline: number;
   valueBaseline: number;
 }
-
-export type ScrimPlan =
-  | { kind: 'linear'; top: number; bottom: number; strongEnd: 'top' | 'bottom'; alpha: number; }
-  | { kind: 'radial'; cx: number; cy: number; radius: number; alpha: number; }
 
 export interface OverlayPlan {
   title: TitlePlan | null;

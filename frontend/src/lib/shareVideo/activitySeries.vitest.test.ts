@@ -248,4 +248,16 @@ describe('createActivitySeries', () => {
     expect(series?.sampleAt(999, 3).distanceKm).toBeCloseTo(1.8, 9)
     expect(series?.sampleAt(Number.NaN, Number.NaN).distanceKm).toBe(0)
   })
+
+  it('interpolates the current altitude and leaves it undefined without altitude data', () => {
+    const series = createActivitySeries(steadyTimeline(), totals)
+    expect(series?.sampleAt(0, 0).altitudeM).toBe(1000)
+    expect(series?.sampleAt(10, 0.5).altitudeM).toBeCloseTo(1010.5, 9)
+    expect(series?.sampleAt(60, 0).altitudeM).toBe(1060)
+    const noAltitude = steadyTimeline().map(p => ({
+      ...p,
+      altitudeM: null 
+    }))
+    expect(createActivitySeries(noAltitude, totals)?.sampleAt(5, 0.5).altitudeM).toBeUndefined()
+  })
 })

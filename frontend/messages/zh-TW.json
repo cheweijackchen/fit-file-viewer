@@ -474,7 +474,11 @@
         "routeRevealIcons": "軌跡動畫・圖示",
         "routeOnly": "純軌跡",
         "flyover": "空拍飛越",
-        "flyoverStats": "空拍數據"
+        "flyoverStats": "空拍數據",
+        "flyoverElevation": "空拍海拔剖面",
+        "flyoverHud": "空拍儀表",
+        "flyoverPulse": "空拍心跳",
+        "flyoverBroadcast": "空拍轉播"
       },
       "video": {
         "noTrack": "此檔案沒有 GPS 軌跡，無法產生分享影片。",

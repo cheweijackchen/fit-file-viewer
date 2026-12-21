@@ -17,6 +17,8 @@ export interface ActivitySample {
   /** Instant pace over a distance window; null when it cannot be computed. */
   paceSecPerKm: number | null;
   speedKmh: number | null;
+  /** Altitude at the current position; undefined when the activity has no altitude data. */
+  altitudeM: number | undefined;
   /** Mean heart rate of the last few timer seconds; null before any reading. */
   heartRate: number | null;
 }
@@ -218,6 +220,7 @@ export function createActivitySeries(
           : officialPeak,
         paceSecPerKm,
         speedKmh,
+        altitudeM: altitude ? lerp(altitude[index], altitude[next], local) : undefined,
         heartRate: heartRate === null ? null : Math.round(heartRate),
       }
     },

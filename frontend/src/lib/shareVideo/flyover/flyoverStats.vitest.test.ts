@@ -159,7 +159,10 @@ function drawOverlayAt(layout: FlyoverStatsLayout, position: StatsPosition | und
     },
     size: SIZE,
     durationMs: DURATION_MS 
-  }).draw(recording.ctx, tMs, progress)
+  }).draw(recording.ctx, tMs, {
+    progress,
+    bearingDeg: 0 
+  })
   return recording.texts
 }
 

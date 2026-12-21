@@ -3,8 +3,16 @@ import type { ShareVideoOptions, VideoContext2D } from '../types'
 
 /** Something drawn over the flyover map (title, stats…); the renderer calls it after the map and the marker. */
 export interface FlyoverOverlay {
-  /** `progress` = share (0..1) of the route the camera has flown at `tMs`. Coordinates are the video's own units. */
-  draw: (ctx: VideoContext2D, tMs: number, progress: number) => void;
+  /** Coordinates are the video's own units. */
+  draw: (ctx: VideoContext2D, tMs: number, frame: FlyoverOverlayFrame) => void;
+}
+
+/** What the renderer knows about the camera at the drawn instant. */
+export interface FlyoverOverlayFrame {
+  /** Share (0..1) of the route the camera has flown at `tMs`. */
+  progress: number;
+  /** Compass heading the camera faces, [0, 360). */
+  bearingDeg: number;
 }
 
 export interface FlyoverOverlayParams {

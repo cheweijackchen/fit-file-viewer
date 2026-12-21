@@ -1,9 +1,6 @@
-import { computeFlyoverSegments } from './flyoverTimeline'
-import { toLocal, createLocalFrame } from './geo'
+import { createOverlaySampler } from './flyoverOverlayKit'
 import type { ShareRenderData } from '../../shareImage/types'
-import { createActivitySeries } from '../activitySeries'
 import { createLiveStats, type StatLayer, type StatReservation } from '../liveStats'
-import { createPathProgress } from '../pathProgress'
 import { type KeyedStatItem, resolveKeyedStats } from '../templates/routeAnimation'
 import { phaseProgress } from '../timeline'
 import type { ShareVideoOptions } from '../types'
@@ -17,16 +14,6 @@ export interface FlyoverStatsState {
   layersAt: (tMs: number, progress: number) => StatLayer[][];
 }
 
-/** Local meters of the GPS track, in the same projection as the flyover route, so distance fractions match it. */
-function projectTrack(data: ShareRenderData) {
-  const { trackPoints } = data
-  if (trackPoints.length === 0) {
-    return []
-  }
-  const frame = createLocalFrame(trackPoints[0].lat, trackPoints[0].lng)
-  return trackPoints.map(p => toLocal(p.lat, p.lng, frame))
-}
-
 /**
  * Pure per-frame state of the live stats of a flyover (no canvas, no WebGL): counting up while the camera follows the
  * point, instant → average cross-fade during the outro, the final values afterwards.
@@ -37,17 +24,8 @@ export function createFlyoverStatsState(
   durationMs: number,
 ): FlyoverStatsState {
   const stats = resolveKeyedStats(data, options)
-  const series = data.timeline && data.timeline.length === data.trackPoints.length
-    ? createActivitySeries(data.timeline, {
-      distanceKm: data.stats.distanceKm,
-      durationSec: data.stats.durationSec,
-      ascentM: data.stats.ascentM,
-      maxElevationM: data.stats.maxElevationM,
-    })
-    : null
+  const { series, path, segments } = createOverlaySampler(data, durationMs)
   const liveStats = createLiveStats(stats, options.labels, series)
-  const path = createPathProgress(projectTrack(data))
-  const segments = computeFlyoverSegments(durationMs)
   return {
     stats,
     reservations: liveStats.reservations,

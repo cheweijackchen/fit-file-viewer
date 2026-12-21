@@ -262,7 +262,7 @@ describe('routeReveal duration', () => {
 
 describe('getAvailableVideoTemplates', () => {
   it('requires a track of at least two points', () => {
-    expect(getAvailableVideoTemplates(data)).toEqual(['routeReveal', 'routeRevealIcons', 'routeOnly', 'flyover', 'flyoverStats'])
+    expect(getAvailableVideoTemplates(data)).toEqual(['routeReveal', 'routeRevealIcons', 'routeOnly', 'flyover', 'flyoverStats', 'flyoverElevation', 'flyoverHud', 'flyoverPulse', 'flyoverBroadcast'])
     expect(getAvailableVideoTemplates({
       ...data,
       trackPoints: data.trackPoints.slice(0, 1) 

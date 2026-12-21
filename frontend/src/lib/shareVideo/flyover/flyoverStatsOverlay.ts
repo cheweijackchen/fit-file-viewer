@@ -15,7 +15,7 @@ export function createFlyoverStatsOverlay(): FlyoverOverlayFactory {
     const state = createFlyoverStatsState(data, options, durationMs)
     let plan: OverlayPlan | null = null
     return {
-      draw(ctx, tMs, progress) {
+      draw(ctx, tMs, { progress }) {
         const placement = resolveStatsPlacement(STATS_LAYOUTS, options.statsArrangement, options.statsPosition)
         plan ??= planOverlay({
           ctx,
