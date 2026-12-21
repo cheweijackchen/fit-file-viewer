@@ -143,3 +143,6 @@ export const FLYOVER_PITCH_ROUND_SECONDS = 0.5
  */
 export const FLYOVER_PRELOAD_STEP_MS = 500
 export const FLYOVER_PRELOAD_POINT_TIMEOUT_MS = 2000
+
+/** Stats the broadcast stats bar fits (it is a single row); the template's stats picker is limited to this. */
+export const FLYOVER_BROADCAST_MAX_STATS = 3

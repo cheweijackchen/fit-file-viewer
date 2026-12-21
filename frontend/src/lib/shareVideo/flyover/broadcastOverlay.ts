@@ -1,4 +1,5 @@
 import { cumulativeFractions, decimate, fitMinimap, type Box, pickInkColor, shrinkToFit, slantedPlate, truncateToWidth, walkedPolyline, type Point } from './broadcastGeometry'
+import { FLYOVER_BROADCAST_MAX_STATS } from './constants'
 import type { FlyoverOverlay, FlyoverOverlayFactory } from './flyoverOverlay'
 import { createOverlaySampler, projectTrack } from './flyoverOverlayKit'
 import { fitFixedStatWidth, overlayShadeColor, overlayTextColor, setFont } from './flyoverStatsText'
@@ -15,7 +16,6 @@ const DESIGN_WIDTH = 405
 const MARGIN = 16
 const TOP = 20
 const BOTTOM = 36
-const MAX_STATS = 3
 const MINIMAP_SIZE = 112
 const MINIMAP_PADDING = 14
 const MINIMAP_POINTS = 400
@@ -100,7 +100,7 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
   return ({ data, options, size, durationMs }): FlyoverOverlay => {
     const sampler = createOverlaySampler(data, durationMs)
     const points = projectTrack(data)
-    const keyed = resolveKeyedStats(data, options).slice(0, MAX_STATS)
+    const keyed = resolveKeyedStats(data, options).slice(0, FLYOVER_BROADCAST_MAX_STATS)
     const liveStats = createLiveStats(keyed, options.labels, sampler.series)
     const scale = size.width / DESIGN_WIDTH
     const designHeight = size.height / scale

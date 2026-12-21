@@ -115,7 +115,8 @@ export interface VideoDurationRange {
   marksSeconds?: readonly number[];
 }
 
-export type VideoRequirement = 'track'
+/** What the activity must have for a template to be offered: a GPS track, an elevation profile. */
+export type VideoRequirement = 'track' | 'elevation'
 
 export type VideoContext2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 
@@ -154,8 +155,13 @@ export interface VideoTemplate {
   /** Default length for this activity (e.g. longer for longer routes); absent = `duration.defaultMs`. */
   defaultDurationMs?: (data: ShareRenderData) => number;
   requirements: readonly VideoRequirement[];
-  /** Draws a title / stats text (false = the title, stats and text color controls are irrelevant). */
+  /** Draws a title (false = the title and text color controls are irrelevant). The stats picker follows `maxStats`. */
   showsText: boolean;
+  /**
+   * How many of the user's picked stats (`ShareVideoOptions.statKeys`) the template draws at most; the stats picker is
+   * shown only when it is set and offers that many. Absent = the template draws no picked stats.
+   */
+  maxStats?: number;
   /** Reads `ShareVideoOptions.trackPosition`. */
   supportsTrackPosition: boolean;
   /**

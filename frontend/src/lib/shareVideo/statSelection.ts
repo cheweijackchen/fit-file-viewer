@@ -46,3 +46,8 @@ export function getDefaultStatKeys(stats: ShareStats): ShareStatKey[] {
   }
   return chosen.slice(0, MAX_SELECTED_STATS)
 }
+
+/** The first `max` of `keys` (display order); no limit given = `MAX_SELECTED_STATS`. */
+export function limitStatKeys(keys: readonly ShareStatKey[], max: number = MAX_SELECTED_STATS): ShareStatKey[] {
+  return keys.slice(0, Math.max(0, max))
+}

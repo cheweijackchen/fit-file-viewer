@@ -18,6 +18,17 @@ describe('canToggleStat', () => {
   })
 })
 
+describe('canToggleStat with a template maximum', () => {
+  it('blocks checking beyond the given max', () => {
+    expect(canToggleStat(['distance', 'duration', 'ascent'], 'pace', 3)).toBe(false)
+    expect(canToggleStat(['distance', 'duration'], 'pace', 3)).toBe(true)
+  })
+
+  it('toggleStat refuses to exceed the given max', () => {
+    expect(toggleStat(['distance', 'duration', 'ascent'], 'pace', ORDER, 3)).toEqual(['distance', 'duration', 'ascent'])
+  })
+})
+
 describe('toggleStat', () => {
   it('adds in display order', () => {
     expect(toggleStat(['distance', 'pace'], 'duration', ORDER)).toEqual(['distance', 'duration', 'pace'])

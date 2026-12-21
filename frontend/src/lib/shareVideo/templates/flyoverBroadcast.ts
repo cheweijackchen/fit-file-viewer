@@ -1,6 +1,6 @@
 import { FLYOVER_DURATION, FLYOVER_VIDEO_SIZE } from './flyover'
 import { createFlyoverBroadcastOverlay } from '../flyover/broadcastOverlay'
-import { FLYOVER_DEFAULT_CAMERA_DISTANCE } from '../flyover/constants'
+import { FLYOVER_BROADCAST_MAX_STATS, FLYOVER_DEFAULT_CAMERA_DISTANCE } from '../flyover/constants'
 import { createFlyoverRenderer } from '../flyover/flyoverRenderer'
 import { getFlyoverDefaultDurationMs } from '../flyover/flyoverTimeline'
 import type { VideoTemplate } from '../types'
@@ -15,8 +15,9 @@ export const flyoverBroadcastTemplate: VideoTemplate = {
   duration: FLYOVER_DURATION,
   defaultDurationMs: data => getFlyoverDefaultDurationMs(data.stats.distanceKm),
   requirements: ['track'],
-  // The cards use the track color and the shared overlay text color, so there are no background controls; title and stats pickers are shown.
+  // The cards use the track color and the shared overlay text color, so there are no background controls; the plate shows the title.
   showsText: true,
+  maxStats: FLYOVER_BROADCAST_MAX_STATS,
   supportsTrackPosition: false,
   supportsBackground: false,
   supportsCameraDistance: true,

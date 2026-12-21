@@ -5,6 +5,7 @@ import { useEffect, useMemo } from 'react'
 import { resolvePresetColor, resolveShareColor } from '@/lib/shareImage/resolveStyle'
 import type { ShareColor, ShareLabels, ShareRenderData, ShareTextColorId } from '@/lib/shareImage/types'
 import { resolveVideoStyle } from '@/lib/shareVideo/resolveVideoStyle'
+import { limitStatKeys } from '@/lib/shareVideo/statSelection'
 import { resolveStatsOffset, resolveStatsPlacementChoice, type StatsPlacementChoice } from '@/lib/shareVideo/statsPosition'
 import { VIDEO_TEMPLATES } from '@/lib/shareVideo/templates'
 import type {
@@ -92,6 +93,7 @@ export function useVideoRenderers({ templateIds, data, labels, color, textColor,
       const placement = statsLayouts ? resolveStatsPlacementChoice(statsLayouts, statsPlacements[id]) : undefined
       renderers[id] = VIDEO_TEMPLATES[id].createRenderer(data, {
         ...options,
+        statKeys: limitStatKeys(statKeys, VIDEO_TEMPLATES[id].maxStats),
         durationMs: durations[id],
         statsArrangement: placement?.arrangement,
         statsPosition: placement?.position,
@@ -100,7 +102,7 @@ export function useVideoRenderers({ templateIds, data, labels, color, textColor,
     }
     return renderers
     // `fontsKey` is part of the deps on purpose: loaded fonts need a redraw.
-  }, [templateIds, data, baseOptions, durations, statsPlacements, statsOffsets, fontsKey])
+  }, [templateIds, data, baseOptions, statKeys, durations, statsPlacements, statsOffsets, fontsKey])
 
   // Renderers may hold heavy resources (a WebGL map); release them once replaced or on unmount.
   useEffect(() => () => {

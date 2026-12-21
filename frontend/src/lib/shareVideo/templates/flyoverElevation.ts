@@ -14,7 +14,7 @@ export const flyoverElevationTemplate: VideoTemplate = {
   fps: 30,
   duration: FLYOVER_DURATION,
   defaultDurationMs: data => getFlyoverDefaultDurationMs(data.stats.distanceKm),
-  requirements: ['track'],
+  requirements: ['track', 'elevation'],
   showsText: true,
   supportsTrackPosition: false,
   supportsBackground: false,

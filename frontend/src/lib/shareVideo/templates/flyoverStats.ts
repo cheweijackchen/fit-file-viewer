@@ -3,6 +3,7 @@ import { FLYOVER_DEFAULT_CAMERA_DISTANCE } from '../flyover/constants'
 import { createFlyoverRenderer } from '../flyover/flyoverRenderer'
 import { createFlyoverStatsOverlay, measureFlyoverStatsBounds } from '../flyover/flyoverStatsOverlay'
 import { getFlyoverDefaultDurationMs } from '../flyover/flyoverTimeline'
+import { MAX_SELECTED_STATS } from '../statSelection'
 import { resolveStatsOffset, resolveStatsPlacement, STATS_LAYOUTS } from '../statsPosition'
 import type { ShareVideoOptions, VideoTemplate } from '../types'
 
@@ -27,6 +28,7 @@ export const flyoverStatsTemplate: VideoTemplate = {
   requirements: ['track'],
   // The text is always white with a shadow over the map, so the text color control would do nothing: no background controls.
   showsText: true,
+  maxStats: MAX_SELECTED_STATS,
   supportsTrackPosition: false,
   statsLayouts: STATS_LAYOUTS,
   supportsBackground: false,

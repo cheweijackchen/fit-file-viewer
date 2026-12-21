@@ -1,3 +1,4 @@
+import { MAX_SELECTED_STATS } from '../statSelection'
 import type { VideoContext2D, VideoTemplate } from '../types'
 import { fillFixedTextRight, measureFixedText } from './fixedWidthText'
 import {
@@ -113,6 +114,7 @@ export const routeRevealIconsTemplate: VideoTemplate = {
   duration: ROUTE_VIDEO_DURATION,
   requirements: ['track'],
   showsText: true,
+  maxStats: MAX_SELECTED_STATS,
   supportsTrackPosition: false,
   supportsBackground: true,
   supportsCameraDistance: false,

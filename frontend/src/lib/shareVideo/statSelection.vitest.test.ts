@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getAvailableStatKeys, getDefaultStatKeys, isHikingActivity, MAX_SELECTED_STATS } from './statSelection'
+import { getAvailableStatKeys, getDefaultStatKeys, isHikingActivity, limitStatKeys, MAX_SELECTED_STATS } from './statSelection'
 import type { ShareStats } from '../shareImage/types'
 
 function stats(overrides: Partial<ShareStats> = {}): ShareStats {
@@ -89,5 +89,19 @@ describe('getAvailableStatKeys', () => {
       maxElevationM: null 
     })))
       .toEqual(['distance', 'duration', 'pace'])
+  })
+})
+
+describe('limitStatKeys', () => {
+  const keys = ['distance', 'duration', 'ascent', 'pace', 'speed'] as const
+
+  it('keeps the first `max` keys in order and does not mutate', () => {
+    expect(limitStatKeys(keys, 3)).toEqual(['distance', 'duration', 'ascent'])
+    expect(keys).toHaveLength(5)
+  })
+
+  it('defaults to the global maximum and leaves shorter selections alone', () => {
+    expect(limitStatKeys(keys)).toEqual([...keys])
+    expect(limitStatKeys(['distance'], 3)).toEqual(['distance'])
   })
 })

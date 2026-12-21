@@ -1,4 +1,5 @@
 import type { StatLayer } from '../liveStats'
+import { MAX_SELECTED_STATS } from '../statSelection'
 import type { ShareVideoOptions, VideoContext2D, VideoTemplate } from '../types'
 import { fillFixedTextRight, measureFixedText } from './fixedWidthText'
 import {
@@ -107,6 +108,7 @@ export const routeRevealTemplate: VideoTemplate = {
   duration: ROUTE_VIDEO_DURATION,
   requirements: ['track'],
   showsText: true,
+  maxStats: MAX_SELECTED_STATS,
   supportsTrackPosition: false,
   supportsBackground: true,
   supportsCameraDistance: false,

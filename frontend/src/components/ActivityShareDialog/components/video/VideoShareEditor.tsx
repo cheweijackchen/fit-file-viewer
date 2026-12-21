@@ -6,7 +6,7 @@ import { type ReactNode, useMemo, useState } from 'react'
 import { buildFontSampleText } from '@/lib/shareImage/format'
 import { resolveShareFonts } from '@/lib/shareImage/resolveStyle'
 import type { ShareLabels, ShareRenderData, ShareTextColorId } from '@/lib/shareImage/types'
-import { getAvailableStatKeys, getDefaultStatKeys } from '@/lib/shareVideo/statSelection'
+import { getAvailableStatKeys, getDefaultStatKeys, limitStatKeys } from '@/lib/shareVideo/statSelection'
 import { applyStatsPlacement, chooseStatsArrangement, chooseStatsPosition, resolveStatsOffset, resolveStatsPlacementChoice, type StatsPlacementChoice } from '@/lib/shareVideo/statsPosition'
 import { VIDEO_TEMPLATES } from '@/lib/shareVideo/templates'
 import type {
@@ -200,20 +200,21 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
           <div className="grid gap-5 md:grid-cols-2">
             <div className="flex flex-col gap-5">
               {template.showsText && (
-                <>
-                  <ShareTitleControls
-                    showTitle={settings.showTitle}
-                    titleText={settings.titleText}
-                    onShowTitleChange={settings.setShowTitle}
-                    onTitleTextChange={settings.setTitleText}
-                  />
-                  <VideoStatsPicker
-                    available={availableStats}
-                    selected={statKeys}
-                    labels={labels}
-                    onChange={setSelectedStats}
-                  />
-                </>
+                <ShareTitleControls
+                  showTitle={settings.showTitle}
+                  titleText={settings.titleText}
+                  onShowTitleChange={settings.setShowTitle}
+                  onTitleTextChange={settings.setTitleText}
+                />
+              )}
+              {template.maxStats !== undefined && (
+                <VideoStatsPicker
+                  available={availableStats}
+                  selected={limitStatKeys(statKeys, template.maxStats)}
+                  labels={labels}
+                  max={template.maxStats}
+                  onChange={setSelectedStats}
+                />
               )}
               {statsLayouts && statsPlacement && (
                 <VideoStatsPositionControls
