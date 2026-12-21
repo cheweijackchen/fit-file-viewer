@@ -2,9 +2,12 @@ import { FLYOVER_DURATION, FLYOVER_VIDEO_SIZE } from './flyover'
 import { FLYOVER_DEFAULT_CAMERA_DISTANCE } from '../flyover/constants'
 import { createFlyoverRenderer } from '../flyover/flyoverRenderer'
 import { getFlyoverDefaultDurationMs } from '../flyover/flyoverTimeline'
+import { createFlyoverHudOverlay } from '../flyover/hudOverlay'
 import type { VideoTemplate } from '../types'
 
-// TODO: placeholder shell, behaves like `flyover` (no overlay) until this template is implemented.
+const createOverlay = createFlyoverHudOverlay()
+
+/** The flyover with a flight-instrument HUD over the map: altitude tape, compass, distance bar, marker frame, readouts. */
 export const flyoverHudTemplate: VideoTemplate = {
   id: 'flyoverHud',
   size: FLYOVER_VIDEO_SIZE,
@@ -12,6 +15,7 @@ export const flyoverHudTemplate: VideoTemplate = {
   duration: FLYOVER_DURATION,
   defaultDurationMs: data => getFlyoverDefaultDurationMs(data.stats.distanceKm),
   requirements: ['track'],
+  // The HUD has no title and takes its colors from the track color, so the text and background controls would do nothing.
   showsText: false,
   supportsTrackPosition: false,
   supportsBackground: false,
@@ -24,5 +28,6 @@ export const flyoverHudTemplate: VideoTemplate = {
       cameraDistance: options.cameraDistance ?? FLYOVER_DEFAULT_CAMERA_DISTANCE,
     },
     size: FLYOVER_VIDEO_SIZE,
+    createOverlay,
   }),
 }
