@@ -40,6 +40,7 @@ const options: ShareVideoOptions = {
   trackColor: 'gold',
   textColor: 'white',
   markerColor: 'white',
+  overlayTextColor: 'white',
   baseRouteColors: {
     light: 'lightgray',
     dark: 'dimgray',

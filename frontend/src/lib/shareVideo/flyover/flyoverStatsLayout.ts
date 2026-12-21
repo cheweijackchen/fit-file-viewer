@@ -2,9 +2,9 @@ import type { FlyoverStatsState } from './flyoverStatsState'
 import { fitFontSize, fitSharedFontSize, truncateText } from '../../shareImage/format'
 import type { StatReservation } from '../liveStats'
 import { fitFixedStatWidth, setFont } from './flyoverStatsText'
-import type { ShareVideoOptions, VideoContext2D } from '../types'
+import type { ShareVideoOptions, StatsArrangement, StatsPosition, VideoContext2D } from '../types'
 
-export type FlyoverStatsLayout = 'top' | 'bottom' | 'side'
+export type FlyoverStatsLayout = StatsArrangement
 
 const MARGIN_X = 60
 const TITLE_SIZE = 60
@@ -34,13 +34,13 @@ export interface TitlePlan {
   size: number;
   x: number;
   baseline: number;
-  align: 'center' | 'left';
+  align: 'center' | 'left' | 'right';
 }
 
 export interface StatPlan {
-  /** Center of the cell ('center') or left edge of the column ('left'). */
+  /** Center of the cell ('center'), left edge ('left') or right edge ('right') of the column. */
   x: number;
-  align: 'center' | 'left';
+  align: 'center' | 'left' | 'right';
   valueSize: number;
   unitSize: number;
   labelSize: number;
@@ -65,12 +65,26 @@ export interface OverlayPlan {
 interface PlanInput {
   ctx: VideoContext2D;
   layout: FlyoverStatsLayout;
+  /** Already valid for the layout (see resolveStatsPosition). */
+  position: StatsPosition;
   options: ShareVideoOptions;
   size: { width: number; height: number; };
   state: FlyoverStatsState;
 }
 
-function planTitle({ ctx, layout, options, size }: PlanInput): TitlePlan | null {
+function isRight(position: StatsPosition): boolean {
+  return position === 'topRight' || position === 'bottomRight'
+}
+
+function isBottom(position: StatsPosition): boolean {
+  return position === 'bottom' || position === 'bottomLeft' || position === 'bottomRight'
+}
+
+function columnAlign(position: StatsPosition): 'left' | 'right' {
+  return isRight(position) ? 'right' : 'left'
+}
+
+function planTitle({ ctx, layout, position, options, size }: PlanInput): TitlePlan | null {
   if (!options.title) {
     return null
   }
@@ -81,13 +95,13 @@ function planTitle({ ctx, layout, options, size }: PlanInput): TitlePlan | null 
   }
   const fontSize = fitFontSize(options.title, maxWidth, TITLE_SIZE, TITLE_MIN_SIZE, measure)
   const text = truncateText(options.title, maxWidth, value => measure(value, fontSize))
-  const left = layout === 'side'
+  const align = layout === 'row' ? 'center' : columnAlign(position)
   return {
     text,
     size: fontSize,
-    x: left ? MARGIN_X : size.width / 2,
+    x: align === 'center' ? size.width / 2 : (align === 'left' ? MARGIN_X : size.width - MARGIN_X),
     baseline: TITLE_BASELINE,
-    align: left ? 'left' : 'center',
+    align,
   }
 }
 
@@ -137,21 +151,28 @@ function planRowStats(input: PlanInput, labelBaseline: number | null, valueBasel
   }))
 }
 
-function planSideStats(input: PlanInput, top: number): StatPlan[] {
+/** Column of stats; `anchor` fixes either the top of the first label or the baseline of the last value. */
+function planColumnStats(input: PlanInput, anchor: { top: number; } | { bottomValueBaseline: number; }): StatPlan[] {
   const metrics = planStatMetrics(input, SIDE_COLUMN_WIDTH, SIDE_VALUE_SIZE)
   const valueDrop = LABEL_GAP + Math.round(metrics.valueSize * DIGIT_HEIGHT)
   const pitch = metrics.labelSize + valueDrop + SIDE_ROW_GAP
+  const align = columnAlign(input.position)
+  const x = align === 'left' ? MARGIN_X : input.size.width - MARGIN_X
+  const count = metrics.widths.length
+  const firstLabelBaseline = 'top' in anchor
+    ? anchor.top + metrics.labelSize
+    : anchor.bottomValueBaseline - valueDrop - ((count - 1) * pitch)
   return metrics.widths.map((width, i) => ({
-    x: MARGIN_X,
-    align: 'left',
+    x,
+    align,
     valueSize: metrics.valueSize,
     unitSize: metrics.unitSize,
     labelSize: metrics.labelSize,
     labelMaxWidth: SIDE_COLUMN_WIDTH,
     slotWidth: width.slot,
     unitWidth: width.unit,
-    labelBaseline: top + (i * pitch) + metrics.labelSize,
-    valueBaseline: top + (i * pitch) + metrics.labelSize + valueDrop,
+    labelBaseline: firstLabelBaseline + (i * pitch),
+    valueBaseline: firstLabelBaseline + (i * pitch) + valueDrop,
   }))
 }
 
@@ -165,9 +186,58 @@ function titleScrim(title: TitlePlan | null): ScrimPlan[] {
   }] : []
 }
 
-/** Where everything goes for one layout; measured once, with the fonts the renderer was built with. */
+/** Horizontal extent of a stat, from the widest of its value (with unit) and its label. */
+function statExtent(input: PlanInput, plan: StatPlan, reserve: StatReservation): { left: number; right: number; } {
+  setFont(input.ctx, 500, plan.labelSize, input.options.fonts.text)
+  const label = Math.min(input.ctx.measureText(reserve.label).width, plan.labelMaxWidth)
+  const width = Math.max(plan.slotWidth + plan.unitWidth, label)
+  if (plan.align === 'center') {
+    return {
+      left: plan.x - (width / 2),
+      right: plan.x + (width / 2) 
+    }
+  }
+  return plan.align === 'left' ? {
+    left: plan.x,
+    right: plan.x + width 
+  } : {
+    left: plan.x - width,
+    right: plan.x 
+  }
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value))
+}
+
+/**
+ * Moves the stats block by the requested offset, limited so that it keeps the side margins, stays under the title
+ * (or the top margin without one) and above the bottom margin. The anchored position is always reachable.
+ */
+function applyOffset(input: PlanInput, stats: StatPlan[], statsTop: number): StatPlan[] {
+  const { size, state } = input
+  const offset = input.options.statsOffset
+  if (!offset || stats.length === 0) {
+    return stats
+  }
+  const extents = stats.map((plan, i) => statExtent(input, plan, state.reservations[i]))
+  const left = Math.min(...extents.map(e => e.left))
+  const right = Math.max(...extents.map(e => e.right))
+  const top = stats[0].labelBaseline - stats[0].labelSize
+  const bottom = stats[stats.length - 1].valueBaseline
+  const dx = clamp(offset.x, Math.min(0, MARGIN_X - left), Math.max(0, size.width - MARGIN_X - right))
+  const dy = clamp(offset.y, Math.min(0, statsTop - top), Math.max(0, size.height - BOTTOM_MARGIN - bottom))
+  return stats.map(plan => ({
+    ...plan,
+    x: plan.x + dx,
+    labelBaseline: plan.labelBaseline + dy,
+    valueBaseline: plan.valueBaseline + dy,
+  }))
+}
+
+/** Where everything goes for one layout and position; measured once, with the fonts the renderer was built with. */
 export function planOverlay(input: PlanInput): OverlayPlan {
-  const { layout, size, state } = input
+  const { layout, position, size, state } = input
   const title = planTitle(input)
   if (state.stats.length === 0) {
     return {
@@ -177,8 +247,26 @@ export function planOverlay(input: PlanInput): OverlayPlan {
     }
   }
   const statsTop = title ? STATS_TOP_WITH_TITLE : STATS_TOP_WITHOUT_TITLE
-  if (layout === 'bottom') {
-    const stats = planRowStats(input, null, size.height - BOTTOM_MARGIN)
+  if (layout === 'column') {
+    const anchored = planColumnStats(input, isBottom(position) ? { bottomValueBaseline: size.height - BOTTOM_MARGIN } : { top: statsTop })
+    const stats = applyOffset(input, anchored, statsTop)
+    const first = stats[0]
+    const last = stats[stats.length - 1]
+    const top = first.labelBaseline - first.labelSize
+    return {
+      title,
+      stats,
+      scrims: [...titleScrim(title), {
+        kind: 'radial',
+        cx: isRight(position) ? size.width : 0,
+        cy: (top + last.valueBaseline) / 2,
+        radius: Math.max(((last.valueBaseline - top) * 0.75) + STATS_SCRIM_PAD, 640),
+        alpha: SCRIM_ALPHA,
+      }],
+    }
+  }
+  if (position === 'bottom') {
+    const stats = applyOffset(input, planRowStats(input, null, size.height - BOTTOM_MARGIN), statsTop)
     return {
       title,
       stats,
@@ -191,23 +279,7 @@ export function planOverlay(input: PlanInput): OverlayPlan {
       }],
     }
   }
-  if (layout === 'side') {
-    const stats = planSideStats(input, statsTop)
-    const last = stats[stats.length - 1]
-    const middle = (statsTop + last.valueBaseline) / 2
-    return {
-      title,
-      stats,
-      scrims: [...titleScrim(title), {
-        kind: 'radial',
-        cx: 0,
-        cy: middle,
-        radius: Math.max(((last.valueBaseline - statsTop) * 0.75) + STATS_SCRIM_PAD, 640),
-        alpha: SCRIM_ALPHA,
-      }],
-    }
-  }
-  const stats = planRowStats(input, statsTop + LABEL_SIZE, null)
+  const stats = applyOffset(input, planRowStats(input, statsTop + LABEL_SIZE, null), statsTop)
   return {
     title,
     stats,

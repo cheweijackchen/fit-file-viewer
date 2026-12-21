@@ -19,9 +19,9 @@ export function fitFixedStatWidth(ctx: VideoContext2D, options: ShareVideoOption
   }
 }
 
-/** Overlay text is white (the marker color) on the map; the dark background color makes the scrim and the shadow. */
+/** Overlay text has its own color (white) over the map; the dark background color makes the scrim and the shadow. */
 export function overlayTextColor(options: ShareVideoOptions): string {
-  return options.markerColor
+  return options.overlayTextColor
 }
 
 export function overlayShadeColor(options: ShareVideoOptions, alpha: number): string {

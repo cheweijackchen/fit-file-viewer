@@ -45,6 +45,7 @@ const options = (title: string | null) => ({
   trackColor: 'gold',
   textColor: 'white',
   markerColor: 'white',
+  overlayTextColor: 'white',
   fonts: {
     text: 'sans-serif',
     numeric: 'monospace' 

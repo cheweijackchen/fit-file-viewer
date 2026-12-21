@@ -1,6 +1,6 @@
 import type { ShareFonts, ShareLabels, ShareRenderData } from '../shareImage/types'
 
-export const SHARE_VIDEO_TEMPLATE_IDS = ['routeReveal', 'routeRevealIcons', 'routeOnly', 'flyover', 'flyoverStatsTop', 'flyoverStatsBottom', 'flyoverStatsSide'] as const
+export const SHARE_VIDEO_TEMPLATE_IDS = ['routeReveal', 'routeRevealIcons', 'routeOnly', 'flyover', 'flyoverStats'] as const
 export type ShareVideoTemplateId = typeof SHARE_VIDEO_TEMPLATE_IDS[number]
 
 export type ShareStatKey =
@@ -52,6 +52,18 @@ export interface VideoBackgroundColors {
 /** Vertical placement of the route in templates that support it (see VideoTemplate.supportsTrackPosition). */
 export type VideoTrackPosition = 'top' | 'center' | 'bottom'
 
+/** Where a template with `VideoTemplate.statsLayouts` puts its stats. */
+export type StatsPosition = 'top' | 'bottom' | 'topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight'
+
+/** How a stats overlay lays its stats out: one horizontal row, or one column along a side. */
+export type StatsArrangement = 'row' | 'column'
+
+/** Shift of the stats block from its anchored position, in template units; positive y = down. */
+export interface StatsOffset {
+  x: number;
+  y: number;
+}
+
 /** How far the flyover camera trails behind the moving point. */
 export type FlyoverCameraDistance = 'near' | 'standard' | 'far' | 'extraFar'
 
@@ -62,6 +74,8 @@ export interface ShareVideoOptions {
   textColor: string;
   /** Fill of the marker center. */
   markerColor: string;
+  /** Title / stats text drawn over a map or photo (not the background-dependent `textColor`). */
+  overlayTextColor: string;
   /** Muted base route stroke, per background kind so it reads on each. */
   baseRouteColors: Record<VideoBackgroundKind, string>;
   backgroundColors: VideoBackgroundColors;
@@ -77,6 +91,12 @@ export interface ShareVideoOptions {
   trackPosition?: VideoTrackPosition;
   /** Only read by templates with `supportsCameraDistance`; absent = 'standard'. */
   cameraDistance?: FlyoverCameraDistance;
+  /** Only read by templates with `statsLayouts`; absent or unknown = 'row'. */
+  statsArrangement?: StatsArrangement;
+  /** Only read by templates with `statsLayouts`; absent or not allowed for the arrangement = its first position. */
+  statsPosition?: StatsPosition;
+  /** Only read by templates with `statsLayouts`; absent = no shift. Limited to the frame at draw time. */
+  statsOffset?: StatsOffset;
 }
 
 /** Selectable total video length of a template. */
@@ -132,6 +152,11 @@ export interface VideoTemplate {
   showsText: boolean;
   /** Reads `ShareVideoOptions.trackPosition`. */
   supportsTrackPosition: boolean;
+  /**
+   * Arrangements the user can choose for the stats, each with its allowed positions (the first of each is the default);
+   * absent = no stats controls. Reads `ShareVideoOptions.statsArrangement`, `statsPosition` and `statsOffset`.
+   */
+  statsLayouts?: Record<StatsArrangement, readonly StatsPosition[]>;
   /** Draws its own backdrop, so the light / dark / photo background controls do not apply. */
   supportsBackground: boolean;
   /** Reads `ShareVideoOptions.cameraDistance`. */

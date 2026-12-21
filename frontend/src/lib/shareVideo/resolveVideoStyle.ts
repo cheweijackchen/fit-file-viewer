@@ -1,7 +1,7 @@
 import type { ShareVideoOptions } from './types'
 import { resolveShareFonts } from '../shareImage/resolveStyle'
 
-type ResolvedStyle = Pick<ShareVideoOptions, 'baseRouteColors' | 'backgroundColors' | 'markerColor' | 'fonts'>
+type ResolvedStyle = Pick<ShareVideoOptions, 'baseRouteColors' | 'backgroundColors' | 'markerColor' | 'overlayTextColor' | 'fonts'>
 
 // CSS variable (Mantine or app theme in styles/globals.css) → CSS named color used only when the variable cannot be read.
 const VARIABLES = {
@@ -21,6 +21,7 @@ export function resolveVideoStyle(): ResolvedStyle {
   const white = readVariable(VARIABLES.white)
   return {
     markerColor: white,
+    overlayTextColor: white,
     backgroundColors: {
       light: readVariable(VARIABLES.lightBackground),
       dark: readVariable(VARIABLES.darkBackground),

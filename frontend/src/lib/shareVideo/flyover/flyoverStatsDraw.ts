@@ -25,7 +25,7 @@ function drawScrim(ctx: VideoContext2D, scrim: ScrimPlan, options: ShareVideoOpt
   gradient.addColorStop(0, strong)
   gradient.addColorStop(1, clear)
   ctx.fillStyle = gradient
-  ctx.fillRect(0, scrim.cy - scrim.radius, scrim.radius, scrim.radius * 2)
+  ctx.fillRect(scrim.cx - scrim.radius, scrim.cy - scrim.radius, scrim.radius * 2, scrim.radius * 2)
 }
 
 function drawTitle(ctx: VideoContext2D, title: TitlePlan, options: ShareVideoOptions) {
@@ -37,7 +37,8 @@ function drawTitle(ctx: VideoContext2D, title: TitlePlan, options: ShareVideoOpt
 }
 
 function drawStat(ctx: VideoContext2D, plan: StatPlan, layers: StatLayer[], options: ShareVideoOptions) {
-  const startX = plan.align === 'center' ? plan.x - ((plan.slotWidth + plan.unitWidth) / 2) : plan.x
+  const textWidth = plan.slotWidth + plan.unitWidth
+  const startX = plan.align === 'center' ? plan.x - (textWidth / 2) : (plan.align === 'right' ? plan.x - textWidth : plan.x)
   for (const { item, alpha, fixedDigits } of layers) {
     ctx.save()
     ctx.globalAlpha *= alpha

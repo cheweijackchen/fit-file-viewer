@@ -7,6 +7,7 @@ import { buildFontSampleText } from '@/lib/shareImage/format'
 import { resolveShareFonts } from '@/lib/shareImage/resolveStyle'
 import type { ShareLabels, ShareRenderData, ShareTextColorId } from '@/lib/shareImage/types'
 import { getAvailableStatKeys, getDefaultStatKeys } from '@/lib/shareVideo/statSelection'
+import { chooseStatsArrangement, chooseStatsPosition, resolveStatsChoice, type StatsChoice } from '@/lib/shareVideo/statsPosition'
 import { VIDEO_TEMPLATES } from '@/lib/shareVideo/templates'
 import type {
   FlyoverCameraDistance,
@@ -34,6 +35,7 @@ import { VideoCameraDistanceControls } from './VideoCameraDistanceControls'
 import { VideoExportBar } from './VideoExportBar'
 import { VideoPreview } from './VideoPreview'
 import { VideoStatsPicker } from './VideoStatsPicker'
+import { VideoStatsPositionControls } from './VideoStatsPositionControls'
 import { VideoTemplateSlide } from './VideoTemplateSlide'
 import { VideoTrackPositionControls } from './VideoTrackPositionControls'
 
@@ -59,6 +61,8 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
   const [backgroundKind, setBackgroundKind] = useState<VideoBackgroundKind>('light')
   const [trackPosition, setTrackPosition] = useState<VideoTrackPosition>('center')
   const [cameraDistance, setCameraDistance] = useState<FlyoverCameraDistance>('standard')
+  // Templates have different position choices, so each remembers its own.
+  const [statsChoices, setStatsChoices] = useState<Partial<Record<ShareVideoTemplateId, StatsChoice>>>({})
   const [selectedStats, setSelectedStats] = useState<ShareStatKey[]>(() => getDefaultStatKeys(data.stats))
   // Each template remembers its own length. `draft` follows the slider live; renderers are rebuilt only for the released value.
   const [chosenDurations, setChosenDurations] = useState<Partial<Record<ShareVideoTemplateId, number>>>({})
@@ -69,6 +73,8 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
   ])) as Record<ShareVideoTemplateId, number>, [templateIds, chosenDurations, data])
   const durationMs = durations[template.id]
   const draftMs = draft?.id === template.id ? draft.ms : durationMs
+  const statsLayouts = template.statsLayouts
+  const stats = statsLayouts ? resolveStatsChoice(statsLayouts, statsChoices[template.id]) : undefined
   const backgroundImage = useBackgroundImage(template.size)
   const { image } = backgroundImage
 
@@ -110,6 +116,7 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
     durations,
     trackPosition,
     cameraDistance,
+    statsChoices,
     fontsKey,
   })
 
@@ -197,6 +204,29 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
                     onChange={setSelectedStats}
                   />
                 </>
+              )}
+              {statsLayouts && stats && (
+                <VideoStatsPositionControls
+                  layouts={statsLayouts}
+                  arrangement={stats.arrangement}
+                  position={stats.position}
+                  offset={stats.offset}
+                  onArrangementChange={arrangement => setStatsChoices(previous => ({
+                    ...previous,
+                    [template.id]: chooseStatsArrangement(previous[template.id], arrangement),
+                  }))}
+                  onPositionChange={position => setStatsChoices(previous => ({
+                    ...previous,
+                    [template.id]: chooseStatsPosition(statsLayouts, previous[template.id], position),
+                  }))}
+                  onOffsetChange={offset => setStatsChoices(previous => ({
+                    ...previous,
+                    [template.id]: {
+                      ...previous[template.id],
+                      offset,
+                    },
+                  }))}
+                />
               )}
               {template.supportsTrackPosition && (
                 <VideoTrackPositionControls

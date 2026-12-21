@@ -474,9 +474,7 @@
         "routeRevealIcons": "Route Reveal · Icons",
         "routeOnly": "Route Only",
         "flyover": "Flyover",
-        "flyoverStatsTop": "Flyover stats (top)",
-        "flyoverStatsBottom": "Flyover stats (bottom)",
-        "flyoverStatsSide": "Flyover stats (side)"
+        "flyoverStats": "Flyover stats"
       },
       "video": {
         "noTrack": "This file has no GPS track, so no share video can be created.",
@@ -519,6 +517,26 @@
           "top": "Top",
           "center": "Center",
           "bottom": "Bottom"
+        },
+        "statsArrangement": "Arrangement",
+        "statsArrangements": {
+          "row": "Row",
+          "column": "Column"
+        },
+        "statsPosition": "Stats position",
+        "statsPositions": {
+          "top": "Top",
+          "bottom": "Bottom",
+          "topLeft": "Top left",
+          "topRight": "Top right",
+          "bottomLeft": "Bottom left",
+          "bottomRight": "Bottom right"
+        },
+        "statsOffset": {
+          "toggle": "Fine-tune position",
+          "x": "Horizontal",
+          "y": "Vertical",
+          "reset": "Reset"
         },
         "image": "Background photo",
         "chooseImage": "Choose photo",

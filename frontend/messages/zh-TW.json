@@ -474,9 +474,7 @@
         "routeRevealIcons": "軌跡動畫・圖示",
         "routeOnly": "純軌跡",
         "flyover": "空拍飛越",
-        "flyoverStatsTop": "空拍數據（上）",
-        "flyoverStatsBottom": "空拍數據（下）",
-        "flyoverStatsSide": "空拍數據（側）"
+        "flyoverStats": "空拍數據"
       },
       "video": {
         "noTrack": "此檔案沒有 GPS 軌跡，無法產生分享影片。",
@@ -519,6 +517,26 @@
           "top": "上",
           "center": "中",
           "bottom": "下"
+        },
+        "statsArrangement": "排列方式",
+        "statsArrangements": {
+          "row": "橫排",
+          "column": "直排"
+        },
+        "statsPosition": "數據位置",
+        "statsPositions": {
+          "top": "上方",
+          "bottom": "下方",
+          "topLeft": "左上",
+          "topRight": "右上",
+          "bottomLeft": "左下",
+          "bottomRight": "右下"
+        },
+        "statsOffset": {
+          "toggle": "微調位置",
+          "x": "水平",
+          "y": "垂直",
+          "reset": "重設"
         },
         "image": "背景照片",
         "chooseImage": "選擇照片",
