@@ -366,7 +366,7 @@ fit-file-viewer 的分享影片新增第 4 個模板 `flyover`，在 3D 地形�
   - `drawFrame`：算鏡頭 → `jumpTo` → 更新軌跡進度 → `map.redraw()` → 把地圖 canvas 畫到輸出 canvas → 用 `map.project` 畫移動點
   - `prepareFrame`：同樣先 render，再 `settle` 到圖磚與地形全部載完，單幀最多等 5 秒，逾時就照畫不中斷
   - **圖磚一到就繼續**（`mapSettle.ts`）：等圖磚時由 MapLibre 的 `data` 事件喚醒，全部到齊才 `redraw()`；另有 250ms 後備計時器
-    - 圖磚已載完但地圖還沒停時，每 40ms `redraw()` 一次
+    - 圖磚已載完、只差樣式變更後的重畫時，立刻 `redraw()` 一次；之後仍沒停才每 40ms `redraw()` 一次
     - 只用事件與 setTimeout、不用 requestAnimationFrame，分頁不在前景時也能繼續跑；`dispose` 會立刻結束等待
   - **style 關閉 paint transition**（`transition: { duration: 0, delay: 0 }`），原因見「問題與修正紀錄」的匯出很慢
 - **預覽與匯出的差別**

@@ -7,11 +7,13 @@ function fakeMap() {
   const state = {
     tiles: false,
     dirty: false,
-    /** Redraws still needed although the tiles are there (paint transition). */
-    busyRedraws: 0 
+    /** Redraws still needed although the tiles are there (style change). */
+    busyRedraws: 0,
+    /** One tile failed: MapLibre then reports the map as loaded although other tiles are still on their way. */
+    sourceErrored: false,
   }
   const map = {
-    loaded: () => state.tiles && !state.dirty && state.busyRedraws === 0,
+    loaded: () => (state.tiles || state.sourceErrored) && !state.dirty && state.busyRedraws === 0,
     areTilesLoaded: () => state.tiles,
     redraw: vi.fn(() => {
       state.dirty = false
@@ -79,13 +81,50 @@ describe('settleMap', () => {
     expect(map.redraw).toHaveBeenCalledTimes(1)
   })
 
+  it('redraws without waiting when only a style change is pending', async () => {
+    const { map, state } = fakeMap()
+    state.tiles = true
+    state.busyRedraws = 1
+
+    await expect(settleMap(map, 5000, new AbortController().signal)).resolves.toBeUndefined()
+
+    expect(map.redraw).toHaveBeenCalledTimes(1)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('still waits for the other tiles after one failed', async () => {
+    const { map, state, emitTile } = fakeMap()
+    state.sourceErrored = true
+    let settled = false
+    const result = settleMap(map, 5000, new AbortController().signal).then(() => {
+      settled = true
+    })
+
+    await vi.advanceTimersByTimeAsync(SETTLE_TILE_FALLBACK_MS)
+    expect(settled).toBe(false)
+    emitTile(true)
+
+    await result
+    expect(settled).toBe(true)
+  })
+
+  it('does not touch a map that was disposed before', async () => {
+    const { map, state } = fakeMap()
+    state.tiles = true
+    state.busyRedraws = 1
+
+    await settleMap(map, 5000, AbortSignal.abort())
+
+    expect(map.redraw).not.toHaveBeenCalled()
+  })
+
   it('keeps redrawing while the map is busy although its tiles are loaded', async () => {
     const { map, state } = fakeMap()
     state.tiles = true
     state.busyRedraws = 3
     const result = settleMap(map, 5000, new AbortController().signal)
 
-    await vi.advanceTimersByTimeAsync(SETTLE_POLL_MS * 3)
+    await vi.advanceTimersByTimeAsync(SETTLE_POLL_MS * 2)
 
     await expect(result).resolves.toBeUndefined()
     expect(map.redraw).toHaveBeenCalledTimes(3)
@@ -93,9 +132,9 @@ describe('settleMap', () => {
 
   it('gives up at the timeout and cleans up', async () => {
     const { map, listeners } = fakeMap()
-    const result = settleMap(map, 1000, new AbortController().signal)
+    const result = settleMap(map, 1100, new AbortController().signal)
 
-    await vi.advanceTimersByTimeAsync(1000)
+    await vi.advanceTimersByTimeAsync(1100)
 
     await expect(result).resolves.toBeUndefined()
     expect(listeners.size).toBe(0)
