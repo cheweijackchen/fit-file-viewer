@@ -3,9 +3,9 @@
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { useKeyboardInset } from '@/hooks/useKeyboardInset'
 import { useBottomSheet } from '../useBottomSheet'
 import { useElementHeight } from '../useElementHeight'
-import { useKeyboardInset } from '../useKeyboardInset'
 import { useShareSheetSnap } from '../useShareSheetSnap'
 
 // Preview height kept above the sheet while the keyboard is open.
@@ -39,7 +39,7 @@ export function ShareBottomSheet({ preview, headerLabel, headerAction, controls,
   const keyboardInset = useKeyboardInset(rootRef)
   const { snap, setSnap } = useShareSheetSnap()
 
-  // The collapsed sheet (handle + header + actions) always stays on screen, keyboard or not.
+  // The keyboard covers the actions; the rest of the sheet keeps at least this much height above it.
   const collapsedHeight = topHeight + actionsHeight
   const inset = Math.min(keyboardInset, Math.max(containerHeight - collapsedHeight, 0))
   const sheetHeight = Math.round(Math.min(
@@ -79,9 +79,10 @@ export function ShareBottomSheet({ preview, headerLabel, headerAction, controls,
       </div>
       <div
         className="pointer-events-none absolute inset-x-0"
+        // Runs on behind the keyboard, so whatever shows above it is sheet content (see useKeyboardInset).
         style={{
-          bottom: inset,
-          height: sheetHeight 
+          bottom: 0,
+          height: sheetHeight + inset,
         }}
       >
         <div
@@ -117,6 +118,8 @@ export function ShareBottomSheet({ preview, headerLabel, headerAction, controls,
           <div
             id={controlsId}
             className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-5 overflow-y-auto overscroll-contain px-4 pt-1 pb-4"
+            // Lets the last controls scroll clear of the keyboard.
+            style={inset > 0 ? { paddingBottom: inset } : undefined}
             inert={!expanded}
           >
             {controls}
@@ -124,6 +127,7 @@ export function ShareBottomSheet({ preview, headerLabel, headerAction, controls,
         </div>
         <div
           ref={actionsRef}
+          inert={inset > 0}
           className="pointer-events-auto absolute inset-x-0 bottom-0 bg-(--mantine-color-body) pb-[env(safe-area-inset-bottom)]"
         >
           {actions}

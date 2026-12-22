@@ -2,13 +2,16 @@
 
 import { useViewportSize } from '@mantine/hooks'
 import { IconChevronDown, IconChevronUp } from '@tabler/icons-react'
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
+import { useKeyboardInset } from '@/hooks/useKeyboardInset'
 import styles from './BottomSheet.module.scss'
 import { useDragResize } from './useDragResize'
 
 const DEFAULT_HEIGHT = 320
 const MIN_HEIGHT = 120
 const MAX_HEIGHT_RATIO = 0.85
+// Height of the toggle button that sticks out above the sheet (Tailwind `h-7`).
+const TOGGLE_HEIGHT = 28
 
 interface Props {
   defaultHeight?: number;
@@ -35,13 +38,22 @@ export function BottomSheet({
     maxHeight,
   })
 
+  const sheetRef = useRef<HTMLDivElement>(null)
+  const keyboardInset = useKeyboardInset(sheetRef)
+
   const CollapseIcon = isCollapsed ? IconChevronUp : IconChevronDown
 
   return (
     <div
+      ref={sheetRef}
       className={`${styles.sheet} fixed bottom-0 left-0 right-0 z-100 flex flex-col overflow-visible rounded-t-2xl bg-(--mantine-color-body) shadow-[0_-4px_20px_rgba(0,0,0,0.1)]`}
-      style={{ height }}
+      // Grows by the keyboard height and runs on behind it, so no blank strip shows above the keyboard.
+      style={{
+        height: isCollapsed ? 0 : height + keyboardInset,
+        maxHeight: `calc(100dvh - ${TOGGLE_HEIGHT}px)`,
+      }}
       data-dragging={isDragging}
+      data-keyboard-open={keyboardInset > 0}
     >
       {/* Toggle Button */}
       <button
@@ -66,7 +78,10 @@ export function BottomSheet({
           </div>
 
           {/* Content */}
-          <div className="flex-1 overflow-y-auto overscroll-contain">
+          <div
+            className="flex-1 overflow-y-auto overscroll-contain"
+            style={{ paddingBottom: keyboardInset }}
+          >
             {children}
           </div>
         </>

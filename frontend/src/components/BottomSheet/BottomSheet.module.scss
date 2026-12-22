@@ -4,6 +4,12 @@
   &[data-dragging='true'] {
     transition: none;
   }
+
+  // Must reach its place at once: if the focused field is still behind the keyboard, Android Chrome pans the
+  // whole page past its bottom edge and leaves a blank strip.
+  &[data-keyboard-open='true'] {
+    transition: none;
+  }
 }
 
 .handle {

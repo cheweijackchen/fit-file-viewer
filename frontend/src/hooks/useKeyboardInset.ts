@@ -7,7 +7,11 @@ const MIN_KEYBOARD_PX = 80
 
 /**
  * Height (px) the on-screen keyboard covers at the bottom of the element; 0 when it is closed or the page is pinch-zoomed.
- * Measured from the element rather than `window.innerHeight`, which can be a browser toolbar taller than a `100dvh` dialog.
+ * The element's bottom edge must not move with the returned value.
+ *
+ * This is an upper bound: Android Chrome with a bottom toolbar hides that toolbar while the keyboard is open but still
+ * subtracts it from `visualViewport.height`. Extend content behind the keyboard instead of ending it at this line,
+ * or a blank strip shows above the keyboard.
  */
 export function useKeyboardInset(ref: RefObject<HTMLElement | null>): number {
   const [inset, setInset] = useState(0)
@@ -25,7 +29,7 @@ export function useKeyboardInset(ref: RefObject<HTMLElement | null>): number {
     update()
     viewport.addEventListener('resize', update)
     viewport.addEventListener('scroll', update)
-    // The dialog can settle on its new height after the viewport event.
+    // The element can settle on its new height after the viewport event.
     const observer = new ResizeObserver(update)
     observer.observe(element)
     return () => {

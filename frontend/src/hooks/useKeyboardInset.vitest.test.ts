@@ -17,7 +17,8 @@ let viewport: FakeViewport
 function renderInset() {
   const element = document.createElement('div')
   vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 400, DIALOG_HEIGHT))
-  return renderHook(() => useKeyboardInset({ current: element }))
+  const ref = { current: element }
+  return renderHook(() => useKeyboardInset(ref))
 }
 
 function changeViewport(change: Partial<Pick<FakeViewport, 'height' | 'offsetTop' | 'scale'>>) {
