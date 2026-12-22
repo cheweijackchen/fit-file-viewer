@@ -1,6 +1,6 @@
 import type { Map as MapLibreMap, StyleSpecification } from 'maplibre-gl'
 import type { FlyoverFrame } from './flyoverCamera'
-import { toCameraPose } from './mapCamera'
+import { lineWidthScale, toCameraPose } from './mapCamera'
 import { SATELLITE_TILES, TERRAIN_EXAGGERATION, TERRARIUM_TILES } from '../../mapTiles'
 
 const SOURCE_SATELLITE = 'flyover-satellite'
@@ -9,7 +9,7 @@ const SOURCE_ROUTE = 'flyover-route'
 const LAYER_BASE = 'flyover-route-base'
 const LAYER_PROGRESS = 'flyover-route-progress'
 
-/** Line widths are designed for a 1920 px tall frame and scaled with the real canvas height. */
+/** Line widths are designed for a 1920 px tall frame, scaled with the real canvas height and the camera's height above ground. */
 const REFERENCE_HEIGHT_PX = 1920
 const BASE_LINE_WIDTH = 8
 const PROGRESS_LINE_WIDTH = 14
@@ -200,6 +200,7 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
   let width = params.width
   let height = params.height
   let lastProgress = -1
+  let altitudeScale = 1
   let disposed = false
   let colors = params.colors
 
@@ -207,7 +208,7 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
     if (params.withoutRoute) {
       return
     }
-    const scale = height / REFERENCE_HEIGHT_PX
+    const scale = (height / REFERENCE_HEIGHT_PX) * altitudeScale
     map.setPaintProperty(LAYER_BASE, 'line-width', BASE_LINE_WIDTH * scale)
     map.setPaintProperty(LAYER_PROGRESS, 'line-width', PROGRESS_LINE_WIDTH * scale)
   }
@@ -228,6 +229,11 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
       0,
     )
     map.jumpTo(options)
+    const nextAltitudeScale = lineWidthScale(pose.altitudeM, ground)
+    if (nextAltitudeScale !== altitudeScale) {
+      altitudeScale = nextAltitudeScale
+      applyLineWidths()
+    }
     if (!params.withoutRoute && frame.progress !== lastProgress) {
       lastProgress = frame.progress
       map.setPaintProperty(LAYER_PROGRESS, 'line-gradient', progressGradient(frame.progress, colors.track))
