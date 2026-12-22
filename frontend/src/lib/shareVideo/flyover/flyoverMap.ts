@@ -1,6 +1,7 @@
 import type { Map as MapLibreMap, StyleSpecification } from 'maplibre-gl'
 import type { FlyoverFrame } from './flyoverCamera'
 import { lineWidthScale, toCameraPose } from './mapCamera'
+import { settleMap } from './mapSettle'
 import { SATELLITE_TILES, TERRAIN_EXAGGERATION, TERRARIUM_TILES } from '../../mapTiles'
 
 const SOURCE_SATELLITE = 'flyover-satellite'
@@ -15,7 +16,6 @@ const BASE_LINE_WIDTH = 8
 const PROGRESS_LINE_WIDTH = 14
 const BASE_LINE_OPACITY = 0.55
 const TRANSPARENT = 'rgba(0, 0, 0, 0)'
-const SETTLE_POLL_MS = 40
 
 export interface FlyoverMapColors {
   /** Travelled part of the route. */
@@ -62,7 +62,7 @@ export function progressGradient(progress: number, color: string): unknown {
   return ['step', ['line-progress'], color, stop, TRANSPARENT]
 }
 
-function buildStyle({ route, colors, withoutRoute }: Pick<FlyoverMapParams, 'route' | 'colors' | 'withoutRoute'>): StyleSpecification {
+export function buildStyle({ route, colors, withoutRoute }: Pick<FlyoverMapParams, 'route' | 'colors' | 'withoutRoute'>): StyleSpecification {
   const routeSources = withoutRoute
     ? {}
     : {
@@ -110,6 +110,11 @@ function buildStyle({ route, colors, withoutRoute }: Pick<FlyoverMapParams, 'rou
   ]
   return {
     version: 8,
+    // line-width changes frame by frame; MapLibre's default 300 ms paint transition would make every settle wait for it.
+    transition: {
+      duration: 0,
+      delay: 0 
+    },
     sources: {
       [SOURCE_SATELLITE]: {
         type: 'raster',
@@ -201,7 +206,7 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
   let height = params.height
   let lastProgress = -1
   let altitudeScale = 1
-  let disposed = false
+  const disposal = new AbortController()
   let colors = params.colors
 
   function applyLineWidths() {
@@ -276,15 +281,7 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
       applyLineWidths()
     },
     render,
-    async settle(timeoutMs) {
-      const deadline = performance.now() + timeoutMs
-      while (!disposed && !(map.loaded() && map.areTilesLoaded()) && performance.now() < deadline) {
-        await new Promise(resolve => setTimeout(resolve, SETTLE_POLL_MS))
-        if (!disposed) {
-          map.redraw()
-        }
-      }
-    },
+    settle: timeoutMs => settleMap(map, timeoutMs, disposal.signal),
     project(lng, lat) {
       const point = map.project([lng, lat])
       return {
@@ -293,10 +290,10 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
       }
     },
     dispose() {
-      if (disposed) {
+      if (disposal.signal.aborted) {
         return
       }
-      disposed = true
+      disposal.abort()
       map.remove()
       container.remove()
     },
