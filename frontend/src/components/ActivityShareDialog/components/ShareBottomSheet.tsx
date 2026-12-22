@@ -36,7 +36,7 @@ export function ShareBottomSheet({ preview, headerLabel, headerAction, controls,
   const containerHeight = useElementHeight(rootRef)
   const topHeight = useElementHeight(topRef)
   const actionsHeight = useElementHeight(actionsRef)
-  const keyboardInset = useKeyboardInset()
+  const keyboardInset = useKeyboardInset(rootRef)
   const { snap, setSnap } = useShareSheetSnap()
 
   // The collapsed sheet (handle + header + actions) always stays on screen, keyboard or not.
