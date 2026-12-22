@@ -1,9 +1,9 @@
 'use client'
 
-import { TextInput } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { IconSearch } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
+import { SingleLineTextarea } from '@/components/SingleLineTextarea'
 
 interface Props {
   onChange: (value: string) => void;
@@ -18,7 +18,8 @@ export function PeaksSearchInput({ onChange }: Props) {
   }, [debouncedInputValue, onChange])
 
   return (
-    <TextInput
+    <SingleLineTextarea
+      enterKeyHint="search"
       placeholder="搜尋山名..."
       value={inputValue}
       leftSection={
@@ -33,7 +34,7 @@ export function PeaksSearchInput({ onChange }: Props) {
         },
       }}
       variant="filled"
-      onChange={(e) => setInputValue(e.currentTarget.value)}
+      onValueChange={setInputValue}
     />
   )
 }
