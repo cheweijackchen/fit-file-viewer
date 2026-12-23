@@ -53,8 +53,11 @@ export interface HudLayout {
   readouts: Rect;
 }
 
-/** Where every HUD element sits in a frame of `width` x `height` (9:16 like the design). */
-export function computeHudLayout(size: { width: number; height: number; }): HudLayout {
+/**
+ * Where every HUD element sits in a frame of `width` x `height` (9:16 like the design).
+ * `markerScreenY` = where the camera keeps the moving point, as a share of the frame height.
+ */
+export function computeHudLayout(size: { width: number; height: number; }, markerScreenY = FLYOVER_MARKER_SCREEN_Y): HudLayout {
   const u = size.width / DESIGN_WIDTH
   const halfWidth = 150 * u
   const halfSpanDeg = 60
@@ -114,7 +117,7 @@ export function computeHudLayout(size: { width: number; height: number; }): HudL
     },
     marker: {
       centerX: size.width / 2,
-      centerY: size.height * FLYOVER_MARKER_SCREEN_Y,
+      centerY: size.height * markerScreenY,
       half: 24 * u,
       arm: 8 * u,
     },

@@ -13,7 +13,8 @@ import { resolveHudReadings } from './hudState'
 export function createFlyoverHudOverlay(): FlyoverOverlayFactory {
   return ({ data, options, size, durationMs }): FlyoverOverlay => {
     const sampler = createOverlaySampler(data, durationMs)
-    const layout = computeHudLayout(size)
+    // The overhead camera has no aim offset, so the point sits in the middle of the frame.
+    const layout = options.cameraMode === 'overhead' ? computeHudLayout(size, 0.5) : computeHudLayout(size)
     return {
       draw(ctx, tMs, { progress, bearingDeg, markerAlpha }) {
         const visibility = hudVisibility(tMs, sampler.segments)
