@@ -23,7 +23,7 @@ import classes from './PreviewStage.module.scss'
 /** Only needed while there is no route. */
 const IdleMap = dynamic(() => import('./IdleMap').then(mod => mod.IdleMap), { ssr: false })
 
-/** Room around the frame; on narrow screens the playbar and the attribution lie over the bottom of the map. */
+/** Room around the frame; on narrow screens the playbar lies over the bottom of the map (72px and 8px on both sides). */
 const DESKTOP_INSETS = {
   top: 16,
   right: 16,
@@ -34,7 +34,7 @@ const DESKTOP_INSETS = {
 const COMPACT_INSETS = {
   top: 8,
   right: 60,
-  bottom: 108,
+  bottom: 88,
   left: 8,
 }
 const NO_POINTS: readonly GeoPoint[] = []
