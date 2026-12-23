@@ -36,7 +36,7 @@ const cardConfigs: CardConfig[] = [
     key: 'trail-map',
     image: mountRainierImage,
     badgeColor: 'cyan',
-    href: '/trail-map',
+    href: '/map',
   },
   {
     key: 'trail-story',
