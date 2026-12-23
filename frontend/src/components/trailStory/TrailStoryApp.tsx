@@ -14,6 +14,8 @@ import { useTrailStoryLeaveGuard } from '@/hooks/trailStory/useTrailStoryLeaveGu
 import { useTrailStoryPlayer } from '@/hooks/trailStory/useTrailStoryPlayer'
 import { useTrailStoryRenderer } from '@/hooks/trailStory/useTrailStoryRenderer'
 import { useTrailStoryRouteLoader } from '@/hooks/trailStory/useTrailStoryRouteLoader'
+import { FLYOVER_VIDEO_SIZE } from '@/lib/shareVideo/templates/flyover'
+import type { StageLayout } from '@/lib/trailStory/stageLayout'
 import type { TrailStoryStep } from '@/store/trailStory/trailStorySlice'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { InfoPanel } from './InfoPanel'
@@ -35,8 +37,6 @@ import { TrailStoryNavDrawer } from './TrailStoryNavDrawer'
 
 /** Matches Tailwind's `lg` breakpoint. */
 const DESKTOP_QUERY = '(min-width: 64em)'
-/** Canvas pixels per video pixel in the preview. Lower looks blurry and jagged, even on 1x screens. */
-const PREVIEW_SCALE = 0.6
 
 export function TrailStoryApp() {
   const t = useTranslations('trail-story')
@@ -51,6 +51,8 @@ export function TrailStoryApp() {
   const infoOpen = useTrailStoryStore.use.infoOpen()
   const durationMs = useTrailStoryStore.use.durationMs()
   const fps = useTrailStoryStore.use.fps()
+  const cameraMode = useTrailStoryStore.use.cameraMode()
+  const cameraDistance = useTrailStoryStore.use.cameraDistance()
   const { setActiveStep, toggleStep, setInfoOpen, updateSettings, removeRoute } = useTrailStoryActions()
 
   const loader = useTrailStoryRouteLoader()
@@ -65,12 +67,15 @@ export function TrailStoryApp() {
   const making = video.state.status === 'making'
 
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null)
+  const [layout, setLayout] = useState<StageLayout | null>(null)
+  const size = template?.size ?? FLYOVER_VIDEO_SIZE
   const player = useTrailStoryPlayer({
     canvas,
     renderer,
     size: template?.size ?? null,
-    scale: PREVIEW_SCALE,
+    layout,
     resetKey: data,
+    cameraKey: `${cameraMode} ${cameraDistance}`,
     disabled: making,
   })
 
@@ -126,6 +131,12 @@ export function TrailStoryApp() {
       return
     }
     toggleStep(step)
+  }
+
+  function handleStart() {
+    // Draws the video's view one last time, before the exporter takes the map over.
+    player.exitView()
+    video.start()
   }
 
   function handleAdjust() {
@@ -186,7 +197,7 @@ export function TrailStoryApp() {
             durationMs={durationMs}
             fps={fps}
             onFpsChange={value => updateSettings({ fps: value })}
-            onStart={video.start}
+            onStart={handleStart}
             onCancel={video.cancel}
             onAdjust={handleAdjust}
             onGoToRoute={() => setActiveStep('route')}
@@ -282,10 +293,19 @@ export function TrailStoryApp() {
             <PreviewStage
               className="flex-1"
               hasRoute={!!route}
+              aspect={size.width / size.height}
+              compact={!isDesktop}
+              routePoints={data?.trackPoints}
               loader={loader}
               guideDismissed={guideDismissed}
+              canExplore={!!player.canExplore && !making}
+              isFreeView={!!player.isFreeView}
+              controlsHidden={sheetOpen}
               onDismissGuide={handleDismissGuide}
               onCanvas={setCanvas}
+              onLayout={setLayout}
+              onMoveView={player.moveView}
+              onExitView={player.exitView}
             />
             {data && (
               <Playbar

@@ -10,6 +10,7 @@ import { TrailStoryApp } from './TrailStoryApp'
 
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
+  exitView: vi.fn(),
   video: {
     state: { status: 'idle' } as TrailStoryExportState,
     start: vi.fn(),
@@ -52,7 +53,7 @@ vi.mock('@/hooks/trailStory/useTrailStoryCapability', () => ({
   }),
 }))
 vi.mock('@/hooks/trailStory/useTrailStoryPlayer', () => ({
-  useTrailStoryPlayer: () => ({}),
+  useTrailStoryPlayer: () => ({ exitView: mocks.exitView }),
 }))
 
 const MAKING: TrailStoryExportState = {
@@ -86,6 +87,14 @@ describe('TrailStoryApp', () => {
     renderApp()
 
     expect(makeButton().disabled).toBe(false)
+  })
+
+  it('leaves the free view before making starts', () => {
+    renderApp()
+
+    fireEvent.click(makeButton())
+
+    expect(mocks.exitView).toHaveBeenCalledBefore(mocks.video.start)
   })
 
   it('locks the make button while another file is being read', () => {

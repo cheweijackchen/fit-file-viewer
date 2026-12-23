@@ -8,10 +8,12 @@ import type { TrailStoryRouteLoader } from '@/hooks/trailStory/useTrailStoryRout
 
 interface Props {
   loader: TrailStoryRouteLoader;
+  /** Narrow screens, where files cannot be dragged in. */
+  compact: boolean;
   onClose: () => void;
 }
 
-export function EmptyRouteCard({ loader, onClose }: Props) {
+export function EmptyRouteCard({ loader, compact, onClose }: Props) {
   const t = useTranslations('trail-story.preview')
   const resetRef = useRef<() => void>(null)
 
@@ -42,7 +44,7 @@ export function EmptyRouteCard({ loader, onClose }: Props) {
         className="shrink-0"
       />
       <h2 className="m-0 text-2xl font-bold max-lg:text-lg">{t('emptyTitle')}</h2>
-      <div className="text-sm text-(--ts-muted)">{t('emptyHint')}</div>
+      <div className="text-sm text-(--ts-muted)">{t(compact ? 'emptyHintCompact' : 'emptyHint')}</div>
       {loader.errorMessage && (
         <Alert
           color="orange"

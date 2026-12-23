@@ -835,7 +835,14 @@
       "chooseFile": "Choose file",
       "close": "Close",
       "canvasLabel": "Video preview",
-      "attribution": "Imagery © Esri · Terrain: AWS Terrain Tiles"
+      "attribution": "Imagery © Esri · Terrain: AWS Terrain Tiles",
+      "emptyHintCompact": "Choose a FIT or GPX file from your phone",
+      "canvasHelp": "While paused, arrow keys pan the map and the plus and minus keys zoom. This does not change the video.",
+      "controlsLabel": "Map controls",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "resetNorth": "Point north up",
+      "exitFreeView": "Back to video view"
     },
     "playbar": {
       "play": "Play",
@@ -850,7 +857,7 @@
       "startTitle": "Where to start",
       "startTip": "Start with the route, then work through the seven steps, or jump straight to what you want to change.",
       "previewTitle": "Preview",
-      "previewText": "Press play to preview, and drag the playback bar to jump to a time.",
+      "previewText": "Press play to preview, and drag the playback bar to jump to a time. While paused, drag the map to look around, scroll or pinch to zoom, and right-drag (or Ctrl-drag, or two fingers) to rotate and tilt. This does not change the video.",
       "routeTitle": "Route",
       "routeDistance": "Length {distance} km",
       "routeElevation": "highest point {elevation} m",

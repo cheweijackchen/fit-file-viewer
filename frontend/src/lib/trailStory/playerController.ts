@@ -1,3 +1,5 @@
+import type { StageView } from '@/lib/shareVideo/types'
+
 /** How long the frame keeps being redrawn after a pause / seek, so late map tiles still show up. */
 export const SETTLE_MS = 8000
 export const SETTLE_INTERVAL_MS = 100
@@ -6,16 +8,27 @@ export const FIRST_MAP_TIMEOUT_MS = 60_000
 /** How often the low-frequency snapshot (`displayMs`) updates while playing. */
 export const DISPLAY_INTERVAL_MS = 250
 
+export interface PlayerDrawState {
+  playing: boolean;
+  /** Free view; null = the video's own camera. */
+  view: StageView | null;
+}
+
 export interface PlayerTarget {
   durationMs: number;
   /** `false` = the map is not on the frame yet; keep retrying. */
-  draw: (tMs: number) => boolean | void;
+  draw: (tMs: number, state: PlayerDrawState) => boolean | void;
+  /** The video's camera at `tMs`; where a free view starts. Absent = no free view. */
+  viewAt?: (tMs: number) => StageView;
 }
 
 export interface PlayerSnapshot {
   isPlaying: boolean;
   /** Throttled time for text / slider labels; use `subscribeTime` for per-frame updates. */
   displayMs: number;
+  /** A free view can be started: paused, the map is drawn and nothing else owns it. */
+  canExplore: boolean;
+  isFreeView: boolean;
 }
 
 /** Framework-free playback clock and draw loop behind `useTrailStoryPlayer`. */
@@ -32,19 +45,29 @@ export function createPlayerController() {
   let lastDisplay = 0
   /** The current target has drawn its map at least once. */
   let mapShown = false
+  let view: StageView | null = null
   let snapshot: PlayerSnapshot = {
     isPlaying: false,
     displayMs: 0,
+    canExplore: false,
+    isFreeView: false,
   }
   const listeners = new Set<() => void>()
   const timeListeners = new Set<(tMs: number) => void>()
 
+  function canExplore() {
+    return !!target?.viewAt && mapShown && !playing && !disabled
+  }
+
   function publish() {
-    if (snapshot.isPlaying !== playing || snapshot.displayMs !== timeMs) {
-      snapshot = {
-        isPlaying: playing,
-        displayMs: timeMs,
-      }
+    const next: PlayerSnapshot = {
+      isPlaying: playing,
+      displayMs: timeMs,
+      canExplore: canExplore(),
+      isFreeView: view !== null,
+    }
+    if (Object.entries(next).some(([key, value]) => snapshot[key as keyof PlayerSnapshot] !== value)) {
+      snapshot = next
       listeners.forEach(listener => listener())
     }
   }
@@ -57,11 +80,15 @@ export function createPlayerController() {
     if (!target || disabled || hidden) {
       return
     }
-    const drawn = target.draw(timeMs) !== false
+    const drawn = target.draw(timeMs, {
+      playing,
+      view,
+    }) !== false
     if (drawn && !mapShown) {
       mapShown = true
       // Its tiles still need the full settle time from here.
       settleStart = null
+      publish()
     }
   }
 
@@ -135,6 +162,7 @@ export function createPlayerController() {
     if (disabled || !Number.isFinite(tMs)) {
       return
     }
+    view = null
     timeMs = Math.max(0, target ? Math.min(target.durationMs, tMs) : tMs)
     emitTime()
     publish()
@@ -150,6 +178,7 @@ export function createPlayerController() {
       emitTime()
     }
     playing = true
+    view = null
     publish()
     refresh()
   }
@@ -163,10 +192,37 @@ export function createPlayerController() {
     settle()
   }
 
+  /** Starts or changes the free view; drawn once on the next frame however often it is called. */
+  function moveView(update: (current: StageView) => StageView) {
+    const current = view ?? (canExplore() ? target?.viewAt?.(timeMs) : null)
+    if (!current || playing || disabled) {
+      return
+    }
+    view = update(current)
+    publish()
+    settleStart = null
+    lastSettleDraw = -Infinity
+    if (frame === null) {
+      run()
+    }
+  }
+
+  function exitView() {
+    if (view) {
+      view = null
+      publish()
+      refresh()
+    }
+  }
+
   return {
     play,
     pause,
     seek,
+    moveView,
+    exitView,
+    /** Draws again, e.g. after the canvas has to change size. */
+    redraw: refresh,
     toggle: () => (playing ? pause() : play()),
     getTime: () => timeMs,
     getSnapshot: () => snapshot,
@@ -194,6 +250,8 @@ export function createPlayerController() {
         emitTime()
         publish()
         refresh()
+      } else {
+        publish()
       }
     },
     setDisabled(next: boolean) {
@@ -203,9 +261,12 @@ export function createPlayerController() {
       disabled = next
       if (disabled) {
         playing = false
+        // Not redrawn here: whoever takes the map over may already be using it (see `exitView`).
+        view = null
         stop()
         publish()
       } else {
+        publish()
         settle()
       }
     },
@@ -224,6 +285,7 @@ export function createPlayerController() {
     reset() {
       playing = false
       timeMs = 0
+      view = null
       emitTime()
       publish()
     },

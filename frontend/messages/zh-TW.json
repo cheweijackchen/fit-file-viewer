@@ -835,7 +835,14 @@
       "chooseFile": "選擇檔案",
       "close": "關閉",
       "canvasLabel": "影片預覽",
-      "attribution": "影像 © Esri・地形 AWS Terrain Tiles"
+      "attribution": "影像 © Esri・地形 AWS Terrain Tiles",
+      "emptyHintCompact": "選擇手機裡的 FIT 或 GPX 檔",
+      "canvasHelp": "暫停時可用方向鍵平移地圖、加號與減號鍵縮放，不影響輸出的影片。",
+      "controlsLabel": "地圖控制",
+      "zoomIn": "放大",
+      "zoomOut": "縮小",
+      "resetNorth": "回正北",
+      "exitFreeView": "回到影片視角"
     },
     "playbar": {
       "play": "播放",
@@ -850,7 +857,7 @@
       "startTitle": "從哪裡開始",
       "startTip": "從路線開始，依序完成七個步驟，也可以直接跳到想調整的項目。",
       "previewTitle": "預覽操作",
-      "previewText": "按播放鍵預覽，拖曳播放列跳到指定時間。",
+      "previewText": "按播放鍵預覽，拖曳播放列跳到指定時間。暫停時可以拖曳地圖觀察、用滾輪或雙指縮放，以右鍵（或 Ctrl）拖曳或雙指旋轉改變方位與俯仰，不影響輸出的影片。",
       "routeTitle": "路線資訊",
       "routeDistance": "全長 {distance} km",
       "routeElevation": "最高點 {elevation} m",
