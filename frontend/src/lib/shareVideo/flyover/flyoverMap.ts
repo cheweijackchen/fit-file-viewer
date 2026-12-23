@@ -1,6 +1,7 @@
-import type { Map as MapLibreMap, StyleSpecification } from 'maplibre-gl'
+import type { JumpToOptions, Map as MapLibreMap, StyleSpecification } from 'maplibre-gl'
 import type { FlyoverFrame } from './flyoverCamera'
 import { lineWidthScale, toCameraPose } from './mapCamera'
+import { watchMapErrors } from './mapErrors'
 import { settleMap } from './mapSettle'
 import { SATELLITE_TILES, TERRAIN_EXAGGERATION, TERRARIUM_TILES } from '../../mapTiles'
 
@@ -208,6 +209,9 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
   let altitudeScale = 1
   const disposal = new AbortController()
   let colors = params.colors
+  const errors = watchMapErrors(map)
+  /** Where the last render put the camera. */
+  let appliedCamera: JumpToOptions = {}
 
   function applyLineWidths() {
     if (params.withoutRoute) {
@@ -233,6 +237,9 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
       pose.pitchDeg,
       0,
     )
+    // Applying the camera makes the sources look for substitutes, so earlier failures are dealt with here.
+    errors.takeFailure()
+    appliedCamera = options
     map.jumpTo(options)
     const nextAltitudeScale = lineWidthScale(pose.altitudeM, ground)
     if (nextAltitudeScale !== altitudeScale) {
@@ -244,6 +251,14 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
       map.setPaintProperty(LAYER_PROGRESS, 'line-gradient', progressGradient(frame.progress, colors.track))
     }
     map.redraw()
+  }
+
+  function reapplyAfterFailure(): boolean {
+    if (!errors.takeFailure()) {
+      return false
+    }
+    map.jumpTo(appliedCamera)
+    return true
   }
 
   await waitForLoad(map, loadTimeoutMs, signal)
@@ -281,7 +296,7 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
       applyLineWidths()
     },
     render,
-    settle: timeoutMs => settleMap(map, timeoutMs, disposal.signal),
+    settle: timeoutMs => settleMap(map, timeoutMs, disposal.signal, reapplyAfterFailure),
     project(lng, lat) {
       const point = map.project([lng, lat])
       return {
