@@ -1,6 +1,6 @@
 'use client'
 
-import { Badge, Button, Modal, RingProgress, Select, Switch, Text, TextInput } from '@mantine/core'
+import { Badge, Button, Modal, RingProgress, Select, Switch, Text } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import { IconCrownFilled, IconDownload, IconPawFilled, IconShare, IconStarFilled, IconUser, IconUserFilled } from '@tabler/icons-react'
@@ -11,6 +11,7 @@ import Image from 'next/image'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import contourBgBottomLeft from '@/assets/contour-map-mount-yun-flipped.webp'
 import contourBg from '@/assets/contour-nanyu-mountain.png'
+import { SingleLineTextarea } from '@/components/SingleLineTextarea'
 import { getHikerTitle, type HikerTitleStyle, HikerTitleStyleOptions } from '@/constants/hikerTitles'
 import { type CompanionType, getAvailableCompanions, getCompanionById } from '@/constants/hikingCompanions'
 import { Taiwan100MountainPeak } from '@/constants/peaks'
@@ -368,7 +369,7 @@ export function PeaksProgressDialog({ opened, checkedIds, onClose }: Props) {
           data-html2canvas-ignore
           className="mt-8 flex flex-col gap-3 rounded-lg border-2 border-dashed border-gray-300 p-4"
         >
-          <TextInput
+          <SingleLineTextarea
             placeholder="你的名字"
             value={userNameInput}
             leftSection={
@@ -377,7 +378,7 @@ export function PeaksProgressDialog({ opened, checkedIds, onClose }: Props) {
                 color="#B0B0B0"
               />
             }
-            onChange={(e) => setUserNameInput(e.currentTarget.value)}
+            onValueChange={setUserNameInput}
           />
           <Select
             clearable

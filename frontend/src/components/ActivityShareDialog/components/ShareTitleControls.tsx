@@ -1,7 +1,8 @@
 'use client'
 
-import { Switch, TextInput } from '@mantine/core'
+import { Switch } from '@mantine/core'
 import { useTranslations } from 'next-intl'
+import { SingleLineTextarea } from '@/components/SingleLineTextarea'
 
 interface Props {
   showTitle: boolean;
@@ -24,12 +25,12 @@ export function ShareTitleControls({ showTitle, titleText, onShowTitleChange, on
         checked={showTitle}
         onChange={event => onShowTitleChange(event.currentTarget.checked)}
       />
-      <TextInput
+      <SingleLineTextarea
         aria-label={t('titleInput')}
         placeholder={t('titlePlaceholder')}
         value={titleText}
         disabled={!showTitle}
-        onChange={event => onTitleTextChange(event.currentTarget.value)}
+        onValueChange={onTitleTextChange}
       />
     </div>
   )

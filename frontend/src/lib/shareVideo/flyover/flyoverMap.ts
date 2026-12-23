@@ -1,6 +1,8 @@
-import type { Map as MapLibreMap, StyleSpecification } from 'maplibre-gl'
+import type { JumpToOptions, Map as MapLibreMap, StyleSpecification } from 'maplibre-gl'
 import type { FlyoverFrame } from './flyoverCamera'
-import { toCameraPose } from './mapCamera'
+import { lineWidthScale, toCameraPose } from './mapCamera'
+import { watchMapErrors } from './mapErrors'
+import { settleMap } from './mapSettle'
 import { SATELLITE_TILES, TERRAIN_EXAGGERATION, TERRARIUM_TILES } from '../../mapTiles'
 
 const SOURCE_SATELLITE = 'flyover-satellite'
@@ -9,13 +11,12 @@ const SOURCE_ROUTE = 'flyover-route'
 const LAYER_BASE = 'flyover-route-base'
 const LAYER_PROGRESS = 'flyover-route-progress'
 
-/** Line widths are designed for a 1920 px tall frame and scaled with the real canvas height. */
+/** Line widths are designed for a 1920 px tall frame, scaled with the real canvas height and the camera's height above ground. */
 const REFERENCE_HEIGHT_PX = 1920
 const BASE_LINE_WIDTH = 8
 const PROGRESS_LINE_WIDTH = 14
 const BASE_LINE_OPACITY = 0.55
 const TRANSPARENT = 'rgba(0, 0, 0, 0)'
-const SETTLE_POLL_MS = 40
 
 export interface FlyoverMapColors {
   /** Travelled part of the route. */
@@ -62,7 +63,7 @@ export function progressGradient(progress: number, color: string): unknown {
   return ['step', ['line-progress'], color, stop, TRANSPARENT]
 }
 
-function buildStyle({ route, colors, withoutRoute }: Pick<FlyoverMapParams, 'route' | 'colors' | 'withoutRoute'>): StyleSpecification {
+export function buildStyle({ route, colors, withoutRoute }: Pick<FlyoverMapParams, 'route' | 'colors' | 'withoutRoute'>): StyleSpecification {
   const routeSources = withoutRoute
     ? {}
     : {
@@ -110,6 +111,11 @@ function buildStyle({ route, colors, withoutRoute }: Pick<FlyoverMapParams, 'rou
   ]
   return {
     version: 8,
+    // line-width changes frame by frame; MapLibre's default 300 ms paint transition would make every settle wait for it.
+    transition: {
+      duration: 0,
+      delay: 0 
+    },
     sources: {
       [SOURCE_SATELLITE]: {
         type: 'raster',
@@ -200,14 +206,18 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
   let width = params.width
   let height = params.height
   let lastProgress = -1
-  let disposed = false
+  let altitudeScale = 1
+  const disposal = new AbortController()
   let colors = params.colors
+  const errors = watchMapErrors(map)
+  /** Where the last render put the camera. */
+  let appliedCamera: JumpToOptions = {}
 
   function applyLineWidths() {
     if (params.withoutRoute) {
       return
     }
-    const scale = height / REFERENCE_HEIGHT_PX
+    const scale = (height / REFERENCE_HEIGHT_PX) * altitudeScale
     map.setPaintProperty(LAYER_BASE, 'line-width', BASE_LINE_WIDTH * scale)
     map.setPaintProperty(LAYER_PROGRESS, 'line-width', PROGRESS_LINE_WIDTH * scale)
   }
@@ -227,12 +237,28 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
       pose.pitchDeg,
       0,
     )
+    // Applying the camera makes the sources look for substitutes, so earlier failures are dealt with here.
+    errors.takeFailure()
+    appliedCamera = options
     map.jumpTo(options)
+    const nextAltitudeScale = lineWidthScale(pose.altitudeM, ground)
+    if (nextAltitudeScale !== altitudeScale) {
+      altitudeScale = nextAltitudeScale
+      applyLineWidths()
+    }
     if (!params.withoutRoute && frame.progress !== lastProgress) {
       lastProgress = frame.progress
       map.setPaintProperty(LAYER_PROGRESS, 'line-gradient', progressGradient(frame.progress, colors.track))
     }
     map.redraw()
+  }
+
+  function reapplyAfterFailure(): boolean {
+    if (!errors.takeFailure()) {
+      return false
+    }
+    map.jumpTo(appliedCamera)
+    return true
   }
 
   await waitForLoad(map, loadTimeoutMs, signal)
@@ -270,15 +296,7 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
       applyLineWidths()
     },
     render,
-    async settle(timeoutMs) {
-      const deadline = performance.now() + timeoutMs
-      while (!disposed && !(map.loaded() && map.areTilesLoaded()) && performance.now() < deadline) {
-        await new Promise(resolve => setTimeout(resolve, SETTLE_POLL_MS))
-        if (!disposed) {
-          map.redraw()
-        }
-      }
-    },
+    settle: timeoutMs => settleMap(map, timeoutMs, disposal.signal, reapplyAfterFailure),
     project(lng, lat) {
       const point = map.project([lng, lat])
       return {
@@ -287,10 +305,10 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
       }
     },
     dispose() {
-      if (disposed) {
+      if (disposal.signal.aborted) {
         return
       }
-      disposed = true
+      disposal.abort()
       map.remove()
       container.remove()
     },

@@ -89,7 +89,7 @@ export default function PeaksPage() {
   // Mobile layout: full-screen map + bottom sheet
   if (onMobile) {
     return (
-      <div className="relative h-screen">
+      <div className="relative h-dvh">
         <PeaksMapNoSSR />
         <BottomSheet>
           <div className="flex flex-col px-5 pb-4">

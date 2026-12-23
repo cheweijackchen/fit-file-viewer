@@ -36,3 +36,16 @@ export function toCameraPose(camera: FlyoverCameraState, groundAltitudeM: number
     pitchDeg: camera.pitchDeg + camera.aimOffsetDeg,
   }
 }
+
+/**
+ * Factor for line widths so they look the same at any altitude.
+ *
+ * The map center stays at sea level (`centerClampedToGround: false`), so MapLibre sizes lines for the distance from the
+ * camera down to sea level. The terrain they are draped on is closer than that, which magnified them: up to 11x at 5000 m.
+ */
+export function lineWidthScale(cameraAltitudeM: number, groundAltitudeM: number): number {
+  if (groundAltitudeM <= 0 || cameraAltitudeM <= groundAltitudeM) {
+    return 1
+  }
+  return (cameraAltitudeM - groundAltitudeM) / cameraAltitudeM
+}

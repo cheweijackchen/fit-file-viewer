@@ -2,14 +2,16 @@
 
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
-import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { type FocusEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { useKeyboardInset } from '@/hooks/useKeyboardInset'
 import { useBottomSheet } from '../useBottomSheet'
 import { useElementHeight } from '../useElementHeight'
-import { useKeyboardInset } from '../useKeyboardInset'
 import { useShareSheetSnap } from '../useShareSheetSnap'
 
 // Preview height kept above the sheet while the keyboard is open.
 const MIN_PREVIEW_PX = 96
+// Space kept below the focused field, above the keyboard.
+const FIELD_MARGIN_PX = 16
 
 interface Props {
   /** Fills the space above the sheet and re-fits when the sheet moves. */
@@ -33,19 +35,26 @@ export function ShareBottomSheet({ preview, headerLabel, headerAction, controls,
   const rootRef = useRef<HTMLDivElement>(null)
   const topRef = useRef<HTMLDivElement>(null)
   const actionsRef = useRef<HTMLDivElement>(null)
+  const controlsRef = useRef<HTMLDivElement>(null)
   const containerHeight = useElementHeight(rootRef)
   const topHeight = useElementHeight(topRef)
   const actionsHeight = useElementHeight(actionsRef)
-  const keyboardInset = useKeyboardInset()
+  const keyboardInset = useKeyboardInset(rootRef)
   const { snap, setSnap } = useShareSheetSnap()
+  // Bottom of the text field being typed in, from the top of the controls; null for fields outside them (popovers).
+  const [fieldBottom, setFieldBottom] = useState<number | null>(null)
 
-  // The collapsed sheet (handle + header + actions) always stays on screen, keyboard or not.
+  // The keyboard covers the actions; the rest of the sheet keeps at least this much height above it.
   const collapsedHeight = topHeight + actionsHeight
   const inset = Math.min(keyboardInset, Math.max(containerHeight - collapsedHeight, 0))
-  const sheetHeight = Math.round(Math.min(
+  const maxSheetHeight = Math.round(Math.min(
     containerHeight / 2,
     Math.max(containerHeight - inset - MIN_PREVIEW_PX, collapsedHeight),
   ))
+  // While typing, only the sheet down to the field stays above the keyboard, so the preview gets the rest.
+  const sheetHeight = inset > 0 && fieldBottom !== null
+    ? Math.min(topHeight + fieldBottom + FIELD_MARGIN_PX, maxSheetHeight)
+    : maxSheetHeight
   const travel = Math.max(sheetHeight - collapsedHeight, 0)
   const { dragging, offset, toggle, dragHandlers } = useBottomSheet({
     travel,
@@ -66,6 +75,19 @@ export function ShareBottomSheet({ preview, headerLabel, headerAction, controls,
     return () => cancelAnimationFrame(frame)
   }, [measured])
 
+  // Not cleared on blur: the keyboard is still closing then, and the sheet would jump to another height first.
+  function handleControlsFocus(event: FocusEvent<HTMLDivElement>) {
+    const target = event.target
+    if (!target.matches('textarea, input:not([type]), input[type="text"]')) {
+      return
+    }
+    // React focus events also bubble out of portals, so check the DOM.
+    const area = controlsRef.current
+    setFieldBottom(area?.contains(target)
+      ? Math.round(target.getBoundingClientRect().bottom - area.getBoundingClientRect().top + area.scrollTop)
+      : null)
+  }
+
   return (
     <div
       ref={rootRef}
@@ -79,9 +101,10 @@ export function ShareBottomSheet({ preview, headerLabel, headerAction, controls,
       </div>
       <div
         className="pointer-events-none absolute inset-x-0"
+        // Runs on behind the keyboard, so whatever shows above it is sheet content (see useKeyboardInset).
         style={{
-          bottom: inset,
-          height: sheetHeight 
+          bottom: 0,
+          height: sheetHeight + inset,
         }}
       >
         <div
@@ -115,15 +138,20 @@ export function ShareBottomSheet({ preview, headerLabel, headerAction, controls,
             </div>
           </div>
           <div
+            ref={controlsRef}
             id={controlsId}
             className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-5 overflow-y-auto overscroll-contain px-4 pt-1 pb-4"
+            // Lets the last controls scroll clear of the keyboard.
+            style={inset > 0 ? { paddingBottom: inset } : undefined}
             inert={!expanded}
+            onFocus={handleControlsFocus}
           >
             {controls}
           </div>
         </div>
         <div
           ref={actionsRef}
+          inert={inset > 0}
           className="pointer-events-auto absolute inset-x-0 bottom-0 bg-(--mantine-color-body) pb-[env(safe-area-inset-bottom)]"
         >
           {actions}
