@@ -1,9 +1,10 @@
 import { MAX_FILE_SIZE_IN_BYTES } from '@/constants/fitData'
 import { extractFitFromZip, ZipEntryTooLargeError, ZipNoFitFileError } from '@/lib/extractFitFromZip'
-import { GpxNoPointsError, gpxToParsedFit, parseGpxSource } from '@/lib/gpxToParsedFit'
+import { GpxNoPointsError, gpxToParsedFit } from '@/lib/gpxToParsedFit'
 import type { ParsedFit } from '@/model/fitParser'
 import { buildTrailRoute, type TrailRoute } from './buildRoute'
 import { parseFitBuffer } from './parseFitBuffer'
+import { parseTrailGpx } from './parseGpx'
 import { TrailRouteError } from './routeError'
 
 const EXTENSION_PATTERN = /\.(fit|gpx|zip)$/i
@@ -29,7 +30,7 @@ function toRouteError(error: unknown): TrailRouteError {
 async function parseFile(file: File, extension: string): Promise<{ fitData: ParsedFit; fileName: string; }> {
   if (extension === 'gpx') {
     return {
-      fitData: gpxToParsedFit(parseGpxSource(await file.text())),
+      fitData: gpxToParsedFit(parseTrailGpx(await file.text())),
       fileName: file.name,
     }
   }

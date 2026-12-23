@@ -9,6 +9,7 @@ import {
 import type { GeoPoint, ShareRenderData } from '@/lib/shareImage/types'
 import type { ParsedFit } from '@/model/fitParser'
 import { TrailRouteError } from './routeError'
+import { sanitizeFitData, sanitizeRouteName } from './sanitizeRoute'
 
 export interface TrailRoute {
   name: string;
@@ -21,23 +22,28 @@ function hasTrack(points: readonly GeoPoint[]): boolean {
 }
 
 export function buildTrailRoute(fitData: ParsedFit, fileName: string, fallbackName = 'trail'): TrailRoute {
-  const trackPoints = extractTrackPoints(fitData)
+  const safeData = sanitizeFitData(fitData)
+  const trackPoints = extractTrackPoints(safeData)
   if (!hasTrack(trackPoints)) {
     throw new TrailRouteError('no-track')
   }
-  const stats = extractShareStats(fitData, fileName, fallbackName)
-  const { restingHeartRate, maxHeartRate } = resolveHeartRateSettings(fitData)
+  const stats = extractShareStats(safeData, fileName, fallbackName)
+  const name = sanitizeRouteName(stats.activityName) || fallbackName
+  const { restingHeartRate, maxHeartRate } = resolveHeartRateSettings(safeData)
   return {
-    name: stats.activityName,
+    name,
     data: {
-      stats,
+      stats: {
+        ...stats,
+        activityName: name
+      },
       heartRateSettings: {
         restingHeartRate,
         maxHeartRate,
       },
       trackPoints,
-      timeline: extractTrackTimeline(fitData),
-      elevationSamples: extractElevationSamples(fitData),
+      timeline: extractTrackTimeline(safeData),
+      elevationSamples: extractElevationSamples(safeData),
     },
   }
 }
