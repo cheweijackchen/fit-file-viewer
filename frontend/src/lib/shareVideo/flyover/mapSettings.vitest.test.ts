@@ -72,6 +72,28 @@ describe('buildStyle basemap and terrain', () => {
     expect(style.layers[0].layout).toBeUndefined()
   })
 
+  it('shades the standard map below its roads, only while the terrain is on', () => {
+    const baseStyle = toBaseStyle({
+      version: 8,
+      sources: {},
+      layers: ['land', 'road_minor', 'label'].map(id => ({
+        id,
+        type: 'background' as const,
+      })),
+    })
+    const layersAt = (terrainExaggeration: number) => buildStyle({
+      ...params,
+      baseStyle,
+      terrainExaggeration,
+    }).layers
+    expect(layersAt(1.5).slice(0, 4).map(l => l.id)).toEqual([
+      `${BASE_PREFIX}land`, 'flyover-hillshade', `${BASE_PREFIX}road_minor`, `${BASE_PREFIX}label`,
+    ])
+    const shading = (exaggeration: number) => layersAt(exaggeration).find(l => l.id === 'flyover-hillshade')
+    expect(shading(1.5)?.layout?.visibility).toBeUndefined()
+    expect(shading(0)?.layout?.visibility).toBe('none')
+  })
+
   it('takes the exaggeration, and has no terrain at 0', () => {
     expect(buildStyle({
       ...params,
@@ -95,8 +117,8 @@ describe('buildStyle basemap and terrain', () => {
         glyphs: 'g',
       },
     })
-    expect(style.layers.map(l => l.id)).toEqual(['flyover-base-bg', 'flyover-satellite', 'flyover-route-base', 'flyover-route-progress'])
-    expect(style.layers[1].layout).toEqual({ visibility: 'none' })
+    expect(style.layers.map(l => l.id)).toEqual(['flyover-base-bg', 'flyover-hillshade', 'flyover-satellite', 'flyover-route-base', 'flyover-route-progress'])
+    expect(style.layers[2].layout).toEqual({ visibility: 'none' })
     expect(style.glyphs).toBe('g')
   })
 })

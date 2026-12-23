@@ -16,6 +16,7 @@ const SOURCE_SATELLITE = 'flyover-satellite'
 const SOURCE_TERRAIN = 'flyover-terrain'
 const SOURCE_ROUTE = 'flyover-route'
 const LAYER_SATELLITE = 'flyover-satellite'
+const LAYER_HILLSHADE = 'flyover-hillshade'
 const LAYER_BASE = 'flyover-route-base'
 const LAYER_PROGRESS = 'flyover-route-progress'
 
@@ -160,13 +161,48 @@ function satelliteLayer(visible: boolean): LayerSpecification {
   }
 }
 
+/**
+ * Relief shading of the standard map, whose plain colors otherwise hide the shape of the 3D terrain. Same colors as the
+ * Trail Map, but softer, as a video sits closer to the ground where the full strength turns the land gray. The light
+ * stays in the north-west: the camera keeps turning, and light tied to the view would make slopes change brightness.
+ */
+const HILLSHADE_LAYER: LayerSpecification = {
+  id: LAYER_HILLSHADE,
+  type: 'hillshade',
+  source: SOURCE_TERRAIN,
+  paint: {
+    'hillshade-exaggeration': 0.3,
+    'hillshade-shadow-color': '#000000',
+    'hillshade-highlight-color': '#ffffff',
+    'hillshade-accent-color': '#000000',
+    'hillshade-illumination-anchor': 'map',
+    'hillshade-illumination-direction': 315,
+  },
+}
+
+/** The standard map's layers with the relief shading above the ground colors, below roads and labels. */
+function standardLayers(style: VectorBaseStyle): LayerSpecification[] {
+  const isRoad = ({ id }: LayerSpecification) => ['road', 'tunnel', 'bridge'].some(kind => id.startsWith(`${BASE_PREFIX}${kind}`))
+  const firstRoad = style.layers.findIndex(isRoad)
+  const at = firstRoad < 0 ? style.layers.length : firstRoad
+  return [...style.layers.slice(0, at), HILLSHADE_LAYER, ...style.layers.slice(at)]
+}
+
+/** Whether a layer of the standard map shows while that map does. */
+function isBaseLayerShown(layer: LayerSpecification, { labelsHidden, exaggeration }: { labelsHidden: boolean; exaggeration: number; }): boolean {
+  if (layer.id === LAYER_HILLSHADE) {
+    return exaggeration > 0
+  }
+  return !(labelsHidden && isPlaceLabel(layer))
+}
+
 /** The standard map's layers that name places; road names stay. */
 function isPlaceLabel(layer: LayerSpecification): boolean {
   return layer.type === 'symbol' && ['place', 'poi', 'water_name'].includes(layer['source-layer'] ?? '')
 }
 
 /**
- * Layer order: standard map, satellite (on top of it, hidden while the standard map shows), contour lines, then the
+ * Layer order: standard map (with its relief shading), satellite (on top of it, hidden while the standard map shows), contour lines, then the
  * route.
  */
 export function buildStyle({
@@ -176,15 +212,19 @@ export function buildStyle({
   /** Tile URL of the contour lines; absent = none. */
   contourTiles?: string | null;
 }): StyleSpecification {
-  const baseLayers = (baseStyle?.layers ?? []).map(layer => (hideBaseLabels && isPlaceLabel(layer)
-    ? {
+  const shown = {
+    labelsHidden: hideBaseLabels ?? false,
+    exaggeration: terrainExaggeration,
+  }
+  const baseLayers = (baseStyle ? standardLayers(baseStyle) : []).map(layer => (isBaseLayerShown(layer, shown)
+    ? layer
+    : {
       ...layer,
       layout: {
         ...layer.layout,
         visibility: 'none',
       },
-    } as LayerSpecification
-    : layer))
+    } as LayerSpecification))
   const routeSources = withoutRoute
     ? {}
     : {
@@ -447,8 +487,12 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
   }
 
   function setBaseLayersVisible(visible: boolean) {
-    for (const layer of baseStyle?.layers ?? []) {
-      map.setLayoutProperty(layer.id, 'visibility', visible && !(labelsHidden && isPlaceLabel(layer)) ? 'visible' : 'none')
+    const shown = {
+      labelsHidden,
+      exaggeration,
+    }
+    for (const layer of baseStyle ? standardLayers(baseStyle) : []) {
+      map.setLayoutProperty(layer.id, 'visibility', visible && isBaseLayerShown(layer, shown) ? 'visible' : 'none')
     }
   }
 
@@ -468,10 +512,10 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
     for (const [id, source] of Object.entries(style.sources)) {
       map.addSource(id, source)
     }
-    for (const layer of style.layers) {
+    for (const layer of standardLayers(style)) {
       map.addLayer(layer, LAYER_SATELLITE)
     }
-    if (labelsHidden) {
+    if (labelsHidden || exaggeration <= 0) {
       setBaseLayersVisible(true)
     }
   }
@@ -660,6 +704,9 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
         source: SOURCE_TERRAIN,
         exaggeration: next 
       } : null)
+      if (flatChanged && baseMap === 'standard') {
+        setBaseLayersVisible(true)
+      }
       // MapLibre moves the center up to the new terrain, and the next camera would be computed from there.
       map.setCenterElevation(0)
     },
