@@ -642,8 +642,8 @@
       },
       "map": {
         "name": "地圖",
-        "description": "底圖與地形",
-        "tip": "衛星影像看得到地貌，標準地圖看得到道路與地名。不需要立體感時可以關閉 3D 地形。"
+        "description": "底圖、地形與標記",
+        "tip": "衛星影像看得到地貌，標準地圖看得到道路與地名。開啟山峰標記、地名或等高線，看得出路線周圍有什麼。"
       },
       "camera": {
         "name": "鏡頭",
@@ -777,7 +777,6 @@
       }
     },
     "map": {
-      "comingSoon": "山峰標記、地名與等高線即將推出。",
       "baseMap": "底圖",
       "baseMaps": {
         "satellite": "衛星",
@@ -787,7 +786,14 @@
       "exaggeration": "地形誇張度",
       "exaggerationNote": "1.0× 是實際比例，數字越大山看起來越高。",
       "flatNote": "關閉 3D 地形時，地圖是平面。",
-      "loadFailed": "部分底圖沒有載入，畫面可能缺圖。請檢查網路，或改用另一種底圖。"
+      "loadFailed": "部分底圖沒有載入，畫面可能缺圖。請檢查網路，或改用另一種底圖。",
+      "peakLabels": "山峰標記",
+      "peakLabelsNote": "顯示路線附近山峰的名稱與海拔。",
+      "placeNames": "地名",
+      "placeNamesBuiltIn": "標準地圖本身就有地名。",
+      "contourLines": "等高線",
+      "contourLinesNote": "每 100 m 一條線（鏡頭很遠時 200 m），在 200 m 的倍數標示高度。",
+      "overlayFailed": "部分地名或等高線沒有載入，畫面上會缺少或不完整。請檢查網路，再把開關關掉重開。"
     },
     "camera": {
       "control": "鏡頭控制",
@@ -871,11 +877,13 @@
       "sources": {
         "satellite": "影像 © Esri, Vantor, Earthstar Geographics, GIS User Community",
         "standard": "地圖 © OpenStreetMap contributors・© OpenMapTiles・OpenFreeMap",
-        "terrain": "地形 Mapzen / AWS, USGS"
+        "terrain": "地形 Mapzen / AWS, USGS",
+        "names": "© OpenStreetMap contributors · © OpenMapTiles · OpenFreeMap"
       },
       "shortSources": {
         "satellite": "© Esri",
-        "standard": "© OpenStreetMap"
+        "standard": "© OpenStreetMap",
+        "names": "© OpenStreetMap"
       },
       "sourceSeparator": "・",
       "attributionImagery": "影像 © Esri"
@@ -904,7 +912,8 @@
       "attribution": {
         "satellite": "衛星影像：Powered by Esri，來源為 Esri, Vantor, Earthstar Geographics, and the GIS User Community。",
         "standard": "標準地圖：© OpenStreetMap contributors、© OpenMapTiles，由 OpenFreeMap 提供。",
-        "terrain": "地形：AWS Terrain Tiles（Mapzen），高程資料來自美國地質調查局（USGS）等單位。"
+        "terrain": "地形：AWS Terrain Tiles（Mapzen），高程資料來自美國地質調查局（USGS）等單位。",
+        "names": "山峰與地名：© OpenStreetMap contributors、© OpenMapTiles，由 OpenFreeMap 提供。"
       },
       "sourceSeparator": ""
     },

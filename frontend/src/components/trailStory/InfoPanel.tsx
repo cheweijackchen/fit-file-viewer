@@ -4,7 +4,9 @@ import { CloseButton } from '@mantine/core'
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import { formatShareDistanceKm, formatShareMeters } from '@/lib/shareImage/format'
+import type { FlyoverBaseMap } from '@/lib/shareVideo/types'
 import type { TrailRoute } from '@/lib/trailStory/buildRoute'
+import { getMapSources } from '@/lib/trailStory/mapSources'
 import type { TrailStoryStep } from '@/store/trailStory/trailStorySlice'
 import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { InfoSection } from './InfoSection'
@@ -15,17 +17,27 @@ interface Props {
   route: TrailRoute | null;
   /** Narrow screens: a low title bar. */
   compact: boolean;
+  /** The basemap on screen with a route. */
+  shownBaseMap: FlyoverBaseMap;
   onClose: () => void;
 }
 
-export function InfoPanel({ className, step, route, compact, onClose }: Props) {
+export function InfoPanel({ className, step, route, compact, shownBaseMap, onClose }: Props) {
   const t = useTranslations('trail-story.info')
   const steps = useTranslations('trail-story.steps')
   const stats = route?.data.stats
-  const baseMap = useTrailStoryStore.use.baseMap()
   const terrainEnabled = useTrailStoryStore.use.terrainEnabled()
-  // The map without a route is always satellite imagery.
-  const sources = [t(`attribution.${route ? baseMap : 'satellite'}`), ...(terrainEnabled ? [t('attribution.terrain')] : [])]
+  const peakLabels = useTrailStoryStore.use.peakLabels()
+  const placeNames = useTrailStoryStore.use.placeNames()
+  const contourLines = useTrailStoryStore.use.contourLines()
+  const sources = getMapSources({
+    baseMap: shownBaseMap,
+    hasRoute: route !== null,
+    terrainEnabled,
+    peakLabels,
+    placeNames,
+    contourLines,
+  }).map(id => t(`attribution.${id}`))
 
   return (
     <aside

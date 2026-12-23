@@ -15,8 +15,14 @@ const IMAGERY_CREDITS: Record<FlyoverBaseMap, string> = {
 }
 const TERRAIN_CREDIT = 'Terrain: Mapzen, USGS'
 
-export function mapAttributionLines(baseMap: FlyoverBaseMap, hasTerrain: boolean): string[] {
-  return hasTerrain ? [IMAGERY_CREDITS[baseMap], TERRAIN_CREDIT] : [IMAGERY_CREDITS[baseMap]]
+/** Names drawn over imagery come from OpenStreetMap; the standard map's own credit already covers it. */
+const NAMES_CREDIT = 'Names: © OpenStreetMap, OpenMapTiles, OpenFreeMap'
+
+/** `hasTerrain`: elevation data is used (3D terrain or contour lines). */
+export function mapAttributionLines(baseMap: FlyoverBaseMap, hasTerrain: boolean, hasNames = false): string[] {
+  // Two lines at most: that is what the reserved height holds.
+  const extra = [hasTerrain && TERRAIN_CREDIT, hasNames && baseMap === 'satellite' && NAMES_CREDIT].filter(Boolean)
+  return extra.length ? [IMAGERY_CREDITS[baseMap], extra.join(' · ')] : [IMAGERY_CREDITS[baseMap]]
 }
 
 /** Lengths are for a 1080 wide frame and scale with it. */
@@ -52,8 +58,9 @@ export function drawMapAttribution(
   hasTerrain: boolean,
   options: ShareVideoOptions,
   size: { width: number; height: number; },
+  hasNames = false,
 ) {
-  const lines = mapAttributionLines(baseMap, hasTerrain)
+  const lines = mapAttributionLines(baseMap, hasTerrain, hasNames)
   const plan = planMapAttribution(size, lines.length)
   ctx.save()
   if (baseMap === 'standard') {

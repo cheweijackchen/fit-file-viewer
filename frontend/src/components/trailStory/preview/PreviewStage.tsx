@@ -11,8 +11,9 @@ import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { useFreeViewGestures, ZOOM_STEP } from '@/hooks/trailStory/useFreeViewGestures'
 import type { TrailStoryRouteLoader } from '@/hooks/trailStory/useTrailStoryRouteLoader'
 import type { GeoPoint } from '@/lib/shareImage/types'
-import type { StageView } from '@/lib/shareVideo/types'
+import type { FlyoverBaseMap, StageView } from '@/lib/shareVideo/types'
 import { computeViewLimits, rotateView, zoomView } from '@/lib/trailStory/freeView'
+import { getMapSources } from '@/lib/trailStory/mapSources'
 import type { OrientationListener } from '@/lib/trailStory/playerController'
 import { computeStageLayout, type StageLayout } from '@/lib/trailStory/stageLayout'
 import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
@@ -41,6 +42,8 @@ const COMPACT_INSETS = {
 const NO_POINTS: readonly GeoPoint[] = []
 
 interface Props {
+  /** The basemap on screen with a route. */
+  shownBaseMap: FlyoverBaseMap;
   className?: string;
   hasRoute: boolean;
   /** Width / height of the exported video. */
@@ -70,16 +73,26 @@ interface Props {
 }
 
 export function PreviewStage({
+  shownBaseMap,
   className, hasRoute, aspect, compact, routePoints = NO_POINTS, loader, guideDismissed, onDismissGuide, onCanvas,
   onLayout, canExplore, isFreeView, controlsHidden, subscribeOrientation, isFullscreen, onToggleFullscreen, onMoveView, onExitView,
 }: Props) {
   const t = useTranslations('trail-story.preview')
   const { ref, width, height } = useElementSize()
-  const pickedBaseMap = useTrailStoryStore.use.baseMap()
   const terrainEnabled = useTrailStoryStore.use.terrainEnabled()
-  // The map without a route is always satellite imagery, without terrain.
-  const baseMap = hasRoute ? pickedBaseMap : 'satellite'
-  const sources = [t(`sources.${baseMap}`), ...(terrainEnabled ? [t('sources.terrain')] : [])]
+  const peakLabels = useTrailStoryStore.use.peakLabels()
+  const placeNames = useTrailStoryStore.use.placeNames()
+  const contourLines = useTrailStoryStore.use.contourLines()
+  const sourceIds = getMapSources({
+    baseMap: shownBaseMap,
+    hasRoute,
+    terrainEnabled,
+    peakLabels,
+    placeNames,
+    contourLines,
+  })
+  const sources = sourceIds.map(id => t(`sources.${id}`))
+  const shortSources = sourceIds.filter(id => id !== 'terrain').map(id => t(`shortSources.${id}`)).join(' · ')
   const helpId = useId()
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null)
   const layout = useMemo(() => computeStageLayout({
@@ -219,7 +232,7 @@ export function PreviewStage({
       {(hasRoute || idleMap) && (
         // Above the sheet, and above the playbar once a route is loaded.
         <MapAttribution
-          shortText={t(`shortSources.${baseMap}`)}
+          shortText={shortSources}
           text={hasRoute ? sources.join(t('sourceSeparator')) : t('attributionImagery')}
           className={clsx(
             'absolute! right-2',

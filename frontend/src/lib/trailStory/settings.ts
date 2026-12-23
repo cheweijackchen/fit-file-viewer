@@ -68,6 +68,10 @@ export interface TrailStorySettings {
   terrainEnabled: boolean;
   /** Kept while the terrain is off, so switching it back on restores it. */
   terrainExaggeration: number;
+  peakLabels: boolean;
+  /** Only used over satellite imagery; the standard map has its own place names. */
+  placeNames: boolean;
+  contourLines: boolean;
 }
 
 export const TERRAIN_EXAGGERATION_RANGE = {
@@ -116,6 +120,9 @@ export const DEFAULT_TRAIL_STORY_SETTINGS: TrailStorySettings = {
   baseMap: 'satellite',
   terrainEnabled: true,
   terrainExaggeration: TERRAIN_EXAGGERATION,
+  peakLabels: false,
+  placeNames: false,
+  contourLines: false,
 }
 
 export const TRACK_WIDTH_SCALES: Record<TrailStoryLevel, number> = {

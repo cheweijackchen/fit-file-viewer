@@ -86,6 +86,8 @@ export type FlyoverBaseMap = 'satellite' | 'standard'
 export type FlyoverPartId = 'intro' | 'outro' | 'flat' | 'hold'
 /** Seconds of each of those parts; 0 = the part is left out. */
 export type FlyoverPartSeconds = Record<FlyoverPartId, number>
+/** Language of the names drawn on the flyover map. */
+export type MapLabelLanguage = 'zh' | 'en'
 /** How the moving point advances: evenly along the route, or following the activity's own clock. */
 export type FlyoverTravelPacing = 'distance' | 'time'
 
@@ -113,7 +115,7 @@ export interface ShareVideoOptions {
   trackPosition?: VideoTrackPosition;
   /** Only read by templates with `supportsCameraDistance`; absent = 'standard'. */
   cameraDistance?: FlyoverCameraDistance;
-  /** Flyover follow pitch in degrees from straight down; absent = 65. Above 65 the sky is drawn too. */
+  /** Flyover follow pitch in degrees from straight down; absent = 65. When set, the sky is drawn too. */
   cameraPitchDeg?: number;
   /** Flyover templates only; an absent part keeps its default length. */
   flyoverParts?: Partial<FlyoverPartSeconds>;
@@ -127,6 +129,16 @@ export interface ShareVideoOptions {
   terrainExaggeration?: number;
   /** Flyover templates only: part of the basemap (style or tiles) could not be loaded. */
   onBaseMapError?: () => void;
+  /** Flyover templates only: names and elevations of the peaks around the route; absent = none. */
+  peakLabels?: boolean;
+  /** Flyover templates only: place names over satellite imagery (the standard map has its own); absent = none. */
+  placeNames?: boolean;
+  /** Flyover templates only: contour lines with elevation figures; absent = none. */
+  contourLines?: boolean;
+  /** Flyover templates only: language of those names; absent = 'en'. */
+  labelLanguage?: MapLabelLanguage;
+  /** Flyover templates only: names or contour lines could not be loaded (the video is made without them). */
+  onOverlayError?: () => void;
   /** Flyover templates only: multiplies the route line widths; absent = 1. */
   trackWidthScale?: number;
   /** Flyover templates only: false hides the part of the route not travelled yet; absent = shown. */

@@ -149,6 +149,9 @@ describe('renderer exaggeration', () => {
     setTerrain: vi.fn(),
     setBaseMapErrorListener: vi.fn(),
     isHolding: vi.fn(() => false),
+    setContours: vi.fn(),
+    setBaseLabelsHidden: vi.fn(),
+    setOverlayErrorListener: vi.fn(),
     setSize: vi.fn(),
     setVerticalFov: vi.fn(),
     groundAt: vi.fn(() => null),
@@ -199,5 +202,34 @@ describe('renderer exaggeration', () => {
     }
     expect(loadElevationSampler).toHaveBeenCalledTimes(1)
     expect(loadElevationSampler).toHaveBeenCalledWith(expect.anything(), 1)
+  })
+})
+
+describe('buildStyle contour lines', () => {
+  const base = {
+    route: [[121, 24], [121.001, 24]] as [number, number][],
+    colors: {
+      track: 'red',
+      base: 'white',
+    },
+  }
+
+  it('adds nothing without them', () => {
+    const style = buildStyle(base)
+    expect(style).toEqual(buildStyle({
+      ...base,
+      contourTiles: null,
+      hideBaseLabels: false,
+    }))
+    expect(style.layers.map(l => l.id)).toEqual(['flyover-satellite', 'flyover-route-base', 'flyover-route-progress'])
+    expect(style.glyphs).toBeUndefined()
+  })
+
+  it('puts them right below the route', () => {
+    const style = buildStyle({
+      ...base,
+      contourTiles: 'flyover-dem-contour://{z}/{x}/{y}',
+    })
+    expect(style.layers.map(l => l.id)).toEqual(['flyover-satellite', 'flyover-contour-line', 'flyover-route-base', 'flyover-route-progress'])
   })
 })

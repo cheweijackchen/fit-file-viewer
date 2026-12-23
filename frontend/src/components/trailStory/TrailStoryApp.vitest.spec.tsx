@@ -43,6 +43,7 @@ vi.mock('@/hooks/trailStory/useTrailStoryRenderer', () => ({
     data: null,
     template: null,
     renderer: {},
+    shownBaseMap: 'satellite',
     isPending: false,
   }),
 }))

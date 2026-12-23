@@ -5,7 +5,7 @@ import { Dropzone } from '@mantine/dropzone'
 import { useDisclosure, useMediaQuery } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import clsx from 'clsx'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useTrailStoryCapability } from '@/hooks/trailStory/useTrailStoryCapability'
 import { useTrailStoryExport } from '@/hooks/trailStory/useTrailStoryExport'
@@ -60,7 +60,8 @@ export function TrailStoryApp() {
 
   const loader = useTrailStoryRouteLoader()
   const labels = useTrailStoryLabels()
-  const { data, template, renderer, isPending, baseMapFailed } = useTrailStoryRenderer(labels)
+  const labelLanguage = useLocale().startsWith('zh') ? 'zh' : 'en'
+  const { data, template, renderer, isPending, baseMapFailed, overlayFailed, shownBaseMap } = useTrailStoryRenderer(labels, labelLanguage)
   const capability = useTrailStoryCapability(fps)
   const video = useTrailStoryExport({
     template,
@@ -125,6 +126,20 @@ export function TrailStoryApp() {
       notifyMapError()
     }
   }, [baseMapFailed])
+
+  const notifyOverlayError = useEffectEvent(() => {
+    if (panelStep !== 'map') {
+      notifications.show({
+        color: 'orange',
+        message: t('map.overlayFailed'),
+      })
+    }
+  })
+  useEffect(() => {
+    if (overlayFailed) {
+      notifyOverlayError()
+    }
+  }, [overlayFailed])
 
   // Says when making starts and ends, never each frame.
   const status = video.state.status
@@ -205,7 +220,12 @@ export function TrailStoryApp() {
       case 'style':
         return <StyleStep />
       case 'map':
-        return <MapStep loadFailed={baseMapFailed} />
+        return (
+          <MapStep
+            loadFailed={baseMapFailed}
+            overlayFailed={overlayFailed}
+          />
+        )
       case 'camera':
         return <CameraStep />
       case 'media':
@@ -311,6 +331,7 @@ export function TrailStoryApp() {
             className={clsx('relative flex min-h-0 min-w-0 flex-1 flex-col bg-(--ts-canvas)', isFullscreen && '[--sheet-h:0px]')}
           >
             <PreviewStage
+              shownBaseMap={shownBaseMap}
               className="flex-1"
               hasRoute={!!route}
               aspect={size.width / size.height}
@@ -355,6 +376,7 @@ export function TrailStoryApp() {
 
           {infoOpen && (
             <InfoPanel
+              shownBaseMap={shownBaseMap}
               className={clsx('lg:w-80 lg:shrink-0 lg:border-l', sheetClass)}
               step={activeStep}
               route={route}

@@ -14,14 +14,21 @@ const BASE_MAPS: FlyoverBaseMap[] = ['satellite', 'standard']
 interface Props {
   /** Part of the chosen basemap could not be loaded. */
   loadFailed?: boolean;
+  /** Names or contour lines could not be loaded. */
+  overlayFailed?: boolean;
 }
 
-export function MapStep({ loadFailed = false }: Props) {
+export function MapStep({ loadFailed = false, overlayFailed = false }: Props) {
   const t = useTranslations('trail-story.map')
   const baseMap = useTrailStoryStore.use.baseMap()
   const terrainEnabled = useTrailStoryStore.use.terrainEnabled()
   const terrainExaggeration = useTrailStoryStore.use.terrainExaggeration()
+  const peakLabels = useTrailStoryStore.use.peakLabels()
+  const placeNames = useTrailStoryStore.use.placeNames()
+  const contourLines = useTrailStoryStore.use.contourLines()
   const { updateSettings } = useTrailStoryActions()
+  // The standard map always names places.
+  const namesBuiltIn = baseMap === 'standard'
   const exaggerationText = `${terrainExaggeration.toFixed(1)}×`
 
   return (
@@ -72,7 +79,40 @@ export function MapStep({ loadFailed = false }: Props) {
         />
         <div className="text-xs leading-relaxed text-(--ts-muted)">{t(terrainEnabled ? 'exaggerationNote' : 'flatNote')}</div>
       </Field>
-      <div className="text-xs leading-relaxed text-(--ts-muted)">{t('comingSoon')}</div>
+      <div className="flex flex-col gap-4">
+        <Switch
+          label={t('peakLabels')}
+          description={t('peakLabelsNote')}
+          checked={peakLabels}
+          onChange={event => updateSettings({ peakLabels: event.currentTarget.checked })}
+        />
+        <Switch
+          label={t('placeNames')}
+          description={namesBuiltIn ? t('placeNamesBuiltIn') : undefined}
+          disabled={namesBuiltIn}
+          checked={namesBuiltIn || placeNames}
+          onChange={event => updateSettings({ placeNames: event.currentTarget.checked })}
+        />
+        <Switch
+          label={t('contourLines')}
+          description={t('contourLinesNote')}
+          checked={contourLines}
+          onChange={event => updateSettings({ contourLines: event.currentTarget.checked })}
+        />
+        {overlayFailed && (
+          <Alert
+            color="orange"
+            icon={(
+              <IconAlertTriangle
+                aria-hidden
+                size={18}
+              />
+            )}
+          >
+            {t('overlayFailed')}
+          </Alert>
+        )}
+      </div>
     </div>
   )
 }

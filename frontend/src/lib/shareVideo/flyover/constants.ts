@@ -72,8 +72,8 @@ export const FLYOVER_FOLLOW_PITCH_RANGE = {
 } as const
 
 /**
- * Sky and horizon fog, only drawn when the picked follow pitch is steeper than `FLYOVER_PITCH.follow` (the horizon
- * comes into view there). Colors belong to the video picture, so they do not follow the UI theme.
+ * Sky and horizon fog, for templates that let the user pick the pitch and for flat maps. Colors belong to the video
+ * picture, so they do not follow the UI theme.
  */
 export const FLYOVER_SKY = {
   'sky-color': '#7fb0e0',

@@ -2,6 +2,10 @@ import type { JumpToOptions, LayerSpecification, Map as MapLibreMap, SkySpecific
 import { FLYOVER_SKY, MAP_VERTICAL_FOV_RAD } from './constants'
 import { BASE_PREFIX, type VectorBaseStyle } from './flyoverBaseMap'
 import type { FlyoverFrame } from './flyoverCamera'
+import {
+  CONTOUR_INDEX_WIDTH, CONTOUR_LINE_WIDTH, contourLayers, contourPaint, contourSource, LAYER_CONTOUR_LINE, loadContourTiles,
+  SOURCE_CONTOUR,
+} from './flyoverContours'
 import { lineWidthScale, toCameraPose } from './mapCamera'
 import { watchMapErrors } from './mapErrors'
 import { settleMap } from './mapSettle'
@@ -81,6 +85,10 @@ export interface FlyoverMapParams {
   terrainExaggeration?: number;
   /** Where the camera starts (the first frame), to avoid loading tiles of the wrong place first. */
   initial: FlyoverFrame;
+  /** Contour lines, right below the route; absent = none. */
+  contours?: boolean;
+  /** Hides the standard map's own place names (the video draws its own instead); absent = shown. */
+  hideBaseLabels?: boolean;
   width: number;
   height: number;
   /** Basemap + terrain only, no route source or layers (a map that only exists to warm the tile cache). */
@@ -103,6 +111,11 @@ export interface FlyoverMapHandle {
    * shown. `project` already answers for the new map.
    */
   isHolding: () => boolean;
+  setContours: (visible: boolean) => void;
+  /** Hides / shows the standard map's own place names. */
+  setBaseLabelsHidden: (hidden: boolean) => void;
+  /** Called when the contour lines cannot be loaded, at once if they already failed. */
+  setOverlayErrorListener: (listener: (() => void) | null) => void;
   /** Vertical stretch of the 3D terrain; 0 = flat. */
   setTerrain: (exaggeration: number) => void;
   /** Called when tiles of the current basemap fail, at once if some already have. */
@@ -147,13 +160,31 @@ function satelliteLayer(visible: boolean): LayerSpecification {
   }
 }
 
+/** The standard map's layers that name places; road names stay. */
+function isPlaceLabel(layer: LayerSpecification): boolean {
+  return layer.type === 'symbol' && ['place', 'poi', 'water_name'].includes(layer['source-layer'] ?? '')
+}
+
 /**
- * Layer order: standard map, satellite (on top of it, hidden while the standard map shows), then the route. Further
- * overlays (names, contours…) go right below the route.
+ * Layer order: standard map, satellite (on top of it, hidden while the standard map shows), contour lines, then the
+ * route.
  */
 export function buildStyle({
   route, colors, withoutRoute, sky, baseStyle, terrainExaggeration = TERRAIN_EXAGGERATION, routeStyle = DEFAULT_ROUTE_STYLE,
-}: Pick<FlyoverMapParams, 'route' | 'colors' | 'withoutRoute' | 'routeStyle' | 'sky' | 'baseStyle' | 'terrainExaggeration'>): StyleSpecification {
+  hideBaseLabels, contourTiles,
+}: Pick<FlyoverMapParams, 'route' | 'colors' | 'withoutRoute' | 'routeStyle' | 'sky' | 'baseStyle' | 'terrainExaggeration' | 'hideBaseLabels'> & {
+  /** Tile URL of the contour lines; absent = none. */
+  contourTiles?: string | null;
+}): StyleSpecification {
+  const baseLayers = (baseStyle?.layers ?? []).map(layer => (hideBaseLabels && isPlaceLabel(layer)
+    ? {
+      ...layer,
+      layout: {
+        ...layer.layout,
+        visibility: 'none',
+      },
+    } as LayerSpecification
+    : layer))
   const routeSources = withoutRoute
     ? {}
     : {
@@ -219,11 +250,13 @@ export function buildStyle({
         tileSize: 256,
         maxzoom: 15,
       },
+      ...(contourTiles && { [SOURCE_CONTOUR]: contourSource(contourTiles) }),
       ...routeSources,
     },
     layers: [
-      ...(baseStyle?.layers ?? []),
+      ...baseLayers,
       satelliteLayer(!baseStyle),
+      ...(contourTiles ? contourLayers(baseStyle ? 'standard' : 'satellite') : []),
       ...(withoutRoute ? [] : routeLayers()),
     ],
     ...(terrainExaggeration > 0 && {
@@ -269,11 +302,29 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
   container.style.height = `${params.height / pixelRatio}px`
   document.body.appendChild(container)
 
+  let contoursFailed = false
+  let contourTiles: string | null = null
+  if (params.contours) {
+    // Without them the video is still made; the failure is reported through the listener.
+    contourTiles = await loadContourTiles().catch((error: unknown) => {
+      console.error('Contour lines could not be set up', error)
+      contoursFailed = true
+      return null
+    })
+    if (signal?.aborted) {
+      container.remove()
+      throw new DOMException('Aborted', 'AbortError')
+    }
+  }
+
   let map: MapLibreMap
   try {
     map = new MapLibre({
       container,
-      style: buildStyle(params),
+      style: buildStyle({
+        ...params,
+        contourTiles,
+      }),
       interactive: false,
       attributionControl: false,
       pixelRatio,
@@ -307,9 +358,20 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
   /** The last complete picture, shown while a basemap or terrain change loads. */
   let held: { canvas: HTMLCanvasElement; baseMap: FlyoverBaseMap; since: number; } | null = null
   let baseStyle = params.baseStyle ?? null
+  let contoursVisible = params.contours ?? false
+  let contoursPending: Promise<void> | null = null
+  /** The contour source and layers are on the map. */
+  let contoursAdded = contourTiles !== null
+  let onOverlayError: (() => void) | null = null
+  let labelsHidden = params.hideBaseLabels ?? false
   let baseFailed = false
   let onBaseError: (() => void) | null = null
   const errors = watchMapErrors(map, (sourceId) => {
+    if (sourceId === SOURCE_CONTOUR) {
+      contoursFailed = true
+      onOverlayError?.()
+      return
+    }
     const current = baseMap === 'satellite' ? sourceId === SOURCE_SATELLITE : sourceId.startsWith(BASE_PREFIX)
     if (current) {
       baseFailed = true
@@ -319,7 +381,53 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
   /** Where the last render put the camera. */
   let appliedCamera: JumpToOptions = {}
 
+  function applyContourSizes() {
+    if (!contoursAdded) {
+      return
+    }
+    const lineScale = lineHeight / REFERENCE_HEIGHT_PX / pixelRatio * altitudeScale
+    map.setPaintProperty(LAYER_CONTOUR_LINE, 'line-width', ['match', ['get', 'level'], 1, CONTOUR_INDEX_WIDTH * lineScale, CONTOUR_LINE_WIDTH * lineScale])
+  }
+
+  function applyContourColors() {
+    if (!contoursAdded) {
+      return
+    }
+    const paint = contourPaint(baseMap)
+    map.setPaintProperty(LAYER_CONTOUR_LINE, 'line-color', paint.line)
+    map.setPaintProperty(LAYER_CONTOUR_LINE, 'line-opacity', paint.opacity)
+  }
+
+  /** Adds the contour layers to a map that was created without them. */
+  function addContours() {
+    contoursPending ??= loadContourTiles().then((url) => {
+      if (disposal.signal.aborted) {
+        return
+      }
+      map.addSource(SOURCE_CONTOUR, contourSource(url))
+      for (const layer of contourLayers(baseMap)) {
+        map.addLayer(layer, params.withoutRoute ? undefined : LAYER_BASE)
+      }
+      contoursAdded = true
+      applyContourVisibility()
+      applyContourSizes()
+    }).catch((error: unknown) => {
+      console.error('Contour lines could not be set up', error)
+      contoursFailed = true
+      contoursPending = null
+      onOverlayError?.()
+    })
+  }
+
+  function applyContourVisibility() {
+    if (!contoursAdded) {
+      return
+    }
+    map.setLayoutProperty(LAYER_CONTOUR_LINE, 'visibility', contoursVisible ? 'visible' : 'none')
+  }
+
   function applyLineWidths() {
+    applyContourSizes()
     if (params.withoutRoute) {
       return
     }
@@ -340,7 +448,7 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
 
   function setBaseLayersVisible(visible: boolean) {
     for (const layer of baseStyle?.layers ?? []) {
-      map.setLayoutProperty(layer.id, 'visibility', visible ? 'visible' : 'none')
+      map.setLayoutProperty(layer.id, 'visibility', visible && !(labelsHidden && isPlaceLabel(layer)) ? 'visible' : 'none')
     }
   }
 
@@ -362,6 +470,9 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
     }
     for (const layer of style.layers) {
       map.addLayer(layer, LAYER_SATELLITE)
+    }
+    if (labelsHidden) {
+      setBaseLayersVisible(true)
     }
   }
 
@@ -500,6 +611,34 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
         setBaseLayersVisible(false)
       }
       map.setLayoutProperty(LAYER_SATELLITE, 'visibility', style ? 'none' : 'visible')
+      applyContourColors()
+    },
+    setContours(visible) {
+      if (visible === contoursVisible) {
+        return
+      }
+      contoursVisible = visible
+      if (visible && !contoursAdded) {
+        addContours()
+      } else {
+        applyContourVisibility()
+        applyContourColors()
+      }
+    },
+    setBaseLabelsHidden(hidden) {
+      if (hidden === labelsHidden) {
+        return
+      }
+      labelsHidden = hidden
+      if (baseMap === 'standard') {
+        setBaseLayersVisible(true)
+      }
+    },
+    setOverlayErrorListener(listener) {
+      onOverlayError = listener
+      if (contoursFailed && contoursVisible) {
+        listener?.()
+      }
     },
     shownBaseMap: () => held?.baseMap ?? baseMap,
     setTerrain(next) {
@@ -514,7 +653,8 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
         map.removeLayer(LAYER_SATELLITE)
         map.removeSource(SOURCE_SATELLITE)
         map.addSource(SOURCE_SATELLITE, satelliteSource(next))
-        map.addLayer(satelliteLayer(baseMap === 'satellite'), params.withoutRoute ? undefined : LAYER_BASE)
+        const above = params.withoutRoute ? undefined : LAYER_BASE
+        map.addLayer(satelliteLayer(baseMap === 'satellite'), contoursAdded ? LAYER_CONTOUR_LINE : above)
       }
       map.setTerrain(next > 0 ? {
         source: SOURCE_TERRAIN,
@@ -560,6 +700,8 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
     groundAt,
     render,
     async settle(timeoutMs) {
+      // Layers still being set up count as loading.
+      await contoursPending
       await settleMap(map, timeoutMs, disposal.signal, reapplyAfterFailure)
       // An exported frame is always the current map, settled or timed out.
       held = null

@@ -77,6 +77,7 @@ function setup(props: Partial<React.ComponentProps<typeof PreviewStage>> = {}) {
     <PreviewStage
       hasRoute
       canExplore
+      shownBaseMap="satellite"
       aspect={9 / 16}
       compact={false}
       routePoints={[view.target]}

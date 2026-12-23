@@ -5,11 +5,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { resolveShareColor, resolvePresetColor } from '@/lib/shareImage/resolveStyle'
 import type { ShareLabels } from '@/lib/shareImage/types'
+import { getStandardStyle } from '@/lib/shareVideo/flyover/flyoverBaseMap'
 import { resolveVideoStyle } from '@/lib/shareVideo/resolveVideoStyle'
 import { limitStatKeys } from '@/lib/shareVideo/statSelection'
 import { resolveStatsPlacement, STATS_LAYOUTS } from '@/lib/shareVideo/statsPosition'
 import { VIDEO_TEMPLATES } from '@/lib/shareVideo/templates'
-import type { VideoFrameRenderer, VideoTemplate } from '@/lib/shareVideo/types'
+import type { MapLabelLanguage, VideoFrameRenderer, VideoTemplate } from '@/lib/shareVideo/types'
 import {
   MARKER_SCALES,
   resolvePartSeconds,
@@ -30,7 +31,7 @@ export const RENDERER_DEBOUNCE_MS = 200
  * The template and renderer for the current route and settings. Both are null without a route (the renderer also
  * until the fonts are loaded). Call it once, at page level, and hand the result to the player and export hooks.
  */
-export function useTrailStoryRenderer(labels: ShareLabels) {
+export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLabelLanguage = 'en') {
   const input = useTrailStoryStore(useShallow(s => ({
     route: s.route,
     durationMs: s.durationMs,
@@ -55,6 +56,9 @@ export function useTrailStoryRenderer(labels: ShareLabels) {
     baseMap: s.baseMap,
     terrainEnabled: s.terrainEnabled,
     terrainExaggeration: s.terrainExaggeration,
+    peakLabels: s.peakLabels,
+    placeNames: s.placeNames,
+    contourLines: s.contourLines,
   })))
   const [settled] = useDebouncedValue(input, RENDERER_DEBOUNCE_MS)
   // Picking a route applies at once; only later tweaks wait.
@@ -70,6 +74,15 @@ export function useTrailStoryRenderer(labels: ShareLabels) {
     setFailure(false)
   }
   const handleBaseMapError = useCallback(() => setFailure(true), [])
+  // Likewise belongs to the names / contour switches it happened with.
+  const overlays = `${current.peakLabels}|${current.placeNames}|${current.contourLines}`
+  const [overlayFailure, setOverlayFailure] = useState(false)
+  const [failureOverlays, setFailureOverlays] = useState(overlays)
+  if (failureOverlays !== overlays) {
+    setFailureOverlays(overlays)
+    setOverlayFailure(false)
+  }
+  const handleOverlayError = useCallback(() => setOverlayFailure(true), [])
 
   // By value, so a caller that builds the labels on every render does not rebuild the renderer.
   const labelsKey = JSON.stringify(labels)
@@ -121,6 +134,11 @@ export function useTrailStoryRenderer(labels: ShareLabels) {
       baseMap: current.baseMap,
       terrainExaggeration,
       onBaseMapError: handleBaseMapError,
+      peakLabels: current.peakLabels,
+      placeNames: current.placeNames,
+      contourLines: current.contourLines,
+      labelLanguage,
+      onOverlayError: handleOverlayError,
       cameraDistance: current.cameraDistance,
       cameraPitchDeg: current.cameraPitchDeg,
       trackWidthScale: TRACK_WIDTH_SCALES[current.trackWidthLevel],
@@ -134,6 +152,7 @@ export function useTrailStoryRenderer(labels: ShareLabels) {
     current.trackColor, current.statKeys, current.durationMs, current.timelineParts, current.travelPacing, current.statsArrangement, current.statsPosition,
     current.cameraMode, current.cameraDistance, current.cameraPitchDeg, current.trackWidthLevel, current.showRemainingRoute,
     current.markerStyle, current.markerSizeLevel, current.baseMap, terrainExaggeration, handleBaseMapError,
+    current.peakLabels, current.placeNames, current.contourLines, labelLanguage, handleOverlayError,
   ])
 
   // A renderer may hold a WebGL map (pooled per route, so a quick rebuild reuses it).
@@ -147,6 +166,10 @@ export function useTrailStoryRenderer(labels: ShareLabels) {
     renderer,
     /** Part of the chosen basemap could not be loaded. */
     baseMapFailed: failure,
+    /** Names or contour lines could not be loaded. */
+    overlayFailed: overlayFailure,
+    /** The basemap on screen: imagery stays when the standard map's style cannot be had. */
+    shownBaseMap: failure && !getStandardStyle() ? 'satellite' as const : current.baseMap,
     /**
      * True while a change or its fonts have not reached the renderer yet; keep "make video" disabled meanwhile,
      * because the rebuild would abort the encode.

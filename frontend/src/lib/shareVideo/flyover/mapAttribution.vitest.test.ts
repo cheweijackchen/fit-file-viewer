@@ -113,3 +113,13 @@ describe('the attribution overlaps no template', () => {
     }
   })
 })
+
+describe('mapAttributionLines with names', () => {
+  it('credits OpenStreetMap over imagery, within two lines', () => {
+    const lines = mapAttributionLines('satellite', true, true)
+    expect(lines).toHaveLength(2)
+    expect(lines[1]).toContain('OpenStreetMap')
+    expect(mapAttributionLines('satellite', false, true)[1]).toContain('OpenStreetMap')
+    expect(mapAttributionLines('standard', true, true)).toEqual(mapAttributionLines('standard', true))
+  })
+})

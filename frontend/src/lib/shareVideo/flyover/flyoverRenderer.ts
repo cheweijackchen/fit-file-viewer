@@ -3,12 +3,15 @@ import { type ElevationSampler, type LoadedElevation, loadElevationSampler } fro
 import { computeFlatView, lngLatToViewPixel, loadSatelliteBackdrop } from './flatView'
 import { getStandardStyle, loadStandardStyle, type VectorBaseStyle } from './flyoverBaseMap'
 import { createFlyoverCamera, type FlyoverFrame } from './flyoverCamera'
+import { CONTOUR_LABEL_INTERVAL_M } from './flyoverContours'
 import { createFlyoverMap, type FlyoverMapHandle, type FlyoverMapParams } from './flyoverMap'
 import { createMapPool, type MapLease } from './flyoverMapPool'
 import type { FlyoverOverlayFactory } from './flyoverOverlay'
 import { withFrameWidth } from './flyoverOverlayKit'
 import { drawMapAttribution } from './mapAttribution'
 import { toCameraPose } from './mapCamera'
+import { buildMapLabels, contourMarks, loadOsmFeatures, type OsmFeature } from './mapLabelData'
+import { createMapLabelLayer, type MapLabelLayer } from './mapLabelLayer'
 import { drawMarkerShape, screenHeading } from './markerDraw'
 import type { FlyoverTrackPoint } from './route'
 import { drawRouteThumbnail } from './routeThumbnail'
@@ -45,6 +48,9 @@ const elevationCache = new WeakMap<ShareRenderData, Promise<LoadedElevation>>()
  * any map, so rebuilt renderers (e.g. a new track color) skip it.
  */
 const preloadedPaths = new WeakMap<ShareRenderData, Set<string>>()
+
+/** Named points around an activity, so rebuilt renderers do not fetch them again. */
+const namesCache = new WeakMap<ShareRenderData, Promise<OsmFeature[]>>()
 
 /** Backdrops by activity, so rebuilt renderers (option changes) do not fetch the tiles again. */
 const backdropCache = new WeakMap<ShareRenderData, Promise<HTMLCanvasElement>>()
@@ -95,6 +101,8 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
     durationMs: camera.durationMs
   })
   let terrain: ElevationSampler | null = null
+  /** Real heights, for the contour figures; also loaded for a flat map that has contour lines. */
+  let elevation: ElevationSampler | null = null
   let terrainRequested = false
   let terrainFailure: unknown = null
   const routeLngLat = data.trackPoints.map(p => [p.lng, p.lat] as [number, number])
@@ -109,11 +117,79 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
     showRemaining: options.showRemainingRoute ?? true,
   }
   const followPitchDeg = options.cameraPitchDeg ?? FLYOVER_PITCH.follow
-  // Up to the default pitch the horizon stays out of the picture, which therefore is left as it was. A flat map has no
-  // mountains to hide its far edge, so it always gets the sky.
-  const showSky = options.cameraMode !== 'overhead' && (followPitchDeg > FLYOVER_PITCH.follow || exaggeration <= 0)
+  // A template that lets the user pick the pitch always gets the sky: far away the horizon shows at the default pitch
+  // too, as a black band. Without that setting the picture is left as it was. A flat map has no mountains to hide its
+  // far edge, so it gets the sky as well.
+  const showSky = options.cameraMode !== 'overhead' && (options.cameraPitchDeg !== undefined || exaggeration <= 0)
   const markerStyle = options.markerStyle ?? 'dot'
   const markerScale = options.markerScale ?? 1
+
+  const contours = options.contourLines ?? false
+  const peakLabels = options.peakLabels ?? false
+  // The standard map names places itself; with peak labels on it is drawn here too, so that nothing overlaps.
+  const placeLabels = baseMap === 'satellite' ? (options.placeNames ?? false) : peakLabels
+  const wantsNames = peakLabels || placeLabels
+  /** Null until loaded (or failed, which leaves the built-in peaks). */
+  let features: OsmFeature[] | null = null
+  let namesFailed = false
+  let namesRequested: Promise<void> | null = null
+  let labelLayer: { camera: typeof camera; elevation: ElevationSampler | null; layer: MapLabelLayer; } | null = null
+
+  /** Loads the names once per activity. Never rejects: a video without some names is better than none. */
+  function ensureNames(): Promise<void> {
+    if (!wantsNames) {
+      return Promise.resolve()
+    }
+    namesRequested ??= (() => {
+      let loading = namesCache.get(data)
+      if (!loading) {
+        loading = loadOsmFeatures(data.trackPoints)
+        namesCache.set(data, loading)
+        loading.catch(() => namesCache.delete(data))
+      }
+      return loading.then((loaded) => {
+        features = loaded
+      }, (error: unknown) => {
+        console.error('Map names could not be loaded', error)
+        features = []
+        namesFailed = true
+        options.onOverlayError?.()
+      })
+    })()
+    return namesRequested
+  }
+
+  /** The labels for the current camera; null until the names and heights they need are there. */
+  function labels(): MapLabelLayer | null {
+    if ((!wantsNames && !contours) || (wantsNames && !features) || (exaggeration > 0 && !terrain)) {
+      return null
+    }
+    if (labelLayer?.camera !== camera || labelLayer.elevation !== elevation) {
+      const names = features
+        ? buildMapLabels({
+          route: data.trackPoints,
+          features,
+          language: options.labelLanguage ?? 'en',
+          peaks: peakLabels,
+          places: placeLabels,
+        })
+        : []
+      const figures = contours && elevation ? contourMarks(data.trackPoints, elevation, CONTOUR_LABEL_INTERVAL_M) : []
+      labelLayer = {
+        camera,
+        elevation,
+        layer: createMapLabelLayer({
+          labels: [...names, ...figures],
+          camera,
+          terrain,
+          exaggeration,
+          options,
+          size,
+        }),
+      }
+    }
+    return labelLayer.layer
+  }
 
   /** Screen direction of travel at `distanceM`, for a `project` of the view being drawn. */
   function arrowHeading(project: (lng: number, lat: number) => { x: number; y: number; }, distanceM: number, cameraBearingDeg: number): number {
@@ -127,8 +203,8 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
   }
   /** Loads the terrain once per activity, then rebuilds the camera with it. The map is not touched. */
   function ensureTerrain(): Promise<void> {
-    // Flat: there is nothing to load, the camera stays at height 0 and nothing can hide the route.
-    if (exaggeration <= 0) {
+    // Flat: the camera stays at height 0 and nothing can hide the route; only contour figures need heights.
+    if (exaggeration <= 0 && !(options.contourLines ?? false)) {
       return Promise.resolve()
     }
     let loading = elevationCache.get(data)
@@ -140,6 +216,10 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
     }
     terrainRequested = true
     return loading.then(({ sampler }) => {
+      elevation = sampler
+      if (exaggeration <= 0) {
+        return
+      }
       terrain = (lng, lat) => {
         const meters = sampler(lng, lat)
         return meters === null ? null : meters * exaggeration
@@ -147,7 +227,12 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
       camera = buildCamera(terrain)
     }, (error: unknown) => {
       terrainFailure = error
-      throw error
+      // A flat map is complete without it, apart from the contour figures.
+      if (exaggeration > 0) {
+        throw error
+      }
+      console.error('Contour figures are left out: the elevation data could not be loaded', error)
+      options.onOverlayError?.()
     })
   }
 
@@ -179,6 +264,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
         sky: showSky,
         baseStyle: baseStyle(),
         terrainExaggeration: exaggeration,
+        contours,
         initial: camera.frameAt(0),
         width,
         height,
@@ -243,6 +329,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
   /** The ready map, or null after making sure the terrain and the map (`width` x `height`) are on their way. */
   function requestMap(width: number, height: number): FlyoverMapHandle | null {
     requestStyle()
+    void ensureNames()
     if (!terrainRequested && !terrainFailure) {
       ensureTerrain().catch((error: unknown) => {
         console.error('Flyover terrain could not be loaded; the camera will not avoid hills', error)
@@ -269,11 +356,15 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
     map.setRouteStyle(routeStyle)
     map.setSky(showSky)
     map.setTerrain(exaggeration)
+    map.setContours(contours)
+    // Only once there are names to draw instead.
+    map.setBaseLabelsHidden(placeLabels && features !== null && !namesFailed)
     // Not before the standard style is there: the map keeps its basemap meanwhile.
     if (baseMap === 'satellite' || getStandardStyle()) {
       map.setBaseMap(baseStyle())
     }
     map.setBaseMapErrorListener(options.onBaseMapError ?? null)
+    map.setOverlayErrorListener(options.onOverlayError ?? null)
     map.setSize(width, height, lineHeight)
     map.setVerticalFov(fovRad)
     map.render(frame)
@@ -292,7 +383,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
   }
 
   function drawAttribution(ctx: VideoContext2D, map: FlyoverMapHandle) {
-    drawMapAttribution(ctx, map.shownBaseMap(), exaggeration > 0, options, size)
+    drawMapAttribution(ctx, map.shownBaseMap(), exaggeration > 0 || contours, options, size, wantsNames)
   }
 
   /** The video's frame at `tMs`, seen from `view` instead of the video's camera. */
@@ -407,6 +498,10 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
       ctx.fillStyle = options.backgroundColors.dark
       ctx.fillRect(0, 0, size.width, size.height)
       ctx.drawImage(handle.canvas, 0, 0, handle.canvas.width, handle.canvas.height, 0, 0, size.width, size.height)
+      // A held picture is from another camera or terrain: the names would not sit on their places.
+      if (!handle.isHolding()) {
+        labels()?.draw(ctx, tMs)
+      }
       drawMarker(ctx, handle, frame, {
         x: 0,
         y: 0,
@@ -438,6 +533,22 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
       })
       // The whole map canvas: MapLibre caps very large canvases below the requested size.
       ctx.drawImage(handle.canvas, 0, 0, handle.canvas.width, handle.canvas.height, 0, 0, width, height)
+      const names = handle.isHolding() ? null : labels()
+      if (names && !view) {
+        inFrame(ctx, stage, () => names.draw(ctx, tMs))
+      } else if (names) {
+        const unit = stage.frame.width / size.width
+        ctx.save()
+        ctx.translate(stage.frame.x, stage.frame.y)
+        ctx.scale(unit, unit)
+        names.drawView(ctx, frame, {
+          left: -stage.frame.x / unit,
+          top: -stage.frame.y / unit,
+          right: (width - stage.frame.x) / unit,
+          bottom: (height - stage.frame.y) / unit,
+        })
+        ctx.restore()
+      }
       if (!view || isMarkerAhead(handle, frame)) {
         // The marker is not part of the overlay: it may sit outside the frame, so it is not clipped.
         const unit = stage.frame.width / size.width
@@ -480,8 +591,9 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
       }
       // Terrain failures only mean no occlusion avoidance; the walk (and the preview) still work.
       await ensureTerrain().catch(() => undefined)
+      await ensureNames()
       throwIfAborted()
-      const path = `${options.durationMs}|${options.cameraDistance}|${options.cameraMode ?? 'auto'}|${followPitchDeg}|${JSON.stringify(options.flyoverParts ?? {})}|${pacing.mode}|${baseMap}|${exaggeration}|${previewSize.width}x${previewSize.height}`
+      const path = `${options.durationMs}|${options.cameraDistance}|${options.cameraMode ?? 'auto'}|${followPitchDeg}|${JSON.stringify(options.flyoverParts ?? {})}|${pacing.mode}|${baseMap}|${exaggeration}|${contours}|${previewSize.width}x${previewSize.height}`
       const walked = preloadedPaths.get(data) ?? new Set<string>()
       preloadedPaths.set(data, walked)
       if (walked.has(path)) {
@@ -501,6 +613,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
         colors,
         baseStyle: baseStyle(),
         terrainExaggeration: exaggeration,
+        contours,
         initial: camera.frameAt(0),
         width: previewSize.width,
         height: previewSize.height,
@@ -526,6 +639,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
     async prepareFrame(tMs) {
       // The exported camera must not depend on how far the terrain happened to load.
       await ensureTerrain()
+      await ensureNames()
       // Rejects when the standard map cannot be had, so the export fails instead of using another basemap.
       if (baseMap === 'standard') {
         await loadStandardStyle().catch((error: unknown) => {

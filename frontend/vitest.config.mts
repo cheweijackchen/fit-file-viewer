@@ -1,9 +1,14 @@
+import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import tsconfigPaths from 'vite-tsconfig-paths'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   plugins: [tsconfigPaths(), react()],
+  resolve: {
+    // Its package exports name no entry for Node, which the tests resolve with.
+    alias: { 'maplibre-contour': fileURLToPath(new URL('./node_modules/maplibre-contour/dist/index.mjs', import.meta.url)) },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: 'test/vitest/setup-file.ts',

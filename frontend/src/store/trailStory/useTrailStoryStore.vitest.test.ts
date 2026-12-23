@@ -135,3 +135,24 @@ describe('map settings', () => {
     expect(useTrailStoryStore.getState().terrainExaggeration).toBe(2.3)
   })
 })
+
+describe('map overlay switches', () => {
+  it('start off and are kept', () => {
+    const { actions } = useTrailStoryStore.getState()
+    actions.reset()
+    expect(useTrailStoryStore.getState()).toMatchObject({
+      peakLabels: false,
+      placeNames: false,
+      contourLines: false,
+    })
+    actions.updateSettings({
+      peakLabels: true,
+      contourLines: true,
+    })
+    expect(useTrailStoryStore.getState()).toMatchObject({
+      peakLabels: true,
+      placeNames: false,
+      contourLines: true,
+    })
+  })
+})

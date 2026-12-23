@@ -642,8 +642,8 @@
       },
       "map": {
         "name": "Map",
-        "description": "Basemap and terrain",
-        "tip": "Satellite imagery shows the terrain itself; the standard map shows roads and place names. Turn 3D terrain off for a flat map."
+        "description": "Basemap, terrain and markers",
+        "tip": "Satellite imagery shows the terrain itself; the standard map shows roads and place names. Turn on peaks, place names or contour lines to show what is around the route."
       },
       "camera": {
         "name": "Camera",
@@ -777,7 +777,6 @@
       }
     },
     "map": {
-      "comingSoon": "Peak markers, place names and contour lines are coming soon.",
       "baseMap": "Basemap",
       "baseMaps": {
         "satellite": "Satellite",
@@ -787,7 +786,14 @@
       "exaggeration": "Terrain exaggeration",
       "exaggerationNote": "1.0× is true to scale; higher makes the mountains taller.",
       "flatNote": "The map is flat while 3D terrain is off.",
-      "loadFailed": "Part of the basemap did not load, so the picture may have gaps. Check your connection or switch to the other basemap."
+      "loadFailed": "Part of the basemap did not load, so the picture may have gaps. Check your connection or switch to the other basemap.",
+      "peakLabels": "Peak markers",
+      "peakLabelsNote": "Names and elevations of the peaks around the route.",
+      "placeNames": "Place names",
+      "placeNamesBuiltIn": "The standard map already shows place names.",
+      "contourLines": "Contour lines",
+      "contourLinesNote": "A line every 100 m (200 m when zoomed far out), with elevations on the 200 m lines.",
+      "overlayFailed": "Some map names or contour lines did not load, so they are missing or incomplete. Check your connection, then switch them off and on again."
     },
     "camera": {
       "control": "Camera control",
@@ -871,11 +877,13 @@
       "sources": {
         "satellite": "Imagery © Esri, Vantor, Earthstar Geographics, GIS User Community",
         "standard": "Map © OpenStreetMap contributors · © OpenMapTiles · OpenFreeMap",
-        "terrain": "Terrain: Mapzen / AWS, USGS"
+        "terrain": "Terrain: Mapzen / AWS, USGS",
+        "names": "© OpenStreetMap contributors · © OpenMapTiles · OpenFreeMap"
       },
       "shortSources": {
         "satellite": "© Esri",
-        "standard": "© OpenStreetMap"
+        "standard": "© OpenStreetMap",
+        "names": "© OpenStreetMap"
       },
       "sourceSeparator": " · ",
       "attributionImagery": "Imagery © Esri"
@@ -904,7 +912,8 @@
       "attribution": {
         "satellite": "Satellite imagery: Powered by Esri. Sources: Esri, Vantor, Earthstar Geographics, and the GIS User Community.",
         "standard": "Standard map: © OpenStreetMap contributors, © OpenMapTiles, served by OpenFreeMap.",
-        "terrain": "Terrain: AWS Terrain Tiles (Mapzen), with elevation data courtesy of the U.S. Geological Survey and others."
+        "terrain": "Terrain: AWS Terrain Tiles (Mapzen), with elevation data courtesy of the U.S. Geological Survey and others.",
+        "names": "Peak and place names: © OpenStreetMap contributors, © OpenMapTiles, served by OpenFreeMap."
       },
       "sourceSeparator": " "
     },
