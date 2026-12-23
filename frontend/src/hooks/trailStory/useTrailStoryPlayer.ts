@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import type { VideoFrameRenderer } from '@/lib/shareVideo/types'
+import { drawAndDetectMap } from '@/lib/trailStory/mapFrame'
 import { createPlayerController } from '@/lib/trailStory/playerController'
 
 interface Params {
@@ -57,8 +58,12 @@ export function useTrailStoryPlayer({ canvas, renderer, size, scale, resetKey, d
         }
         ctx.save()
         ctx.scale(scale, scale)
-        renderer.drawFrame(ctx, tMs)
+        const mapDrawn = drawAndDetectMap(ctx, {
+          width,
+          height,
+        }, () => renderer.drawFrame(ctx, tMs))
         ctx.restore()
+        return mapDrawn
       },
     })
     return () => controller.setTarget(null)

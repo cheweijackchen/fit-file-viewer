@@ -4,8 +4,11 @@ import { useEffect, useState } from 'react'
 import { loadShareFonts } from '@/lib/shareImage/resolveStyle'
 import type { ShareFonts } from '@/lib/shareImage/types'
 
-/** Loads the canvas fonts for `sampleText`; returns the key of the last loaded set (null until the first load). */
-export function useTrailStoryFontsReady(fonts: ShareFonts | null, sampleText: string): string | null {
+/**
+ * Loads the canvas fonts for `sampleText`. `key` names the last loaded set (null until the first load); `pending` is
+ * true while the wanted set is still loading. A failed load counts as loaded, so it can never stay pending.
+ */
+export function useTrailStoryFontsReady(fonts: ShareFonts | null, sampleText: string): { key: string | null; pending: boolean; } {
   const [loadedKey, setLoadedKey] = useState<string | null>(null)
   const text = fonts?.text
   const numeric = fonts?.numeric
@@ -25,7 +28,7 @@ export function useTrailStoryFontsReady(fonts: ShareFonts | null, sampleText: st
       })
       .then(() => {
         if (!cancelled) {
-          setLoadedKey(`${text}|${numeric}|${sampleText}`)
+          setLoadedKey(toKey(text, numeric, sampleText))
         }
       })
     return () => {
@@ -33,5 +36,12 @@ export function useTrailStoryFontsReady(fonts: ShareFonts | null, sampleText: st
     }
   }, [text, numeric, sampleText])
 
-  return loadedKey
+  return {
+    key: loadedKey,
+    pending: text !== undefined && numeric !== undefined && loadedKey !== toKey(text, numeric, sampleText),
+  }
+}
+
+function toKey(text: string, numeric: string, sampleText: string): string {
+  return `${text}|${numeric}|${sampleText}`
 }

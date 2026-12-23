@@ -67,7 +67,7 @@ export function useTrailStoryRenderer(labels: ShareLabels) {
 
   const title = current.showTitle ? current.title.trim() || null : null
   const sampleText = `${title ?? ''}${Object.values(stableLabels).join('')}`
-  const fontsKey = useTrailStoryFontsReady(fonts, sampleText)
+  const { key: fontsKey, pending: fontsPending } = useTrailStoryFontsReady(fonts, sampleText)
 
   const templateId = data ? resolveTrailTemplateId(current.templateId, data) : null
   const template = useMemo<VideoTemplate | null>(() => (
@@ -120,7 +120,10 @@ export function useTrailStoryRenderer(labels: ShareLabels) {
     data,
     template,
     renderer,
-    /** True while a change has not reached the renderer yet; keep "make video" disabled meanwhile. */
-    isPending: current !== input && Object.entries(input).some(([key, value]) => current[key as keyof typeof input] !== value),
+    /**
+     * True while a change or its fonts have not reached the renderer yet; keep "make video" disabled meanwhile,
+     * because the rebuild would abort the encode.
+     */
+    isPending: fontsPending || (current !== input && Object.entries(input).some(([key, value]) => current[key as keyof typeof input] !== value)),
   }
 }

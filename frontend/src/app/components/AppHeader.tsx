@@ -15,7 +15,7 @@ import {
   UnstyledButton,
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
-import { IconChevronDown, IconFileAnalytics, IconMap, IconMountain, IconRoute } from '@tabler/icons-react'
+import { IconChevronDown, IconFileAnalytics, IconMap, IconMountain, IconRoute, IconVideo } from '@tabler/icons-react'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
@@ -54,6 +54,12 @@ export function AppHeader() {
       title: t('header.toolsDropdown.trailMap.title'),
       description: t('header.toolsDropdown.trailMap.description'),
       href: '/map',
+    },
+    {
+      icon: IconVideo,
+      title: t('header.toolsDropdown.trailStory.title'),
+      description: t('header.toolsDropdown.trailStory.description'),
+      href: '/trail-story',
     },
   ]
 

@@ -38,6 +38,10 @@
         "trailMap": {
           "title": "登山地圖",
           "description": "在互動式地圖上檢視並探索你的 GPX 軌跡"
+        },
+        "trailStory": {
+          "title": "軌跡動畫",
+          "description": "把路線做成 3D 動畫影片"
         }
       }
     },
@@ -63,6 +67,12 @@
           "title": "3D 路線地圖",
           "description": "在互動式 3D 地圖上視覺化你的登山路線，支援地形、衛星影像、等高線與軌跡動畫播放。",
           "linkText": "開啟路線地圖"
+        },
+        "trail-story": {
+          "badgeText": "影片",
+          "title": "軌跡動畫",
+          "description": "把走過的路線做成 3D 飛越影片，加上數據與喜歡的樣式，再輸出成 MP4。",
+          "linkText": "開啟軌跡動畫"
         }
       }
     },
@@ -72,7 +82,7 @@
       "description": "從出發前的路線規劃，到下山後的數據回顧，登山所需都在這裡。",
       "stats": {
         "tools": {
-          "value": "4 種",
+          "value": "5 種",
           "label": "核心工具一站整合"
         },
         "peaks": {
@@ -99,7 +109,8 @@
             "peaksTracker": "百岳登頂紀錄",
             "fitFileViewer": "FIT 檔案檢視器",
             "interactiveDemo": "互動示範",
-            "gpxConverter": "GPX 轉換器"
+            "gpxConverter": "GPX 轉換器",
+            "trailStory": "軌跡動畫"
           }
         },
         "resources": {
@@ -586,5 +597,272 @@
     "title": "這裡沒有東西",
     "description": "你嘗試開啟的頁面不存在。可能是網址輸入錯誤，或頁面已移至其他位置。如果你認為這是錯誤，請聯絡客服。",
     "back": "回到首頁"
+  },
+  "trail-story": {
+    "title": "軌跡動畫",
+    "description": "把走過的路線做成 3D 動畫影片並輸出 MP4。",
+    "stepsLabel": "製作步驟",
+    "panelLabel": "設定面板",
+    "next": "下一步",
+    "stepperItem": "前往{step}",
+    "seconds": "{value} 秒",
+    "header": {
+      "menu": "主選單",
+      "language": "語言",
+      "colorScheme": "切換深淺色",
+      "info": "操作說明與資訊"
+    },
+    "drawer": {
+      "tools": "其他工具",
+      "home": "首頁",
+      "project": "專案連結",
+      "close": "關閉選單"
+    },
+    "leave": {
+      "title": "要離開這個頁面嗎？",
+      "text": "影片還在製作中，現在離開會失去目前的進度。",
+      "stay": "繼續製作",
+      "confirm": "離開"
+    },
+    "sheet": {
+      "grow": "拉高面板",
+      "shrink": "縮小面板"
+    },
+    "steps": {
+      "route": {
+        "name": "路線",
+        "description": "上傳要做成影片的路線檔",
+        "tip": "上傳 FIT 或 GPX 檔後，地圖會自動移到路線範圍。換檔案時，其他步驟的設定會保留。"
+      },
+      "time": {
+        "name": "時間軸",
+        "description": "決定影片長度",
+        "tip": "長路線建議拉長影片，地形變化才看得清楚。其他段落的秒數固定，剩下的都留給行進。"
+      },
+      "style": {
+        "name": "樣式",
+        "description": "選擇模板，調整畫面上的元素",
+        "tip": "先選模板，再打開下方項目微調路線、標記、字體與統計資訊。"
+      },
+      "map": {
+        "name": "地圖",
+        "description": "底圖與地形",
+        "tip": "影片固定使用衛星底圖與 3D 地形。"
+      },
+      "camera": {
+        "name": "鏡頭",
+        "description": "決定鏡頭怎麼跟著路線移動",
+        "tip": "自動會沿路線跟拍，遇到山稜遮擋時抬高鏡頭。想看清路線形狀，改用俯視跟隨。"
+      },
+      "media": {
+        "name": "媒體",
+        "description": "在路線上加入照片、影片或標註",
+        "tip": "加入照片與影片的功能即將推出。"
+      },
+      "export": {
+        "name": "製作輸出",
+        "description": "確認規格並製作影片",
+        "tip": "製作期間請保持頁面開啟。完成後可以下載，或直接分享。"
+      }
+    },
+    "sections": {
+      "intro": "開場",
+      "travel": "行進",
+      "outro": "結尾",
+      "flat": "轉 2D",
+      "hold": "停留",
+      "ending": "收尾"
+    },
+    "route": {
+      "upload": "上傳路線檔",
+      "uploadHint": "FIT / GPX，拖放或點擊選擇",
+      "useDemo": "使用示範路線",
+      "demoName": "合歡北峰（示範）",
+      "privacy": "路線檔只在你的瀏覽器裡讀取，不會上傳到伺服器。",
+      "current": "目前路線",
+      "highest": "最高 {elevation} m",
+      "profileLabel": "海拔剖面",
+      "errors": {
+        "unsupported-format": "不支援這種檔案格式，請選擇 FIT 或 GPX 檔。",
+        "too-large": "檔案太大。",
+        "parse-failed": "讀不到這個檔案，可能已經損毀。",
+        "no-track": "這個檔案沒有可以做成動畫的 GPS 軌跡。"
+      }
+    },
+    "time": {
+      "total": "總長度",
+      "totalHint": "預設依路線距離計算，可調 15–120 秒。",
+      "sections": "段落",
+      "sectionsHint": "調整或關閉各段落的功能之後推出。"
+    },
+    "style": {
+      "template": "模板",
+      "templates": {
+        "flyover": "空拍飛越",
+        "flyoverStats": "空拍數據",
+        "flyoverElevation": "海拔剖面",
+        "flyoverHud": "空拍儀表",
+        "flyoverPulse": "空拍心跳",
+        "flyoverBroadcast": "空拍轉播"
+      },
+      "noElevation": "海拔剖面模板需要有海拔資料的路線。",
+      "track": "路線",
+      "color": "軌跡顏色",
+      "colors": {
+        "brand": "品牌色",
+        "white": "白",
+        "black": "黑",
+        "custom": "自訂顏色"
+      },
+      "width": "線條粗細",
+      "widthLevels": {
+        "1": "最細",
+        "2": "細",
+        "3": "標準",
+        "4": "粗",
+        "5": "最粗"
+      },
+      "showRemaining": "顯示尚未走過的路線",
+      "marker": "移動標記",
+      "markerStyles": {
+        "dot": "圓點",
+        "arrow": "箭頭"
+      },
+      "size": "大小",
+      "sizeLevels": {
+        "1": "最小",
+        "2": "小",
+        "3": "標準",
+        "4": "大",
+        "5": "最大"
+      },
+      "font": "字體樣式",
+      "fontLabel": "字體",
+      "fonts": {
+        "default": "預設字體",
+        "serif": "襯線體",
+        "mono": "等寬體"
+      },
+      "stats": "統計資訊",
+      "statsUnused": "這個模板沒有用到",
+      "showTitle": "顯示標題",
+      "titleText": "標題文字",
+      "shownStats": "顯示數據（最多 {max} 項）",
+      "statsNeedRoute": "加入路線後才能選擇數據。",
+      "arrangement": "排列",
+      "arrangements": {
+        "row": "橫列",
+        "column": "直欄"
+      },
+      "position": "位置",
+      "positions": {
+        "top": "上方",
+        "bottom": "下方",
+        "topLeft": "左上",
+        "topRight": "右上",
+        "bottomLeft": "左下",
+        "bottomRight": "右下"
+      }
+    },
+    "map": {
+      "current": "目前的地圖",
+      "fixed": "衛星底圖＋3D 地形",
+      "comingSoon": "其他底圖、地形設定、山峰標記、地名與等高線即將推出。"
+    },
+    "camera": {
+      "control": "鏡頭控制",
+      "modes": {
+        "auto": "自動",
+        "overhead": "俯視跟隨"
+      },
+      "notes": {
+        "auto": "開場俯衝、沿路線跟拍，最後轉為平面俯視。",
+        "overhead": "從正上方俯視，跟著目前位置移動。俯仰角固定為 0°。"
+      },
+      "distance": "距離",
+      "distances": {
+        "near": "近",
+        "standard": "標準",
+        "far": "遠",
+        "extraFar": "超遠"
+      }
+    },
+    "media": {
+      "title": "即將推出",
+      "text": "之後可以把照片、影片與標註放到路線上。"
+    },
+    "export": {
+      "ratio": "長寬比",
+      "quality": "畫質",
+      "fps": "影格率",
+      "only30": "這個瀏覽器只能製作 30 fps 的影片。",
+      "start": "開始製作影片",
+      "noRoute": "還沒有路線，上傳後才能製作影片。",
+      "goToRoute": "前往上傳路線",
+      "frames": "{done} / {total} 格",
+      "progressLabel": "製作進度",
+      "makingNote": "請保持頁面開啟。製作期間不能修改設定，取消後設定會保留。",
+      "cancel": "取消製作",
+      "megabytes": "約 {value} MB",
+      "download": "下載影片",
+      "share": "分享",
+      "shareFailed": "分享失敗，請改用下載。",
+      "again": "調整設定，再做一支",
+      "failedTitle": "影片沒有製作完成",
+      "failedText": "在 {percent}% 時中斷，設定都還在。可以直接再試一次；如果又中斷，改用 30 fps 或縮短影片長度。",
+      "retry": "重新製作",
+      "adjust": "調整設定",
+      "unsupportedTitle": "這個瀏覽器無法製作影片",
+      "unsupportedText": "預覽和設定仍可使用。要輸出影片，請改用 Chrome 94 或 iOS 16.4 以上的瀏覽器，並重新上傳路線檔。",
+      "insecureText": "製作影片需要安全連線（HTTPS）。預覽和設定仍可使用。",
+      "descriptions": {
+        "making": "正在逐格繪製影片",
+        "done": "影片做好了",
+        "failed": "製作過程中斷了"
+      }
+    },
+    "preview": {
+      "emptyTitle": "上傳路線，開始製作影片",
+      "emptyHint": "把 FIT 或 GPX 檔拖放到這裡",
+      "chooseFile": "選擇檔案",
+      "useDemo": "使用示範路線",
+      "canvasLabel": "影片預覽",
+      "attribution": "影像 © Esri・地形 AWS Terrain Tiles"
+    },
+    "playbar": {
+      "play": "播放",
+      "pause": "暫停",
+      "position": "播放位置",
+      "profileLabel": "行進段的海拔剖面"
+    },
+    "info": {
+      "title": "操作說明與資訊",
+      "close": "關閉說明",
+      "howTo": "{step}：怎麼做",
+      "startTitle": "從哪裡開始",
+      "startTip": "從路線開始，依序完成七個步驟，也可以直接跳到想調整的項目。",
+      "previewTitle": "預覽操作",
+      "previewText": "按播放鍵預覽，拖曳播放列跳到指定時間。",
+      "routeTitle": "路線資訊",
+      "routeDistance": "全長 {distance} km",
+      "routeElevation": "最高點 {elevation} m",
+      "routeSeparator": "，",
+      "formatsTitle": "支援格式",
+      "formatsText": "路線檔支援 FIT 與 GPX（或壓縮的 FIT）。製作影片需要 Chrome 94 或 iOS 16.4 以上的瀏覽器。",
+      "attributionTitle": "圖資來源",
+      "attributionText": "衛星影像來自 Esri World Imagery，地形來自 AWS Terrain Tiles。"
+    },
+    "labels": {
+      "distance": "距離",
+      "ascent": "爬升",
+      "time": "時間",
+      "avgPace": "平均配速",
+      "avgSpeed": "平均速度",
+      "avgHeartRate": "平均心率",
+      "maxElevation": "最高海拔",
+      "pace": "配速",
+      "speed": "速度",
+      "heartRate": "心率"
+    }
   }
 }

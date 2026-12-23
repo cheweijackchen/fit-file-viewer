@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { VideoFrameRenderer } from '@/lib/shareVideo/types'
-import { SETTLE_MS } from '@/lib/trailStory/playerController'
+import { FIRST_MAP_TIMEOUT_MS, SETTLE_MS } from '@/lib/trailStory/playerController'
 import { useTrailStoryPlayer } from './useTrailStoryPlayer'
 
 const size = {
@@ -9,8 +9,13 @@ const size = {
   height: 200,
 }
 
-function setup(disabled = false) {
-  const drawFrame = vi.fn()
+function setup(disabled = false, mapReady = true) {
+  const map = { ready: mapReady }
+  const drawFrame = vi.fn<VideoFrameRenderer['drawFrame']>((ctx) => {
+    if (map.ready) {
+      ctx.drawImage(document.createElement('canvas'), 0, 0, 100, 200, 0, 0, size.width, size.height)
+    }
+  })
   const renderer: VideoFrameRenderer = {
     durationMs: 1000,
     drawFrame,
@@ -20,6 +25,7 @@ function setup(disabled = false) {
     save: vi.fn(),
     scale: vi.fn(),
     restore: vi.fn(),
+    drawImage: vi.fn(),
   } as unknown as CanvasRenderingContext2D as never)
   const hook = renderHook(props => useTrailStoryPlayer({
     canvas,
@@ -35,6 +41,7 @@ function setup(disabled = false) {
   return {
     ...hook,
     drawFrame,
+    map,
     advance,
     lastDrawn,
   }
@@ -95,6 +102,34 @@ describe('useTrailStoryPlayer', () => {
     advance(1000)
     expect(drawFrame.mock.calls.length).toBeGreaterThan(5)
     advance(SETTLE_MS)
+    drawFrame.mockClear()
+    advance(1000)
+    expect(drawFrame).not.toHaveBeenCalled()
+  })
+
+  it('keeps retrying until the map first appears, then settles from there', () => {
+    const { result, advance, drawFrame, map } = setup(false, false)
+    act(() => result.current.seek(400))
+    advance(SETTLE_MS * 3)
+    drawFrame.mockClear()
+    advance(1000)
+    expect(drawFrame).toHaveBeenCalled()
+
+    map.ready = true
+    advance(SETTLE_MS - 1000)
+    drawFrame.mockClear()
+    advance(500)
+    expect(drawFrame).toHaveBeenCalled()
+    advance(2000)
+    drawFrame.mockClear()
+    advance(1000)
+    expect(drawFrame).not.toHaveBeenCalled()
+  })
+
+  it('gives up when the map never appears', () => {
+    const { result, advance, drawFrame } = setup(false, false)
+    act(() => result.current.seek(400))
+    advance(FIRST_MAP_TIMEOUT_MS + 1000)
     drawFrame.mockClear()
     advance(1000)
     expect(drawFrame).not.toHaveBeenCalled()

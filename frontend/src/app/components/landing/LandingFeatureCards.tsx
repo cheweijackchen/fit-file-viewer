@@ -38,6 +38,13 @@ const cardConfigs: CardConfig[] = [
     badgeColor: 'cyan',
     href: '/trail-map',
   },
+  {
+    key: 'trail-story',
+    image: null,
+    placeholderClass: classes.placeholderImage,
+    badgeColor: 'teal',
+    href: '/trail-story',
+  },
 ]
 
 export function LandingFeatureCards() {
@@ -78,7 +85,7 @@ export function LandingFeatureCards() {
           </Text>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12 sm:w-3/5 md:w-full mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 mt-12 sm:w-3/5 md:w-full mx-auto">
           {cardConfigs.map(card => (
             <Card
               key={card.key}

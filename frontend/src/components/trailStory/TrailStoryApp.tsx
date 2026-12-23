@@ -1,0 +1,297 @@
+'use client'
+
+import { Center, Loader, UnstyledButton } from '@mantine/core'
+import { Dropzone } from '@mantine/dropzone'
+import { useDisclosure, useMediaQuery } from '@mantine/hooks'
+import { notifications } from '@mantine/notifications'
+import clsx from 'clsx'
+import { useTranslations } from 'next-intl'
+import { useEffect, useEffectEvent, useState } from 'react'
+import { useTrailStoryCapability } from '@/hooks/trailStory/useTrailStoryCapability'
+import { useTrailStoryExport } from '@/hooks/trailStory/useTrailStoryExport'
+import { useTrailStoryLabels } from '@/hooks/trailStory/useTrailStoryLabels'
+import { useTrailStoryLeaveGuard } from '@/hooks/trailStory/useTrailStoryLeaveGuard'
+import { useTrailStoryPlayer } from '@/hooks/trailStory/useTrailStoryPlayer'
+import { useTrailStoryRenderer } from '@/hooks/trailStory/useTrailStoryRenderer'
+import { useTrailStoryRouteLoader } from '@/hooks/trailStory/useTrailStoryRouteLoader'
+import type { TrailStoryStep } from '@/store/trailStory/trailStorySlice'
+import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
+import { InfoPanel } from './InfoPanel'
+import { LeaveConfirmModal } from './LeaveConfirmModal'
+import { ExportStep } from './panel/export/ExportStep'
+import { SettingsPanel } from './panel/SettingsPanel'
+import { CameraStep } from './panel/steps/CameraStep'
+import { MapStep } from './panel/steps/MapStep'
+import { MediaStep } from './panel/steps/MediaStep'
+import { RouteStep } from './panel/steps/RouteStep'
+import { StyleStep } from './panel/steps/StyleStep'
+import { TimeStep } from './panel/steps/TimeStep'
+import { Playbar } from './playbar/Playbar'
+import { PreviewStage } from './preview/PreviewStage'
+import { StepNav } from './StepNav'
+import classes from './trailStory.module.scss'
+import { TrailStoryHeader } from './TrailStoryHeader'
+import { TrailStoryNavDrawer } from './TrailStoryNavDrawer'
+
+/** Matches Tailwind's `lg` breakpoint. */
+const DESKTOP_QUERY = '(min-width: 64em)'
+/** Canvas pixels per video pixel in the preview. Lower looks blurry and jagged, even on 1x screens. */
+const PREVIEW_SCALE = 0.6
+
+export function TrailStoryApp() {
+  const t = useTranslations('trail-story')
+  const isDesktop = useMediaQuery(DESKTOP_QUERY, true, { getInitialValueInEffect: false })
+  const [menuOpened, menu] = useDisclosure(false)
+  const [sheetTall, sheet] = useDisclosure(false)
+
+  const route = useTrailStoryStore.use.route()
+  const activeStep = useTrailStoryStore.use.activeStep()
+  const infoOpen = useTrailStoryStore.use.infoOpen()
+  const durationMs = useTrailStoryStore.use.durationMs()
+  const fps = useTrailStoryStore.use.fps()
+  const { setActiveStep, toggleStep, setInfoOpen, updateSettings } = useTrailStoryActions()
+
+  const loader = useTrailStoryRouteLoader()
+  const labels = useTrailStoryLabels()
+  const { data, template, renderer, isPending } = useTrailStoryRenderer(labels)
+  const capability = useTrailStoryCapability(fps)
+  const video = useTrailStoryExport({
+    template,
+    renderer,
+    activityName: route?.name ?? '',
+  })
+  const making = video.state.status === 'making'
+
+  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null)
+  const player = useTrailStoryPlayer({
+    canvas,
+    renderer,
+    size: template?.size ?? null,
+    scale: PREVIEW_SCALE,
+    resetKey: data,
+    disabled: making,
+  })
+
+  // Narrow screens start with the panel closed, so it does not cover the upload guide.
+  useEffect(() => {
+    if (!window.matchMedia(DESKTOP_QUERY).matches && !useTrailStoryStore.getState().route) {
+      setActiveStep(null)
+    }
+  }, [setActiveStep])
+
+  // On narrow screens the info sheet and the settings sheet share one place.
+  const panelStep = isDesktop || !infoOpen ? activeStep : null
+  const sheetOpen = !isDesktop && (infoOpen || panelStep !== null)
+
+  const leaveGuard = useTrailStoryLeaveGuard(making)
+
+  // The route step and the empty preview show the error themselves.
+  const notifyLoadError = useEffectEvent((message: string) => {
+    if (route && panelStep !== 'route') {
+      notifications.show({
+        color: 'orange',
+        message,
+      })
+    }
+  })
+  useEffect(() => {
+    if (loader.errorMessage) {
+      notifyLoadError(loader.errorMessage)
+    }
+  }, [loader.errorMessage])
+
+  // Says when making starts and ends, never each frame.
+  const status = video.state.status
+  const announcement = status === 'idle' ? '' : t(`export.descriptions.${status}`)
+  const notifyExportEnd = useEffectEvent((ended: 'done' | 'failed') => {
+    if (panelStep !== 'export') {
+      notifications.show({
+        color: ended === 'done' ? 'teal' : 'orange',
+        message: t(`export.descriptions.${ended}`),
+      })
+    }
+  })
+  useEffect(() => {
+    if (status === 'done' || status === 'failed') {
+      notifyExportEnd(status)
+    }
+  }, [status])
+
+  function handleSelectStep(step: TrailStoryStep) {
+    if (!isDesktop && infoOpen) {
+      setInfoOpen(false)
+      setActiveStep(step)
+      return
+    }
+    toggleStep(step)
+  }
+
+  function handleAdjust() {
+    video.reset()
+    setActiveStep('style')
+  }
+
+  function handleDrop(files: File[]) {
+    if (!making && files[0]) {
+      void loader.loadFile(files[0])
+    }
+  }
+
+  const sheetClass = 'max-lg:absolute max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-20 max-lg:h-(--sheet-h) max-lg:pt-6'
+
+  function renderStep(step: TrailStoryStep) {
+    switch (step) {
+      case 'route':
+        return <RouteStep loader={loader} />
+      case 'time':
+        return <TimeStep />
+      case 'style':
+        return <StyleStep />
+      case 'map':
+        return <MapStep />
+      case 'camera':
+        return <CameraStep />
+      case 'media':
+        return <MediaStep />
+      case 'export':
+        return (
+          <ExportStep
+            state={video.state}
+            support={capability.support}
+            unsupportedReason={capability.reason}
+            supports60={capability.supports60}
+            hasRoute={!!route}
+            ready={!!renderer && !isPending && !loader.loading}
+            durationMs={durationMs}
+            fps={fps}
+            onFpsChange={value => updateSettings({ fps: value })}
+            onStart={video.start}
+            onCancel={video.cancel}
+            onAdjust={handleAdjust}
+            onGoToRoute={() => setActiveStep('route')}
+          />
+        )
+    }
+  }
+
+  const exportDescription = panelStep === 'export' && announcement ? announcement : undefined
+
+  return (
+    <div className={clsx('flex h-dvh flex-col overflow-hidden', classes.root)}>
+      <TrailStoryHeader
+        isDesktop={isDesktop}
+        infoOpen={infoOpen}
+        locked={making}
+        onOpenMenu={menu.open}
+        onNavigate={leaveGuard.handleNavigate}
+        onToggleInfo={() => setInfoOpen(!infoOpen)}
+      />
+      <TrailStoryNavDrawer
+        opened={menuOpened}
+        isDesktop={isDesktop}
+        locked={making}
+        onClose={menu.close}
+        onNavigate={leaveGuard.handleNavigate}
+      />
+      <LeaveConfirmModal
+        opened={leaveGuard.confirming}
+        onStay={leaveGuard.stay}
+        onLeave={leaveGuard.leave}
+      />
+      <div
+        aria-live="polite"
+        data-testid="export-announcer"
+        className="sr-only"
+      >
+        {announcement}
+      </div>
+
+      <Dropzone
+        enablePointerEvents
+        activateOnClick={false}
+        activateOnKeyboard={false}
+        useFsAccessApi={false}
+        classNames={{
+          root: 'flex min-h-0 flex-1 flex-col rounded-none! border-0! bg-transparent! p-0! cursor-default!',
+          inner: 'flex min-h-0 flex-1 max-lg:flex-col',
+        }}
+        onDrop={handleDrop}
+      >
+        <StepNav
+          className="max-lg:order-last lg:order-first"
+          activeStep={panelStep}
+          locked={making}
+          onSelect={handleSelectStep}
+        />
+
+        <div
+          className={clsx(
+            'relative flex min-h-0 min-w-0 flex-1',
+            !sheetOpen && '[--sheet-h:0px]',
+            sheetOpen && (sheetTall ? '[--sheet-h:min(520px,85%,100%_-_72px)]' : '[--sheet-h:min(380px,60%,100%_-_72px)]'),
+          )}
+        >
+          {/* The sheet stops 72px short of the top: the playbar sits on it and must not cover the header. */}
+          {sheetOpen && (
+            <UnstyledButton
+              aria-label={sheetTall ? t('sheet.shrink') : t('sheet.grow')}
+              className="absolute! inset-x-0 bottom-[calc(var(--sheet-h)-24px)] z-30 flex! h-6 items-center justify-center"
+              onClick={sheet.toggle}
+            >
+              <span className="h-1 w-10 rounded-full bg-(--mantine-color-stone-5)" />
+            </UnstyledButton>
+          )}
+
+          {panelStep && (
+            <SettingsPanel
+              className={clsx('lg:w-80 lg:shrink-0 lg:border-0 lg:border-r lg:border-solid lg:border-(--ts-border)', sheetClass)}
+              step={panelStep}
+              description={exportDescription}
+              locked={making}
+              onStepChange={setActiveStep}
+            >
+              {renderStep(panelStep)}
+            </SettingsPanel>
+          )}
+
+          <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <PreviewStage
+              className="flex-1"
+              hasRoute={!!route}
+              loader={loader}
+              onCanvas={setCanvas}
+            />
+            {data && (
+              <Playbar
+                className="max-lg:absolute max-lg:inset-x-0 max-lg:bottom-(--sheet-h) max-lg:z-10"
+                data={data}
+                durationMs={durationMs}
+                compact={!isDesktop}
+                isPlaying={player.isPlaying}
+                disabled={making || !renderer}
+                getTime={player.getTime}
+                subscribeTime={player.subscribeTime}
+                onToggle={player.toggle}
+                onSeek={player.seek}
+              />
+            )}
+            {data && !renderer && (
+              <Center className="pointer-events-none absolute inset-0">
+                <Loader />
+              </Center>
+            )}
+          </main>
+
+          {infoOpen && (
+            <InfoPanel
+              className={clsx('lg:w-80 lg:shrink-0 lg:border-l', sheetClass)}
+              step={activeStep}
+              route={route}
+              onClose={() => setInfoOpen(false)}
+            />
+          )}
+        </div>
+      </Dropzone>
+    </div>
+  )
+}

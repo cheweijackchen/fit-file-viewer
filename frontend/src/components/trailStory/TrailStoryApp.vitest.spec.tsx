@@ -1,0 +1,187 @@
+import { notifications } from '@mantine/notifications'
+import { act, cleanup, fireEvent, screen } from '@testing-library/react'
+import type * as NextNavigation from 'next/navigation'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { TrailStoryExportState } from '@/hooks/trailStory/useTrailStoryExport'
+import { createDemoTrailRoute } from '@/lib/trailStory/demoRoute'
+import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
+import { renderWithProviders } from './testUtils'
+import { TrailStoryApp } from './TrailStoryApp'
+
+const mocks = vi.hoisted(() => ({
+  push: vi.fn(),
+  video: {
+    state: { status: 'idle' } as TrailStoryExportState,
+    start: vi.fn(),
+    cancel: vi.fn(),
+    reset: vi.fn(),
+  },
+  loader: {
+    loading: false,
+    errorMessage: null as string | null,
+    loadFile: vi.fn(),
+    loadDemo: vi.fn(),
+  },
+}))
+
+vi.mock('next/navigation', async importOriginal => ({
+  ...await importOriginal<typeof NextNavigation>(),
+  useRouter: () => ({ push: mocks.push }),
+  usePathname: () => '/en-US/trail-story',
+}))
+vi.mock('@mantine/notifications', () => ({ notifications: { show: vi.fn() } }))
+vi.mock('@/hooks/trailStory/useTrailStoryExport', () => ({
+  useTrailStoryExport: () => mocks.video,
+}))
+vi.mock('@/hooks/trailStory/useTrailStoryRouteLoader', () => ({
+  useTrailStoryRouteLoader: () => mocks.loader,
+}))
+vi.mock('@/hooks/trailStory/useTrailStoryRenderer', () => ({
+  useTrailStoryRenderer: () => ({
+    data: null,
+    template: null,
+    renderer: {},
+    isPending: false,
+  }),
+}))
+vi.mock('@/hooks/trailStory/useTrailStoryCapability', () => ({
+  useTrailStoryCapability: () => ({
+    support: 'supported',
+    reason: null,
+    supports60: true,
+  }),
+}))
+vi.mock('@/hooks/trailStory/useTrailStoryPlayer', () => ({
+  useTrailStoryPlayer: () => ({}),
+}))
+
+const MAKING: TrailStoryExportState = {
+  status: 'making',
+  progress: 0.5,
+  doneFrames: 5,
+  totalFrames: 10,
+}
+
+describe('TrailStoryApp', () => {
+  beforeEach(() => {
+    mocks.loader.loading = false
+    mocks.loader.errorMessage = null
+    mocks.video.state = { status: 'idle' }
+    vi.clearAllMocks()
+    const { actions } = useTrailStoryStore.getState()
+    actions.reset()
+    actions.setRoute(createDemoTrailRoute('Demo'))
+    actions.setActiveStep('export')
+  })
+
+  afterEach(() => {
+    act(() => cleanup())
+    vi.unstubAllGlobals()
+  })
+
+  const makeButton = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Make video' })
+  const announcer = () => screen.getByTestId('export-announcer')
+
+  it('allows making a video once the route is ready', () => {
+    renderApp()
+
+    expect(makeButton().disabled).toBe(false)
+  })
+
+  it('locks the make button while another file is being read', () => {
+    mocks.loader.loading = true
+    renderApp()
+
+    expect(makeButton().disabled).toBe(true)
+  })
+
+  it('notifies a rejected file when the route step is not showing', () => {
+    mocks.loader.errorMessage = 'Bad file'
+    renderApp()
+
+    expect(notifications.show).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ message: 'Bad file' }))
+  })
+
+  it('does not repeat an error the route step already shows', () => {
+    useTrailStoryStore.getState().actions.setActiveStep('route')
+    mocks.loader.errorMessage = 'Bad file'
+    renderApp()
+
+    expect(screen.getByRole('alert').textContent).toContain('Bad file')
+    expect(notifications.show).not.toHaveBeenCalled()
+  })
+
+  it('asks before the logo link leaves a video being made', async () => {
+    mocks.video.state = MAKING
+    renderApp()
+
+    const followed = fireEvent.click(screen.getByRole('link', { name: 'TrailKit' }))
+
+    expect(followed).toBe(false)
+    expect(mocks.push).not.toHaveBeenCalled()
+    fireEvent.click(await screen.findByRole('button', { name: 'Leave' }))
+    expect(mocks.push).toHaveBeenCalledOnce()
+    expect(mocks.push.mock.calls[0][0]).toBe('/en-US')
+  })
+
+  it('asks before a drawer link leaves a video being made, and can stay', async () => {
+    mocks.video.state = MAKING
+    renderApp()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Main menu' }))
+    fireEvent.click(await screen.findByRole('link', { name: 'Home' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep making' }))
+
+    expect(mocks.push).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Leave' })).toBeNull()
+  })
+
+  it('warns before closing or reloading only while making', () => {
+    mocks.video.state = MAKING
+    renderApp()
+    const whileMaking = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(whileMaking)
+
+    act(() => cleanup())
+    mocks.video.state = { status: 'idle' }
+    renderApp()
+    const afterwards = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(afterwards)
+
+    expect(whileMaking.defaultPrevented).toBe(true)
+    expect(afterwards.defaultPrevented).toBe(false)
+  })
+
+  it('announces the start without the per-frame progress', () => {
+    mocks.video.state = MAKING
+    renderApp()
+
+    expect(announcer().textContent).toBe('Drawing the video frame by frame')
+    expect(notifications.show).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['done', 'Your video is ready'],
+    ['failed', 'Video making was interrupted'],
+  ] as const)('announces and notifies "%s" while the panel is collapsed', (status, message) => {
+    useTrailStoryStore.getState().actions.setActiveStep(null)
+    mocks.video.state = status === 'done'
+      ? {
+        status,
+        file: new File([], 'a.mp4'),
+      }
+      : {
+        status,
+        progress: 0.5,
+      }
+    renderApp()
+
+    expect(announcer().textContent).toBe(message)
+    expect(notifications.show).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ message }))
+  })
+})
+
+function renderApp() {
+  // The header logo is desktop only.
+  renderWithProviders(<TrailStoryApp />, { wide: true })
+}

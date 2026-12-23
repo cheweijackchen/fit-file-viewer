@@ -1,12 +1,15 @@
 /** How long the frame keeps being redrawn after a pause / seek, so late map tiles still show up. */
 export const SETTLE_MS = 8000
 export const SETTLE_INTERVAL_MS = 100
+/** Longest the paused frame keeps retrying while the map has not been drawn yet (slow first load, or no map at all). */
+export const FIRST_MAP_TIMEOUT_MS = 60_000
 /** How often the low-frequency snapshot (`displayMs`) updates while playing. */
 export const DISPLAY_INTERVAL_MS = 250
 
 export interface PlayerTarget {
   durationMs: number;
-  draw: (tMs: number) => void;
+  /** `false` = the map is not on the frame yet; keep retrying. */
+  draw: (tMs: number) => boolean | void;
 }
 
 export interface PlayerSnapshot {
@@ -27,6 +30,8 @@ export function createPlayerController() {
   let settleStart: number | null = null
   let lastSettleDraw = 0
   let lastDisplay = 0
+  /** The current target has drawn its map at least once. */
+  let mapShown = false
   let snapshot: PlayerSnapshot = {
     isPlaying: false,
     displayMs: 0,
@@ -49,8 +54,14 @@ export function createPlayerController() {
   }
 
   function draw() {
-    if (target && !disabled && !hidden) {
-      target.draw(timeMs)
+    if (!target || disabled || hidden) {
+      return
+    }
+    const drawn = target.draw(timeMs) !== false
+    if (drawn && !mapShown) {
+      mapShown = true
+      // Its tiles still need the full settle time from here.
+      settleStart = null
     }
   }
 
@@ -87,7 +98,8 @@ export function createPlayerController() {
         lastSettleDraw = now
         draw()
       }
-      if (now - settleStart >= SETTLE_MS) {
+      // `draw` clears `settleStart` when the map first appears.
+      if (settleStart !== null && now - settleStart >= (mapShown ? SETTLE_MS : FIRST_MAP_TIMEOUT_MS)) {
         return
       }
     }
@@ -176,6 +188,7 @@ export function createPlayerController() {
     setTarget(next: PlayerTarget | null) {
       stop()
       target = next
+      mapShown = false
       if (next) {
         timeMs = Math.min(timeMs, next.durationMs)
         emitTime()
