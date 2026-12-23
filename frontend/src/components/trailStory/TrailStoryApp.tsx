@@ -169,7 +169,7 @@ export function TrailStoryApp() {
     }
   }
 
-  const sheetClass = 'max-lg:absolute max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-20 max-lg:h-(--sheet-h) max-lg:overflow-hidden max-lg:rounded-t-2xl max-lg:shadow-lg'
+  const sheetClass = 'max-lg:absolute max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-20 max-lg:h-(--sheet-h) max-lg:overflow-hidden max-lg:rounded-t-2xl'
 
   function renderStep(step: TrailStoryStep) {
     switch (step) {
