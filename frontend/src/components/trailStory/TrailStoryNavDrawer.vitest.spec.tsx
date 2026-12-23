@@ -28,7 +28,7 @@ describe('TrailStoryNavDrawer', () => {
     vi.unstubAllGlobals()
   })
 
-  it('links to home, the other tools and the project', () => {
+  it('links to home and the tools', () => {
     renderDrawer(true)
     const hrefs = screen.getAllByRole('link').map(link => link.getAttribute('href'))
 
@@ -39,7 +39,6 @@ describe('TrailStoryNavDrawer', () => {
       '/en-US/hiking-trail-planner',
       '/en-US/map',
       '/en-US/trail-story',
-      'https://github.com/cheweijackchen/trail-kit',
     ])
     expect(screen.queryByRole('radiogroup')).toBeNull()
   })

@@ -1,7 +1,6 @@
 'use client'
 
 import {
-  Divider,
   Drawer,
   NavLink,
   SegmentedControl,
@@ -10,7 +9,6 @@ import {
   useMantineColorScheme,
 } from '@mantine/core'
 import {
-  IconBrandGithub,
   IconFileAnalytics,
   IconHome,
   IconMap,
@@ -52,8 +50,6 @@ const TOOLS = [
     icon: IconVideo,
   },
 ] as const
-
-const GITHUB_URL = 'https://github.com/cheweijackchen/trail-kit'
 
 interface Props {
   opened: boolean;
@@ -123,24 +119,6 @@ export function TrailStoryNavDrawer({ opened, isDesktop, locked, onClose, onNavi
           onClick={(event: React.MouseEvent) => handleLinkClick(event, tool.href)}
         />
       ))}
-
-      <Divider my="sm" />
-      <Text
-        size="xs"
-        fw={700}
-        c="dimmed"
-        className="mb-1"
-      >
-        {t('project')}
-      </Text>
-      <NavLink
-        component="a"
-        href={GITHUB_URL}
-        target="_blank"
-        rel="noreferrer"
-        label={landing('footer.nav.resources.links.github')}
-        leftSection={<IconBrandGithub size={18} />}
-      />
 
       {!isDesktop && (
         <div className="mt-auto flex flex-col gap-3 pt-4">
