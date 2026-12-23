@@ -21,6 +21,7 @@
 | Peaks Tracker | `/peaks` | 台灣百岳追蹤器，含地圖、清單、進度統計 |
 | Trail Map | `/map` | MapLibre GL 向量地圖，含地形、衛星、GPX 上傳 |
 | Hiking Trail Planner | `/hiking-trail-planner` | 多天登山行程規劃工具，含路網圖、步速估算、IndexedDB 本地儲存 |
+| Trail Story | `/trail-story` | 把上傳的路線做成 3D 動畫影片，可調整樣式與鏡頭並輸出 MP4 |
 
 ### 功能文件
 
@@ -30,6 +31,7 @@
 - [Peaks Tracker](docs/features/peaks-tracker.md)
 - [Trail Map](docs/features/trail-map.md)
 - [Hiking Trail Planner](docs/features/hiking-trail-planner.md)
+- [Trail Story](docs/features/trail-story.md)
 - [路線資料整理規則](docs/features/hiking-trail-data-authoring.md)（步程示意圖 → `hiking-trails/*.ts`）
 - [分享影片 Flyover 模板](docs/features/share-video-flyover.md)（鏡頭規格、模板種類與候選設計稿）
 
