@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { formatShareDistanceKm, formatShareMeters } from '@/lib/shareImage/format'
 import type { TrailRoute } from '@/lib/trailStory/buildRoute'
 import type { TrailStoryStep } from '@/store/trailStory/trailStorySlice'
+import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { InfoSection } from './InfoSection'
 
 interface Props {
@@ -21,6 +22,10 @@ export function InfoPanel({ className, step, route, compact, onClose }: Props) {
   const t = useTranslations('trail-story.info')
   const steps = useTranslations('trail-story.steps')
   const stats = route?.data.stats
+  const baseMap = useTrailStoryStore.use.baseMap()
+  const terrainEnabled = useTrailStoryStore.use.terrainEnabled()
+  // The map without a route is always satellite imagery.
+  const sources = [t(`attribution.${route ? baseMap : 'satellite'}`), ...(terrainEnabled ? [t('attribution.terrain')] : [])]
 
   return (
     <aside
@@ -48,7 +53,7 @@ export function InfoPanel({ className, step, route, compact, onClose }: Props) {
           </InfoSection>
         )}
         <InfoSection title={t('formatsTitle')}>{t('formatsText')}</InfoSection>
-        <InfoSection title={t('attributionTitle')}>{t('attributionText')}</InfoSection>
+        <InfoSection title={t('attributionTitle')}>{sources.join(t('sourceSeparator'))}</InfoSection>
       </div>
     </aside>
   )

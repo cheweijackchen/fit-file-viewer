@@ -1,7 +1,7 @@
 'use client'
 
 import { useDebouncedValue } from '@mantine/hooks'
-import { useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { resolveShareColor, resolvePresetColor } from '@/lib/shareImage/resolveStyle'
 import type { ShareLabels } from '@/lib/shareImage/types'
@@ -13,6 +13,7 @@ import type { VideoFrameRenderer, VideoTemplate } from '@/lib/shareVideo/types'
 import {
   MARKER_SCALES,
   resolvePartSeconds,
+  resolveTerrainExaggeration,
   resolveTrailFonts,
   resolveTrailStatKeys,
   resolveTrailTemplateId,
@@ -51,11 +52,24 @@ export function useTrailStoryRenderer(labels: ShareLabels) {
     cameraDistance: s.cameraDistance,
     cameraPitchDeg: s.cameraPitchDeg,
     fps: s.fps,
+    baseMap: s.baseMap,
+    terrainEnabled: s.terrainEnabled,
+    terrainExaggeration: s.terrainExaggeration,
   })))
   const [settled] = useDebouncedValue(input, RENDERER_DEBOUNCE_MS)
   // Picking a route applies at once; only later tweaks wait.
   const current = settled.route === input.route ? settled : input
   const data = current.route?.data ?? null
+  const terrainExaggeration = resolveTerrainExaggeration(current)
+
+  // Belongs to the basemap it happened on: picking another one drops it.
+  const [failure, setFailure] = useState(false)
+  const [failureBaseMap, setFailureBaseMap] = useState(current.baseMap)
+  if (failureBaseMap !== current.baseMap) {
+    setFailureBaseMap(current.baseMap)
+    setFailure(false)
+  }
+  const handleBaseMapError = useCallback(() => setFailure(true), [])
 
   // By value, so a caller that builds the labels on every render does not rebuild the renderer.
   const labelsKey = JSON.stringify(labels)
@@ -104,6 +118,9 @@ export function useTrailStoryRenderer(labels: ShareLabels) {
       statsArrangement: placement.arrangement,
       statsPosition: placement.position,
       cameraMode: current.cameraMode,
+      baseMap: current.baseMap,
+      terrainExaggeration,
+      onBaseMapError: handleBaseMapError,
       cameraDistance: current.cameraDistance,
       cameraPitchDeg: current.cameraPitchDeg,
       trackWidthScale: TRACK_WIDTH_SCALES[current.trackWidthLevel],
@@ -116,7 +133,7 @@ export function useTrailStoryRenderer(labels: ShareLabels) {
     data, template, fonts, fontsKey, stableLabels, title,
     current.trackColor, current.statKeys, current.durationMs, current.timelineParts, current.travelPacing, current.statsArrangement, current.statsPosition,
     current.cameraMode, current.cameraDistance, current.cameraPitchDeg, current.trackWidthLevel, current.showRemainingRoute,
-    current.markerStyle, current.markerSizeLevel,
+    current.markerStyle, current.markerSizeLevel, current.baseMap, terrainExaggeration, handleBaseMapError,
   ])
 
   // A renderer may hold a WebGL map (pooled per route, so a quick rebuild reuses it).
@@ -128,6 +145,8 @@ export function useTrailStoryRenderer(labels: ShareLabels) {
     data,
     template,
     renderer,
+    /** Part of the chosen basemap could not be loaded. */
+    baseMapFailed: failure,
     /**
      * True while a change or its fonts have not reached the renderer yet; keep "make video" disabled meanwhile,
      * because the rebuild would abort the encode.

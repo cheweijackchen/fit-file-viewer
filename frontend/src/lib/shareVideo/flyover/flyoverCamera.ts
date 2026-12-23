@@ -76,6 +76,8 @@ export interface FlyoverCameraParams {
   travelProgressAt?: (tau: number) => number;
   /** Frame width / height (9 / 16 for the share video); decides how far the panorama must pull back. */
   aspect: number;
+  /** Vertical stretch of the map's terrain (0 = flat), for GPS altitudes used without `terrain`; absent = 1.5. */
+  terrainExaggeration?: number;
   /** Terrain heights for occlusion avoidance and aiming; absent = no avoidance (e.g. while the terrain is loading). */
   terrain?: ElevationSampler | null;
 }
@@ -198,6 +200,7 @@ function dampHeights(values: readonly number[], gridMs: number): number[] {
 export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params: FlyoverCameraParams): FlyoverCamera {
   const { durationMs, aspect } = params
   const terrain = params.terrain ?? null
+  const exaggeration = params.terrainExaggeration ?? TERRAIN_EXAGGERATION
   const cameraDistance = params.cameraDistance ?? FLYOVER_DEFAULT_CAMERA_DISTANCE
   const overhead = params.cameraMode === 'overhead'
   const followPitchDeg = overhead ? FLYOVER_PITCH.flat : (params.followPitchDeg ?? FLYOVER_PITCH.follow)
@@ -207,7 +210,9 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
   const route = buildFlyoverRoute(points)
   const { totalM } = route
 
-  const followDistanceM = getFollowDistanceM(totalM, cameraDistance)
+  // The camera follows a smoothed height, whose gap to the real ground grows with the exaggeration. Beyond the default
+  // stretch it backs off by the same factor, so the moving point stays where it is on screen.
+  const followDistanceM = getFollowDistanceM(totalM, cameraDistance) * Math.max(1, exaggeration / TERRAIN_EXAGGERATION)
   const { introEnd, travelEnd, outroEnd, flatTransitionEnd } = computeFlyoverSegments(durationMs, params.parts)
   const hasOutro = outroEnd > travelEnd
   const hasFlat = flatTransitionEnd > outroEnd
@@ -218,7 +223,7 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
   const stepM = totalM / (sampleCount - 1)
   const groundRaw = route.samples.map((_, k) => {
     const at = route.pointAt(k * stepM)
-    return terrain?.(at.lng, at.lat) ?? (at.altM * TERRAIN_EXAGGERATION)
+    return terrain?.(at.lng, at.lat) ?? (at.altM * exaggeration)
   })
   const ground = smoothGaussian(groundRaw, (FLYOVER_ALTITUDE_SMOOTH_RATIO * (sampleCount - 1)) / 4)
   const centerGround = ground.reduce((sum, g) => sum + g, 0) / sampleCount

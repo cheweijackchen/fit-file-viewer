@@ -5,4 +5,5 @@ export const SATELLITE_TILES =
 export const TERRARIUM_TILES =
   'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
 
+/** The default, and what every map outside Trail Story draws. */
 export const TERRAIN_EXAGGERATION = 1.5

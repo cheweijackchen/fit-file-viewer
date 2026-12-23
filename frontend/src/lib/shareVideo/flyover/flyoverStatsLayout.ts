@@ -1,5 +1,6 @@
 import type { ScrimPlan } from './flyoverOverlayKit'
 import type { FlyoverStatsState } from './flyoverStatsState'
+import { MAP_ATTRIBUTION_RESERVE } from './mapAttribution'
 import { fitFontSize, fitSharedFontSize, truncateText } from '../../shareImage/format'
 import type { StatReservation } from '../liveStats'
 import { fitFixedStatWidth, setFont } from './flyoverStatsText'
@@ -243,7 +244,12 @@ const NO_BOUNDS: StatsOffsetBounds = {
  * How far a stats block (its bounding box at the anchored position) can move before it leaves the frame (keeping
  * `FRAME_SAFE_PADDING`) or, moving up, touches the title (`titleBottom`; null = no title). Whole units, always containing 0.
  */
-export function statsOffsetBounds(box: StatsBox, titleBottom: number | null, size: { width: number; height: number; }): StatsOffsetBounds {
+export function statsOffsetBounds(
+  box: StatsBox,
+  titleBottom: number | null,
+  size: { width: number; height: number; },
+  bottomPadding = FRAME_SAFE_PADDING,
+): StatsOffsetBounds {
   const topLimit = titleBottom === null ? FRAME_SAFE_PADDING : Math.max(FRAME_SAFE_PADDING, titleBottom + TITLE_STATS_GAP)
   return {
     x: [
@@ -252,7 +258,7 @@ export function statsOffsetBounds(box: StatsBox, titleBottom: number | null, siz
     ],
     y: [
       Math.min(0, Math.ceil(topLimit - box.top)),
-      Math.max(0, Math.floor(size.height - FRAME_SAFE_PADDING - box.bottom)),
+      Math.max(0, Math.floor(size.height - bottomPadding - box.bottom)),
     ],
   }
 }
@@ -289,7 +295,7 @@ export function planOverlay(input: PlanInput): OverlayPlan {
   const anchored = layout === 'column'
     ? planColumnStats(input, isBottom(position) ? { bottomValueBaseline: size.height - BOTTOM_MARGIN } : { top: statsTop })
     : (position === 'bottom' ? planRowStats(input, null, size.height - BOTTOM_MARGIN) : planRowStats(input, statsTop + LABEL_SIZE, null))
-  const bounds = statsOffsetBounds(statsBox(input, anchored), titleBottom, size)
+  const bounds = statsOffsetBounds(statsBox(input, anchored), titleBottom, size, MAP_ATTRIBUTION_RESERVE)
   const stats = applyOffset(anchored, input.options.statsOffset, bounds)
   if (layout === 'column') {
     const first = stats[0]

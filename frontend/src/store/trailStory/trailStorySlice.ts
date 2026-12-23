@@ -6,6 +6,7 @@ import {
   clampCameraPitchDeg,
   clampDurationMs,
   clampLevel,
+  clampTerrainExaggeration,
   clampTimelineParts,
   DEFAULT_TRAIL_STORY_SETTINGS,
   type TrailStorySettings,
@@ -50,6 +51,7 @@ function sanitize(patch: Partial<TrailStorySettings>): Partial<TrailStorySetting
     ...(patch.trackWidthLevel !== undefined && { trackWidthLevel: clampLevel(patch.trackWidthLevel) }),
     ...(patch.markerSizeLevel !== undefined && { markerSizeLevel: clampLevel(patch.markerSizeLevel) }),
     ...(patch.cameraPitchDeg !== undefined && { cameraPitchDeg: clampCameraPitchDeg(patch.cameraPitchDeg) }),
+    ...(patch.terrainExaggeration !== undefined && { terrainExaggeration: clampTerrainExaggeration(patch.terrainExaggeration) }),
     ...(patch.statKeys && { statKeys: limitStatKeys(patch.statKeys) }),
   }
 }

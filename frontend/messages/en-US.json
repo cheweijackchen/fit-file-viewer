@@ -643,7 +643,7 @@
       "map": {
         "name": "Map",
         "description": "Basemap and terrain",
-        "tip": "The video uses a satellite basemap with 3D terrain."
+        "tip": "Satellite imagery shows the terrain itself; the standard map shows roads and place names. Turn 3D terrain off for a flat map."
       },
       "camera": {
         "name": "Camera",
@@ -777,9 +777,17 @@
       }
     },
     "map": {
-      "current": "Current map",
-      "fixed": "Satellite basemap + 3D terrain",
-      "comingSoon": "Other basemaps, terrain settings, peak markers, place names and contour lines are coming soon."
+      "comingSoon": "Peak markers, place names and contour lines are coming soon.",
+      "baseMap": "Basemap",
+      "baseMaps": {
+        "satellite": "Satellite",
+        "standard": "Standard"
+      },
+      "terrain": "3D terrain",
+      "exaggeration": "Terrain exaggeration",
+      "exaggerationNote": "1.0× is true to scale; higher makes the mountains taller.",
+      "flatNote": "The map is flat while 3D terrain is off.",
+      "loadFailed": "Part of the basemap did not load, so the picture may have gaps. Check your connection or switch to the other basemap."
     },
     "camera": {
       "control": "Camera control",
@@ -849,7 +857,6 @@
       "chooseFile": "Choose file",
       "close": "Close",
       "canvasLabel": "Video preview",
-      "attribution": "Imagery © Esri · Terrain: AWS Terrain Tiles",
       "emptyHintCompact": "Choose a FIT or GPX file from your phone",
       "canvasHelp": "While paused, arrow keys pan the map and the plus and minus keys zoom. This does not change the video.",
       "controlsLabel": "Map controls",
@@ -860,9 +867,18 @@
       "fullscreen": "Full screen",
       "exitFullscreen": "Exit full screen",
       "idleMapLabel": "Map of Taiwan",
-      "attributionImagery": "Imagery © Esri",
-      "attributionShort": "© Esri",
-      "attributionToggle": "Show or hide map data sources"
+      "attributionToggle": "Show or hide map data sources",
+      "sources": {
+        "satellite": "Imagery © Esri, Vantor, Earthstar Geographics, GIS User Community",
+        "standard": "Map © OpenStreetMap contributors · © OpenMapTiles · OpenFreeMap",
+        "terrain": "Terrain: Mapzen / AWS, USGS"
+      },
+      "shortSources": {
+        "satellite": "© Esri",
+        "standard": "© OpenStreetMap"
+      },
+      "sourceSeparator": " · ",
+      "attributionImagery": "Imagery © Esri"
     },
     "playbar": {
       "play": "Play",
@@ -885,7 +901,12 @@
       "formatsTitle": "Supported formats",
       "formatsText": "Route files: FIT and GPX (or a zipped FIT). Making a video needs Chrome 94 or later, or iOS 16.4 or later.",
       "attributionTitle": "Map data",
-      "attributionText": "Satellite imagery from Esri World Imagery, terrain from AWS Terrain Tiles."
+      "attribution": {
+        "satellite": "Satellite imagery: Powered by Esri. Sources: Esri, Vantor, Earthstar Geographics, and the GIS User Community.",
+        "standard": "Standard map: © OpenStreetMap contributors, © OpenMapTiles, served by OpenFreeMap.",
+        "terrain": "Terrain: AWS Terrain Tiles (Mapzen), with elevation data courtesy of the U.S. Geological Survey and others."
+      },
+      "sourceSeparator": " "
     },
     "labels": {
       "distance": "Distance",

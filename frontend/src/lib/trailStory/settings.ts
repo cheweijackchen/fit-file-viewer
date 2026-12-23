@@ -1,3 +1,4 @@
+import { TERRAIN_EXAGGERATION } from '@/lib/mapTiles'
 import type { ShareColor, ShareFonts, ShareRenderData } from '@/lib/shareImage/types'
 import {
   FLYOVER_DEFAULT_CAMERA_DISTANCE,
@@ -12,6 +13,7 @@ import { getFlyoverDefaultDurationMs } from '@/lib/shareVideo/flyover/flyoverTim
 import { hasTravelTimes } from '@/lib/shareVideo/flyover/travelPacing'
 import { getAvailableStatKeys, getDefaultStatKeys, limitStatKeys } from '@/lib/shareVideo/statSelection'
 import type {
+  FlyoverBaseMap,
   FlyoverCameraDistance,
   FlyoverCameraMode,
   FlyoverMarkerStyle,
@@ -62,6 +64,16 @@ export interface TrailStorySettings {
   /** Follow pitch in degrees from straight down; kept but unused while `cameraMode` is 'overhead'. */
   cameraPitchDeg: number;
   fps: TrailStoryFps;
+  baseMap: FlyoverBaseMap;
+  terrainEnabled: boolean;
+  /** Kept while the terrain is off, so switching it back on restores it. */
+  terrainExaggeration: number;
+}
+
+export const TERRAIN_EXAGGERATION_RANGE = {
+  min: 1,
+  max: 3,
+  step: 0.1,
 }
 
 function defaultPart(id: FlyoverPartId) {
@@ -101,6 +113,9 @@ export const DEFAULT_TRAIL_STORY_SETTINGS: TrailStorySettings = {
   cameraDistance: FLYOVER_DEFAULT_CAMERA_DISTANCE,
   cameraPitchDeg: FLYOVER_PITCH.follow,
   fps: 30,
+  baseMap: 'satellite',
+  terrainEnabled: true,
+  terrainExaggeration: TERRAIN_EXAGGERATION,
 }
 
 export const TRACK_WIDTH_SCALES: Record<TrailStoryLevel, number> = {
@@ -135,6 +150,20 @@ export function clampCameraPitchDeg(pitchDeg: number): number {
     return DEFAULT_TRAIL_STORY_SETTINGS.cameraPitchDeg
   }
   return Math.min(FLYOVER_FOLLOW_PITCH_RANGE.max, Math.max(FLYOVER_FOLLOW_PITCH_RANGE.min, Math.round(pitchDeg)))
+}
+
+export function clampTerrainExaggeration(value: number): number {
+  if (!Number.isFinite(value)) {
+    return DEFAULT_TRAIL_STORY_SETTINGS.terrainExaggeration
+  }
+  const { min, max } = TERRAIN_EXAGGERATION_RANGE
+  // One decimal, matching the slider step without floating point leftovers.
+  return Math.min(max, Math.max(min, Math.round(value * 10) / 10))
+}
+
+/** What the video engine takes: 0 = flat. */
+export function resolveTerrainExaggeration({ terrainEnabled, terrainExaggeration }: Pick<TrailStorySettings, 'terrainEnabled' | 'terrainExaggeration'>): number {
+  return terrainEnabled ? terrainExaggeration : 0
 }
 
 export function clampPartSeconds(id: FlyoverPartId, seconds: number): number {

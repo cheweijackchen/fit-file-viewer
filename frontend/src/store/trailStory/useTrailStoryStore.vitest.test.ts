@@ -118,3 +118,20 @@ describe('useTrailStoryStore', () => {
     expect(resolveTrailStatKeys(['avgHeartRate', 'distance'], data)).toEqual(['distance'])
   })
 })
+
+describe('map settings', () => {
+  it('keeps the terrain exaggeration within its range and remembers it while the terrain is off', () => {
+    const { updateSettings } = useTrailStoryStore.getState().actions
+    updateSettings({ terrainExaggeration: 9 })
+    expect(useTrailStoryStore.getState().terrainExaggeration).toBe(3)
+    updateSettings({ terrainExaggeration: 0.2 })
+    expect(useTrailStoryStore.getState().terrainExaggeration).toBe(1)
+    updateSettings({ terrainExaggeration: Number.NaN })
+    expect(useTrailStoryStore.getState().terrainExaggeration).toBe(1.5)
+    updateSettings({
+      terrainExaggeration: 2.3000000000000003,
+      terrainEnabled: false,
+    })
+    expect(useTrailStoryStore.getState().terrainExaggeration).toBe(2.3)
+  })
+})

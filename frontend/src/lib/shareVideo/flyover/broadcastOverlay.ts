@@ -15,7 +15,7 @@ import type { VideoContext2D } from '../types'
 const DESIGN_WIDTH = 405
 const MARGIN = 16
 const TOP = 20
-const BOTTOM = 36
+export const BROADCAST_BOTTOM = 36
 const MINIMAP_SIZE = 112
 const MINIMAP_PADDING = 14
 const MINIMAP_POINTS = 400
@@ -141,7 +141,7 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
       const barHeight = keyed.length > 0 ? 3 + 9 + barFont + 10 + 2 : 0
       const barBox: Box = {
         x: 0,
-        y: designHeight - BOTTOM - barHeight,
+        y: designHeight - BROADCAST_BOTTOM - barHeight,
         width: BAR_WIDTH,
         height: barHeight 
       }
@@ -172,7 +172,7 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
           } 
         }
         if (!bar) {
-          platePlan.box.y = designHeight - BOTTOM - height
+          platePlan.box.y = designHeight - BROADCAST_BOTTOM - height
         }
       }
       return {

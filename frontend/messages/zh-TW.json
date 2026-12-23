@@ -643,7 +643,7 @@
       "map": {
         "name": "地圖",
         "description": "底圖與地形",
-        "tip": "影片固定使用衛星底圖與 3D 地形。"
+        "tip": "衛星影像看得到地貌，標準地圖看得到道路與地名。不需要立體感時可以關閉 3D 地形。"
       },
       "camera": {
         "name": "鏡頭",
@@ -777,9 +777,17 @@
       }
     },
     "map": {
-      "current": "目前的地圖",
-      "fixed": "衛星底圖＋3D 地形",
-      "comingSoon": "其他底圖、地形設定、山峰標記、地名與等高線即將推出。"
+      "comingSoon": "山峰標記、地名與等高線即將推出。",
+      "baseMap": "底圖",
+      "baseMaps": {
+        "satellite": "衛星",
+        "standard": "標準地圖"
+      },
+      "terrain": "3D 地形",
+      "exaggeration": "地形誇張度",
+      "exaggerationNote": "1.0× 是實際比例，數字越大山看起來越高。",
+      "flatNote": "關閉 3D 地形時，地圖是平面。",
+      "loadFailed": "部分底圖沒有載入，畫面可能缺圖。請檢查網路，或改用另一種底圖。"
     },
     "camera": {
       "control": "鏡頭控制",
@@ -849,7 +857,6 @@
       "chooseFile": "選擇檔案",
       "close": "關閉",
       "canvasLabel": "影片預覽",
-      "attribution": "影像 © Esri・地形 AWS Terrain Tiles",
       "emptyHintCompact": "選擇手機裡的 FIT 或 GPX 檔",
       "canvasHelp": "暫停時可用方向鍵平移地圖、加號與減號鍵縮放，不影響輸出的影片。",
       "controlsLabel": "地圖控制",
@@ -860,9 +867,18 @@
       "fullscreen": "全螢幕",
       "exitFullscreen": "結束全螢幕",
       "idleMapLabel": "台灣地圖",
-      "attributionImagery": "影像 © Esri",
-      "attributionShort": "© Esri",
-      "attributionToggle": "顯示或收合圖資來源"
+      "attributionToggle": "顯示或收合圖資來源",
+      "sources": {
+        "satellite": "影像 © Esri, Vantor, Earthstar Geographics, GIS User Community",
+        "standard": "地圖 © OpenStreetMap contributors・© OpenMapTiles・OpenFreeMap",
+        "terrain": "地形 Mapzen / AWS, USGS"
+      },
+      "shortSources": {
+        "satellite": "© Esri",
+        "standard": "© OpenStreetMap"
+      },
+      "sourceSeparator": "・",
+      "attributionImagery": "影像 © Esri"
     },
     "playbar": {
       "play": "播放",
@@ -885,7 +901,12 @@
       "formatsTitle": "支援格式",
       "formatsText": "路線檔支援 FIT 與 GPX（或壓縮的 FIT）。製作影片需要 Chrome 94 或 iOS 16.4 以上的瀏覽器。",
       "attributionTitle": "圖資來源",
-      "attributionText": "衛星影像來自 Esri World Imagery，地形來自 AWS Terrain Tiles。"
+      "attribution": {
+        "satellite": "衛星影像：Powered by Esri，來源為 Esri, Vantor, Earthstar Geographics, and the GIS User Community。",
+        "standard": "標準地圖：© OpenStreetMap contributors、© OpenMapTiles，由 OpenFreeMap 提供。",
+        "terrain": "地形：AWS Terrain Tiles（Mapzen），高程資料來自美國地質調查局（USGS）等單位。"
+      },
+      "sourceSeparator": ""
     },
     "labels": {
       "distance": "距離",

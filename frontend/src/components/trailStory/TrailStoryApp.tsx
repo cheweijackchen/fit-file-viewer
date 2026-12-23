@@ -60,7 +60,7 @@ export function TrailStoryApp() {
 
   const loader = useTrailStoryRouteLoader()
   const labels = useTrailStoryLabels()
-  const { data, template, renderer, isPending } = useTrailStoryRenderer(labels)
+  const { data, template, renderer, isPending, baseMapFailed } = useTrailStoryRenderer(labels)
   const capability = useTrailStoryCapability(fps)
   const video = useTrailStoryExport({
     template,
@@ -110,6 +110,21 @@ export function TrailStoryApp() {
       notifyLoadError(loader.errorMessage)
     }
   }, [loader.errorMessage])
+
+  // The panel may be closed (or on another step) when the map fails.
+  const notifyMapError = useEffectEvent(() => {
+    if (panelStep !== 'map') {
+      notifications.show({
+        color: 'orange',
+        message: t('map.loadFailed'),
+      })
+    }
+  })
+  useEffect(() => {
+    if (baseMapFailed) {
+      notifyMapError()
+    }
+  }, [baseMapFailed])
 
   // Says when making starts and ends, never each frame.
   const status = video.state.status
@@ -190,7 +205,7 @@ export function TrailStoryApp() {
       case 'style':
         return <StyleStep />
       case 'map':
-        return <MapStep />
+        return <MapStep loadFailed={baseMapFailed} />
       case 'camera':
         return <CameraStep />
       case 'media':

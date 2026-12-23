@@ -141,6 +141,36 @@ Trail Story 是一個獨立頁面，把走過的路線做成 3D 動畫影片並�
 | 深色模式 | 只有介面與影片框外的地圖變暗，影片框內不變 | 輸出的影片不受介面深淺影響 |
 | 輸出選項 | 長寬比附小示意圖，畫質與影格率用 dropdown | 使用者決定 |
 
+### 底圖與地形
+
+| 設定 | 預設 | 範圍 |
+|---|---|---|
+| 底圖 | 衛星 | 衛星、標準地圖（[OpenFreeMap](https://openfreemap.org/) liberty） |
+| 3D 地形 | 開 | 開、關；關閉時地圖是平面 |
+| 地形誇張度 | 1.5× | 1–3×，間隔 0.1 |
+
+- **不做「混合」底圖**：它是衛星加道路與地名，跟之後的「地名」開關重疊
+- **誇張度同時套用在地圖、鏡頭地面高度與 DEM 取樣**
+  - DEM 快取存未放大的高度，每個 renderer 自己乘上誇張度
+  - 超過 1.5× 時，跟拍距離按同一比例拉遠：鏡頭跟的是平滑後的高度，跟實際地面的落差隨誇張度變大，不拉遠的話移動點會跑出畫面
+- **關閉地形時**：不載入高程、不做遮擋避讓、一律畫天空；衛星圖磚最多取到第 17 級（山區更細的圖磚只有「Map data not yet available」）
+- **標準地圖按固定的邏輯高度 960 排版**（`pixelRatio` 隨影片框高度調整），預覽和輸出的地名、道路大小才會一致
+- **切換底圖或地形時**，畫面先停在切換前的最後一格，新圖磚載完（最多 6 秒）才換，不會看到缺圖
+- **底圖載入失敗**：地圖面板顯示提示（面板沒開時用通知）；標準地圖樣式抓不到時，預覽維持衛星影像，輸出影片會失敗而不是改用衛星
+
+### 影片裡的圖資來源
+
+分享影片和 Trail Story 的每個 flyover 影格，最底部都有小字（`lib/shareVideo/flyover/mapAttribution.ts`）。標準地圖上墊半透明深色底。
+
+| 圖資 | 影片上的文字 | 依據 |
+|---|---|---|
+| 衛星影像 | Powered by Esri · Esri, Vantor, Earthstar Geographics, GIS User Community | [World_Imagery 服務的 copyrightText](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer?f=json)、[Esri 靜態地圖的標示要求](https://doc.arcgis.com/en/arcgis-online/reference/static-maps.htm) |
+| 標準地圖 | © OpenStreetMap contributors · © OpenMapTiles · OpenFreeMap | [OpenFreeMap](https://openfreemap.org/)、[OpenStreetMap](https://www.openstreetmap.org/copyright) |
+| 地形（開啟時） | Terrain: Mapzen, USGS | [Terrain Tiles 標示說明](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) |
+
+- **最底下 56px（1080 寬影片）保留給這幾行字**；「空拍數據」的統計資訊往下拖時，最多停在這條線上方
+- 輪播縮圖和沒有地圖的影片模板、分享圖片不加
+
 ## 第一版範圍
 
 | 步驟 | 第一版 | 第二版 |
@@ -148,7 +178,7 @@ Trail Story 是一個獨立頁面，把走過的路線做成 3D 動畫影片並�
 | 路線 | 上傳 FIT / GPX、示範路線 | |
 | 時間軸 | 影片長度 15–120 秒 | 調整或關閉段落、行進方式（已完成） |
 | 樣式 | 6 款模板、軌跡顏色、標題、統計資訊、線條粗細、顯示尚未走過的路線、移動標記（圓點、箭頭與大小）、字體 | 文字大小（自訂標記待規劃） |
-| 地圖 | 衛星底圖與 3D 地形（固定） | 切換底圖、地形設定、山峰標記、地名、等高線 |
+| 地圖 | 衛星底圖與 3D 地形 | 切換底圖、地形開關與誇張度（已完成）；山峰標記、地名、等高線 |
 | 鏡頭 | 自動運鏡、4 種距離、俯視跟隨 | 俯仰角拉桿（已完成） |
 | 媒體 | 顯示「即將推出」 | 不做，待規劃（照片、影片、標註） |
 | 製作輸出 | 9:16、1080p、30 / 60 fps 的 MP4 | 1:1 與 16:9、720p |

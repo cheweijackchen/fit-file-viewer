@@ -79,7 +79,9 @@ export type FlyoverCameraMode = 'auto' | 'overhead'
 /** Shape of the flyover's moving point; the arrow points along the direction of travel. */
 export type FlyoverMarkerStyle = 'dot' | 'arrow'
 
-/** Resolved (concrete) colors and fonts, same idea as ShareDrawOptions. */
+/** What the flyover map draws under the route: satellite imagery or a vector street map. */
+export type FlyoverBaseMap = 'satellite' | 'standard'
+
 /** The flyover parts around the travel; the travel itself takes whatever they leave. */
 export type FlyoverPartId = 'intro' | 'outro' | 'flat' | 'hold'
 /** Seconds of each of those parts; 0 = the part is left out. */
@@ -87,6 +89,7 @@ export type FlyoverPartSeconds = Record<FlyoverPartId, number>
 /** How the moving point advances: evenly along the route, or following the activity's own clock. */
 export type FlyoverTravelPacing = 'distance' | 'time'
 
+/** Resolved (concrete) colors and fonts, same idea as ShareDrawOptions. */
 export interface ShareVideoOptions {
   /** Travelled route, start dot and marker ring/glow. */
   trackColor: string;
@@ -118,6 +121,12 @@ export interface ShareVideoOptions {
   travelPacing?: FlyoverTravelPacing;
   /** Flyover templates only; absent = 'auto'. */
   cameraMode?: FlyoverCameraMode;
+  /** Flyover templates only; absent = 'satellite'. */
+  baseMap?: FlyoverBaseMap;
+  /** Flyover templates only: vertical stretch of the 3D terrain, 0 = flat; absent = 1.5. */
+  terrainExaggeration?: number;
+  /** Flyover templates only: part of the basemap (style or tiles) could not be loaded. */
+  onBaseMapError?: () => void;
   /** Flyover templates only: multiplies the route line widths; absent = 1. */
   trackWidthScale?: number;
   /** Flyover templates only: false hides the part of the route not travelled yet; absent = shown. */

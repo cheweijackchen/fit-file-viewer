@@ -1,14 +1,17 @@
-import type { JumpToOptions, Map as MapLibreMap, SkySpecification, StyleSpecification } from 'maplibre-gl'
+import type { JumpToOptions, LayerSpecification, Map as MapLibreMap, SkySpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl'
 import { FLYOVER_SKY, MAP_VERTICAL_FOV_RAD } from './constants'
+import { BASE_PREFIX, type VectorBaseStyle } from './flyoverBaseMap'
 import type { FlyoverFrame } from './flyoverCamera'
 import { lineWidthScale, toCameraPose } from './mapCamera'
 import { watchMapErrors } from './mapErrors'
 import { settleMap } from './mapSettle'
 import { SATELLITE_TILES, TERRAIN_EXAGGERATION, TERRARIUM_TILES } from '../../mapTiles'
+import type { FlyoverBaseMap } from '../types'
 
 const SOURCE_SATELLITE = 'flyover-satellite'
 const SOURCE_TERRAIN = 'flyover-terrain'
 const SOURCE_ROUTE = 'flyover-route'
+const LAYER_SATELLITE = 'flyover-satellite'
 const LAYER_BASE = 'flyover-route-base'
 const LAYER_PROGRESS = 'flyover-route-progress'
 
@@ -18,6 +21,32 @@ const BASE_LINE_WIDTH = 8
 const PROGRESS_LINE_WIDTH = 14
 const BASE_LINE_OPACITY = 0.55
 const TRANSPARENT = 'rgba(0, 0, 0, 0)'
+const SATELLITE_MAXZOOM = 19
+/**
+ * A flat map is seen from a few hundred meters above sea level, which asks for the finest tiles. In the mountains
+ * those only say "Map data not yet available", so a flat map stops earlier and scales up what exists.
+ */
+const FLAT_SATELLITE_MAXZOOM = 17
+
+function satelliteSource(exaggeration: number): SourceSpecification {
+  return {
+    type: 'raster',
+    tiles: [SATELLITE_TILES],
+    tileSize: 256,
+    maxzoom: exaggeration > 0 ? SATELLITE_MAXZOOM : FLAT_SATELLITE_MAXZOOM,
+  }
+}
+/**
+ * The standard map's labels and lines are sized in CSS pixels. The map is laid out as if the video frame were this
+ * tall, so preview and export (different canvas sizes) show the same labels, readable on a phone.
+ */
+const STANDARD_FRAME_CSS_HEIGHT = 960
+/** A basemap or terrain change shows after this long even if some of its tiles are still on their way. */
+const HOLD_TIMEOUT_MS = 6000
+
+function pixelRatioFor(baseMap: FlyoverBaseMap, lineHeight: number): number {
+  return baseMap === 'standard' ? Math.min(2, Math.max(0.5, lineHeight / STANDARD_FRAME_CSS_HEIGHT)) : 1
+}
 
 export interface FlyoverMapColors {
   /** Travelled part of the route. */
@@ -46,11 +75,15 @@ export interface FlyoverMapParams {
   routeStyle?: FlyoverRouteStyle;
   /** Draws the sky and the horizon fog; absent = neither. */
   sky?: boolean;
+  /** The standard (vector) basemap; absent = satellite imagery. */
+  baseStyle?: VectorBaseStyle | null;
+  /** Vertical stretch of the 3D terrain, 0 = flat; absent = `TERRAIN_EXAGGERATION`. */
+  terrainExaggeration?: number;
   /** Where the camera starts (the first frame), to avoid loading tiles of the wrong place first. */
   initial: FlyoverFrame;
   width: number;
   height: number;
-  /** Satellite + terrain only, no route source or layers (a map that only exists to warm the tile cache). */
+  /** Basemap + terrain only, no route source or layers (a map that only exists to warm the tile cache). */
   withoutRoute?: boolean;
 }
 
@@ -61,8 +94,21 @@ export interface FlyoverMapHandle {
   setRouteStyle: (style: FlyoverRouteStyle) => void;
   /** Shows / hides the sky and horizon fog without rebuilding the map. */
   setSky: (visible: boolean) => void;
+  /** Switches the basemap (null = satellite). */
+  setBaseMap: (style: VectorBaseStyle | null) => void;
+  /** The basemap in `canvas`, which lags behind `setBaseMap` while `isHolding`. */
+  shownBaseMap: () => FlyoverBaseMap;
   /**
-   * Resizes the map (and thus its canvas, `pixelRatio` is 1) if needed. `lineHeight` = height of the video frame the
+   * true while `canvas` is still the picture from before a basemap or terrain change, so that a half-loaded map is never
+   * shown. `project` already answers for the new map.
+   */
+  isHolding: () => boolean;
+  /** Vertical stretch of the 3D terrain; 0 = flat. */
+  setTerrain: (exaggeration: number) => void;
+  /** Called when tiles of the current basemap fail, at once if some already have. */
+  setBaseMapErrorListener: (listener: (() => void) | null) => void;
+  /**
+   * Resizes the map (and thus its canvas, `width` x `height`) if needed. `lineHeight` = height of the video frame the
    * line widths are sized for; absent = the whole map.
    */
   setSize: (width: number, height: number, lineHeight?: number) => void;
@@ -91,7 +137,23 @@ export function progressGradient(progress: number, color: string): unknown {
   return ['step', ['line-progress'], color, stop, TRANSPARENT]
 }
 
-export function buildStyle({ route, colors, withoutRoute, sky, routeStyle = DEFAULT_ROUTE_STYLE }: Pick<FlyoverMapParams, 'route' | 'colors' | 'withoutRoute' | 'routeStyle' | 'sky'>): StyleSpecification {
+function satelliteLayer(visible: boolean): LayerSpecification {
+  return {
+    id: LAYER_SATELLITE,
+    type: 'raster',
+    source: SOURCE_SATELLITE,
+    ...(!visible && { layout: { visibility: 'none' } }),
+    paint: { 'raster-fade-duration': 0 },
+  }
+}
+
+/**
+ * Layer order: standard map, satellite (on top of it, hidden while the standard map shows), then the route. Further
+ * overlays (names, contours…) go right below the route.
+ */
+export function buildStyle({
+  route, colors, withoutRoute, sky, baseStyle, terrainExaggeration = TERRAIN_EXAGGERATION, routeStyle = DEFAULT_ROUTE_STYLE,
+}: Pick<FlyoverMapParams, 'route' | 'colors' | 'withoutRoute' | 'routeStyle' | 'sky' | 'baseStyle' | 'terrainExaggeration'>): StyleSpecification {
   const routeSources = withoutRoute
     ? {}
     : {
@@ -145,13 +207,11 @@ export function buildStyle({ route, colors, withoutRoute, sky, routeStyle = DEFA
       delay: 0 
     },
     ...(sky && { sky: FLYOVER_SKY }),
+    ...(baseStyle?.glyphs && { glyphs: baseStyle.glyphs }),
+    ...(baseStyle?.sprite && { sprite: baseStyle.sprite }),
     sources: {
-      [SOURCE_SATELLITE]: {
-        type: 'raster',
-        tiles: [SATELLITE_TILES],
-        tileSize: 256,
-        maxzoom: 19,
-      },
+      ...baseStyle?.sources,
+      [SOURCE_SATELLITE]: satelliteSource(terrainExaggeration),
       [SOURCE_TERRAIN]: {
         type: 'raster-dem',
         encoding: 'terrarium',
@@ -162,18 +222,16 @@ export function buildStyle({ route, colors, withoutRoute, sky, routeStyle = DEFA
       ...routeSources,
     },
     layers: [
-      {
-        id: 'flyover-satellite',
-        type: 'raster',
-        source: SOURCE_SATELLITE,
-        paint: { 'raster-fade-duration': 0 }
-      },
+      ...(baseStyle?.layers ?? []),
+      satelliteLayer(!baseStyle),
       ...(withoutRoute ? [] : routeLayers()),
     ],
-    terrain: {
-      source: SOURCE_TERRAIN,
-      exaggeration: TERRAIN_EXAGGERATION 
-    },
+    ...(terrainExaggeration > 0 && {
+      terrain: {
+        source: SOURCE_TERRAIN,
+        exaggeration: terrainExaggeration 
+      } 
+    }),
   } as StyleSpecification
 }
 
@@ -191,8 +249,9 @@ function waitForLoad(map: MapLibreMap, timeoutMs: number, signal?: AbortSignal):
 }
 
 /**
- * An off-screen MapLibre map (satellite + 3D terrain + the route) whose canvas the flyover template copies
- * into the video frame. `pixelRatio` is 1 so the canvas is exactly `width x height`.
+ * An off-screen MapLibre map (basemap + 3D terrain + the route) whose canvas the flyover template copies
+ * into the video frame. With satellite imagery `pixelRatio` is 1, so the canvas is exactly `width x height`; the
+ * standard map uses `pixelRatioFor`, and its canvas can differ by a rounded pixel.
  */
 export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortSignal, loadTimeoutMs = 10_000): Promise<FlyoverMapHandle> {
   const { Map: MapLibre } = await import('maplibre-gl')
@@ -204,8 +263,10 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
   const container = document.createElement('div')
   container.setAttribute('aria-hidden', 'true')
   container.style.cssText = 'position:fixed;left:-100000px;top:0;pointer-events:none;'
-  container.style.width = `${params.width}px`
-  container.style.height = `${params.height}px`
+  let baseMap: FlyoverBaseMap = params.baseStyle ? 'standard' : 'satellite'
+  let pixelRatio = pixelRatioFor(baseMap, params.height)
+  container.style.width = `${params.width / pixelRatio}px`
+  container.style.height = `${params.height / pixelRatio}px`
   document.body.appendChild(container)
 
   let map: MapLibreMap
@@ -215,7 +276,7 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
       style: buildStyle(params),
       interactive: false,
       attributionControl: false,
-      pixelRatio: 1,
+      pixelRatio,
       fadeDuration: 0,
       maxPitch: 85,
       // The camera is placed by absolute position (see render). With the default, MapLibre re-derives the center
@@ -242,7 +303,19 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
   let colors = params.colors
   let routeStyle = params.routeStyle ?? DEFAULT_ROUTE_STYLE
   let skyVisible = params.sky ?? false
-  const errors = watchMapErrors(map)
+  let exaggeration = params.terrainExaggeration ?? TERRAIN_EXAGGERATION
+  /** The last complete picture, shown while a basemap or terrain change loads. */
+  let held: { canvas: HTMLCanvasElement; baseMap: FlyoverBaseMap; since: number; } | null = null
+  let baseStyle = params.baseStyle ?? null
+  let baseFailed = false
+  let onBaseError: (() => void) | null = null
+  const errors = watchMapErrors(map, (sourceId) => {
+    const current = baseMap === 'satellite' ? sourceId === SOURCE_SATELLITE : sourceId.startsWith(BASE_PREFIX)
+    if (current) {
+      baseFailed = true
+      onBaseError?.()
+    }
+  })
   /** Where the last render put the camera. */
   let appliedCamera: JumpToOptions = {}
 
@@ -250,7 +323,7 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
     if (params.withoutRoute) {
       return
     }
-    const scale = (lineHeight / REFERENCE_HEIGHT_PX) * altitudeScale * routeStyle.widthScale
+    const scale = (lineHeight / REFERENCE_HEIGHT_PX) * altitudeScale * routeStyle.widthScale / pixelRatio
     map.setPaintProperty(LAYER_BASE, 'line-width', BASE_LINE_WIDTH * scale)
     map.setPaintProperty(LAYER_PROGRESS, 'line-width', PROGRESS_LINE_WIDTH * scale)
   }
@@ -262,6 +335,66 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
     } catch (error) {
       console.warn('Could not read the terrain height', error)
       return null
+    }
+  }
+
+  function setBaseLayersVisible(visible: boolean) {
+    for (const layer of baseStyle?.layers ?? []) {
+      map.setLayoutProperty(layer.id, 'visibility', visible ? 'visible' : 'none')
+    }
+  }
+
+  /** Adds the standard map under the satellite imagery, or shows it again. */
+  function showStandard(style: VectorBaseStyle) {
+    if (baseStyle) {
+      setBaseLayersVisible(true)
+      return
+    }
+    baseStyle = style
+    if (style.glyphs) {
+      map.setGlyphs(style.glyphs)
+    }
+    if (style.sprite) {
+      map.setSprite(style.sprite as string)
+    }
+    for (const [id, source] of Object.entries(style.sources)) {
+      map.addSource(id, source)
+    }
+    for (const layer of style.layers) {
+      map.addLayer(layer, LAYER_SATELLITE)
+    }
+  }
+
+  /** Keeps a copy of the picture before something that empties the map until new tiles arrive. */
+  function hold(shown: FlyoverBaseMap) {
+    if (held) {
+      held.since = performance.now()
+      return
+    }
+    const source = map.getCanvas()
+    const canvas = document.createElement('canvas')
+    canvas.width = source.width
+    canvas.height = source.height
+    const ctx = canvas.getContext('2d')
+    if (!ctx) {
+      return
+    }
+    ctx.drawImage(source, 0, 0)
+    held = {
+      canvas,
+      baseMap: shown,
+      since: performance.now(),
+    }
+  }
+
+  function releaseWhenLoaded() {
+    if (!held) {
+      return
+    }
+    const sources = baseMap === 'satellite' ? [SOURCE_SATELLITE] : Object.keys(baseStyle?.sources ?? {})
+    const loaded = () => map.areTilesLoaded() && sources.every(id => map.isSourceLoaded(id))
+    if (performance.now() - held.since >= HOLD_TIMEOUT_MS || loaded()) {
+      held = null
     }
   }
 
@@ -294,6 +427,8 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
       map.setPaintProperty(LAYER_PROGRESS, 'line-gradient', progressGradient(frame.progress, colors.track))
     }
     map.redraw()
+    // After the redraw, which is what requests the new tiles.
+    releaseWhenLoaded()
   }
 
   function reapplyAfterFailure(): boolean {
@@ -315,7 +450,10 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
   render(params.initial)
 
   return {
-    canvas: map.getCanvas(),
+    get canvas() {
+      return held?.canvas ?? map.getCanvas()
+    },
+    isHolding: () => held !== null,
     setColors(next) {
       if (next.track === colors.track && next.base === colors.base) {
         return
@@ -348,8 +486,53 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
       skyVisible = visible
       map.setSky(visible ? FLYOVER_SKY : undefined as unknown as SkySpecification)
     },
+    setBaseMap(style) {
+      const next: FlyoverBaseMap = style ? 'standard' : 'satellite'
+      if (next === baseMap) {
+        return
+      }
+      hold(baseMap)
+      baseMap = next
+      baseFailed = false
+      if (style) {
+        showStandard(style)
+      } else {
+        setBaseLayersVisible(false)
+      }
+      map.setLayoutProperty(LAYER_SATELLITE, 'visibility', style ? 'none' : 'visible')
+    },
+    shownBaseMap: () => held?.baseMap ?? baseMap,
+    setTerrain(next) {
+      if (next === exaggeration) {
+        return
+      }
+      hold(baseMap)
+      const flatChanged = (next > 0) !== (exaggeration > 0)
+      exaggeration = next
+      // A source cannot change its zoom limit, so it is replaced.
+      if (flatChanged) {
+        map.removeLayer(LAYER_SATELLITE)
+        map.removeSource(SOURCE_SATELLITE)
+        map.addSource(SOURCE_SATELLITE, satelliteSource(next))
+        map.addLayer(satelliteLayer(baseMap === 'satellite'), params.withoutRoute ? undefined : LAYER_BASE)
+      }
+      map.setTerrain(next > 0 ? {
+        source: SOURCE_TERRAIN,
+        exaggeration: next 
+      } : null)
+      // MapLibre moves the center up to the new terrain, and the next camera would be computed from there.
+      map.setCenterElevation(0)
+    },
+    setBaseMapErrorListener(listener) {
+      onBaseError = listener
+      if (baseFailed) {
+        listener?.()
+      }
+    },
     setSize(nextWidth, nextHeight, nextLineHeight = nextHeight) {
-      const resized = nextWidth !== width || nextHeight !== height
+      const nextRatio = pixelRatioFor(baseMap, nextLineHeight)
+      const ratioChanged = nextRatio !== pixelRatio
+      const resized = ratioChanged || nextWidth !== width || nextHeight !== height
       if (!resized && nextLineHeight === lineHeight) {
         return
       }
@@ -357,8 +540,12 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
       height = nextHeight
       lineHeight = nextLineHeight
       if (resized) {
-        container.style.width = `${width}px`
-        container.style.height = `${height}px`
+        pixelRatio = nextRatio
+        container.style.width = `${width / pixelRatio}px`
+        container.style.height = `${height / pixelRatio}px`
+        if (ratioChanged) {
+          map.setPixelRatio(pixelRatio)
+        }
         map.resize()
       }
       applyLineWidths()
@@ -372,12 +559,17 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
     },
     groundAt,
     render,
-    settle: timeoutMs => settleMap(map, timeoutMs, disposal.signal, reapplyAfterFailure),
+    async settle(timeoutMs) {
+      await settleMap(map, timeoutMs, disposal.signal, reapplyAfterFailure)
+      // An exported frame is always the current map, settled or timed out.
+      held = null
+    },
     project(lng, lat) {
       const point = map.project([lng, lat])
+      // Canvas pixels, not the map's CSS pixels.
       return {
-        x: point.x,
-        y: point.y 
+        x: point.x * pixelRatio,
+        y: point.y * pixelRatio 
       }
     },
     dispose() {

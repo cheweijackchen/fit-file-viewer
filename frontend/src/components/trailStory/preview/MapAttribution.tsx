@@ -7,12 +7,14 @@ import { useState } from 'react'
 
 interface Props {
   className?: string;
+  /** The provider's name, shown while collapsed. */
+  shortText: string;
   /** Every source of the map on screen. */
   text: string;
 }
 
-/** Collapsed to the provider's name, which Esri requires to stay on the map; a click shows every source. */
-export function MapAttribution({ className, text }: Props) {
+/** Collapsed to the provider's name, which Esri and OpenStreetMap require to stay on the map; a click shows every source. */
+export function MapAttribution({ className, shortText, text }: Props) {
   const t = useTranslations('trail-story.preview')
   const [expanded, setExpanded] = useState(false)
 
@@ -21,13 +23,13 @@ export function MapAttribution({ className, text }: Props) {
       aria-expanded={expanded}
       title={t('attributionToggle')}
       className={clsx(
-        'flex! h-6 items-center rounded-sm! px-1.5! text-[10px]! text-(--ts-muted)!',
+        'flex! min-h-6 max-w-[calc(100%-1rem)] items-center text-right rounded-sm! px-1.5! text-[10px]! text-(--ts-muted)!',
         'bg-[color-mix(in_srgb,var(--ts-surface)_70%,transparent)]! hover:bg-(--ts-surface)!',
         className,
       )}
       onClick={() => setExpanded(value => !value)}
     >
-      {expanded ? text : t('attributionShort')}
+      {expanded ? text : shortText}
     </UnstyledButton>
   )
 }

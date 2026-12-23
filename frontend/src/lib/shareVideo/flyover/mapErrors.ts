@@ -17,13 +17,14 @@ interface ErrorMap {
  * With a listener MapLibre no longer logs errors itself, so they are logged here, one per source and kind: a tile
  * server that is down fails hundreds of tiles.
  */
-export function watchMapErrors(map: ErrorMap) {
+export function watchMapErrors(map: ErrorMap, onSourceError?: (sourceId: string) => void) {
   let failed = false
   const logged = new Set<string>()
   map.on('error', ({ error, sourceId }) => {
     // Applying the camera again only helps with tiles; other errors could repeat on every redraw.
     if (sourceId !== undefined) {
       failed = true
+      onSourceError?.(sourceId)
     }
     const kind = sourceId === undefined ? error?.message : (error?.status ?? error?.name)
     const key = `${sourceId}|${kind}`

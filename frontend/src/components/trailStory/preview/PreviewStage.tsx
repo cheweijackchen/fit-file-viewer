@@ -15,6 +15,7 @@ import type { StageView } from '@/lib/shareVideo/types'
 import { computeViewLimits, rotateView, zoomView } from '@/lib/trailStory/freeView'
 import type { OrientationListener } from '@/lib/trailStory/playerController'
 import { computeStageLayout, type StageLayout } from '@/lib/trailStory/stageLayout'
+import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { EmptyRouteCard } from './EmptyRouteCard'
 import { MapAttribution } from './MapAttribution'
 import { PreviewControls } from './PreviewControls'
@@ -74,6 +75,11 @@ export function PreviewStage({
 }: Props) {
   const t = useTranslations('trail-story.preview')
   const { ref, width, height } = useElementSize()
+  const pickedBaseMap = useTrailStoryStore.use.baseMap()
+  const terrainEnabled = useTrailStoryStore.use.terrainEnabled()
+  // The map without a route is always satellite imagery, without terrain.
+  const baseMap = hasRoute ? pickedBaseMap : 'satellite'
+  const sources = [t(`sources.${baseMap}`), ...(terrainEnabled ? [t('sources.terrain')] : [])]
   const helpId = useId()
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null)
   const layout = useMemo(() => computeStageLayout({
@@ -213,7 +219,8 @@ export function PreviewStage({
       {(hasRoute || idleMap) && (
         // Above the sheet, and above the playbar once a route is loaded.
         <MapAttribution
-          text={t(hasRoute ? 'attribution' : 'attributionImagery')}
+          shortText={t(`shortSources.${baseMap}`)}
+          text={hasRoute ? sources.join(t('sourceSeparator')) : t('attributionImagery')}
           className={clsx(
             'absolute! right-2',
             hasRoute ? 'bottom-[calc(var(--sheet-h,0px)+5.25rem)]' : 'bottom-[calc(var(--sheet-h,0px)+0.5rem)]',
