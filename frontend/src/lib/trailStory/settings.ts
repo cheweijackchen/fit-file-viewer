@@ -47,7 +47,7 @@ export interface TrailStorySettings {
 
 export const DEFAULT_TRAIL_STORY_SETTINGS: TrailStorySettings = {
   durationMs: getFlyoverDefaultDurationMs(0),
-  templateId: 'flyoverStats',
+  templateId: 'flyover',
   trackColor: {
     kind: 'preset',
     id: 'brand',
@@ -61,7 +61,7 @@ export const DEFAULT_TRAIL_STORY_SETTINGS: TrailStorySettings = {
   title: '',
   statKeys: null,
   statsArrangement: 'row',
-  statsPosition: 'top',
+  statsPosition: 'bottom',
   cameraMode: 'auto',
   cameraDistance: FLYOVER_DEFAULT_CAMERA_DISTANCE,
   fps: 30,
