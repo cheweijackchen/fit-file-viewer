@@ -1,0 +1,50 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { createDemoTrailRoute } from '@/lib/trailStory/demoRoute'
+import { resolveTrailStatKeys } from '@/lib/trailStory/settings'
+import { useTrailStoryStore } from './useTrailStoryStore'
+
+const get = () => useTrailStoryStore.getState()
+
+describe('useTrailStoryStore', () => {
+  beforeEach(() => get().actions.reset())
+
+  it('keeps settings but takes the new route title and length', () => {
+    get().actions.updateSettings({
+      templateId: 'flyoverHud',
+      title: 'mine',
+      durationMs: 90_000,
+    })
+    get().actions.setRoute(createDemoTrailRoute('Demo'))
+    expect(get()).toMatchObject({
+      templateId: 'flyoverHud',
+      title: 'Demo',
+      durationMs: 15_000,
+    })
+  })
+
+  it('collapses the panel when the open step is picked again', () => {
+    get().actions.toggleStep('style')
+    expect(get().activeStep).toBe('style')
+    get().actions.toggleStep('style')
+    expect(get().activeStep).toBeNull()
+  })
+
+  it('clamps out-of-range settings', () => {
+    get().actions.updateSettings({
+      durationMs: 1,
+      trackWidthLevel: 9 as 5,
+      markerSizeLevel: 0 as 1,
+    })
+    expect(get()).toMatchObject({
+      durationMs: 15_000,
+      trackWidthLevel: 5,
+      markerSizeLevel: 1,
+    })
+  })
+
+  it('uses the route defaults until stats are picked, and drops unavailable ones', () => {
+    const { data } = createDemoTrailRoute('Demo')
+    expect(resolveTrailStatKeys(null, data)).toEqual(['distance', 'ascent', 'duration'])
+    expect(resolveTrailStatKeys(['avgHeartRate', 'distance'], data)).toEqual(['distance'])
+  })
+})

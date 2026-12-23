@@ -1,0 +1,126 @@
+'use client'
+
+import { useDebouncedValue } from '@mantine/hooks'
+import { useEffect, useMemo } from 'react'
+import { useShallow } from 'zustand/react/shallow'
+import { resolveShareColor, resolvePresetColor } from '@/lib/shareImage/resolveStyle'
+import type { ShareLabels } from '@/lib/shareImage/types'
+import { resolveVideoStyle } from '@/lib/shareVideo/resolveVideoStyle'
+import { limitStatKeys } from '@/lib/shareVideo/statSelection'
+import { resolveStatsPlacement, STATS_LAYOUTS } from '@/lib/shareVideo/statsPosition'
+import { VIDEO_TEMPLATES } from '@/lib/shareVideo/templates'
+import type { VideoFrameRenderer, VideoTemplate } from '@/lib/shareVideo/types'
+import {
+  MARKER_SCALES,
+  resolveTrailFonts,
+  resolveTrailStatKeys,
+  resolveTrailTemplateId,
+  TRACK_WIDTH_SCALES,
+} from '@/lib/trailStory/settings'
+import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
+import { useTrailStoryFontsReady } from './useTrailStoryFontsReady'
+
+/** Typing and slider drags rebuild the renderer only once they settle. */
+export const RENDERER_DEBOUNCE_MS = 200
+
+/**
+ * The template and renderer for the current route and settings. Both are null without a route (the renderer also
+ * until the fonts are loaded). Call it once, at page level, and hand the result to the player and export hooks.
+ */
+export function useTrailStoryRenderer(labels: ShareLabels) {
+  const input = useTrailStoryStore(useShallow(s => ({
+    route: s.route,
+    durationMs: s.durationMs,
+    templateId: s.templateId,
+    trackColor: s.trackColor,
+    trackWidthLevel: s.trackWidthLevel,
+    showRemainingRoute: s.showRemainingRoute,
+    markerStyle: s.markerStyle,
+    markerSizeLevel: s.markerSizeLevel,
+    fontFamily: s.fontFamily,
+    showTitle: s.showTitle,
+    title: s.title,
+    statKeys: s.statKeys,
+    statsArrangement: s.statsArrangement,
+    statsPosition: s.statsPosition,
+    cameraMode: s.cameraMode,
+    cameraDistance: s.cameraDistance,
+    fps: s.fps,
+  })))
+  const [settled] = useDebouncedValue(input, RENDERER_DEBOUNCE_MS)
+  // Picking a route applies at once; only later tweaks wait.
+  const current = settled.route === input.route ? settled : input
+  const data = current.route?.data ?? null
+
+  // By value, so a caller that builds the labels on every render does not rebuild the renderer.
+  const labelsKey = JSON.stringify(labels)
+  const stableLabels = useMemo(() => JSON.parse(labelsKey) as ShareLabels, [labelsKey])
+
+  const fonts = useMemo(() => {
+    if (!data) {
+      return null
+    }
+    const base = resolveVideoStyle().fonts
+    const mono = getComputedStyle(document.body).getPropertyValue('--font-jetbrains-mono').trim()
+    return resolveTrailFonts(current.fontFamily, base, mono)
+  }, [data, current.fontFamily])
+
+  const title = current.showTitle ? current.title.trim() || null : null
+  const sampleText = `${title ?? ''}${Object.values(stableLabels).join('')}`
+  const fontsKey = useTrailStoryFontsReady(fonts, sampleText)
+
+  const templateId = data ? resolveTrailTemplateId(current.templateId, data) : null
+  const template = useMemo<VideoTemplate | null>(() => (
+    templateId
+      ? {
+        ...VIDEO_TEMPLATES[templateId],
+        fps: current.fps,
+      }
+      : null
+  ), [templateId, current.fps])
+
+  const renderer = useMemo<VideoFrameRenderer | null>(() => {
+    if (!data || !template || !fonts || fontsKey === null) {
+      return null
+    }
+    const placement = resolveStatsPlacement(STATS_LAYOUTS, current.statsArrangement, current.statsPosition)
+    return template.createRenderer(data, {
+      ...resolveVideoStyle(),
+      fonts,
+      trackColor: resolveShareColor(current.trackColor),
+      textColor: resolvePresetColor('white'),
+      labels: stableLabels,
+      title,
+      background: { kind: 'dark' },
+      statKeys: limitStatKeys(resolveTrailStatKeys(current.statKeys, data), template.maxStats),
+      durationMs: current.durationMs,
+      statsArrangement: placement.arrangement,
+      statsPosition: placement.position,
+      cameraMode: current.cameraMode,
+      cameraDistance: current.cameraDistance,
+      trackWidthScale: TRACK_WIDTH_SCALES[current.trackWidthLevel],
+      showRemainingRoute: current.showRemainingRoute,
+      markerStyle: current.markerStyle,
+      markerScale: MARKER_SCALES[current.markerSizeLevel],
+    })
+    // `fontsKey` is a dependency on purpose: newly loaded fonts need new text measurements.
+  }, [
+    data, template, fonts, fontsKey, stableLabels, title,
+    current.trackColor, current.statKeys, current.durationMs, current.statsArrangement, current.statsPosition,
+    current.cameraMode, current.cameraDistance, current.trackWidthLevel, current.showRemainingRoute,
+    current.markerStyle, current.markerSizeLevel,
+  ])
+
+  // A renderer may hold a WebGL map (pooled per route, so a quick rebuild reuses it).
+  useEffect(() => () => {
+    renderer?.dispose?.()
+  }, [renderer])
+
+  return {
+    data,
+    template,
+    renderer,
+    /** True while a change has not reached the renderer yet; keep "make video" disabled meanwhile. */
+    isPending: current !== input && Object.entries(input).some(([key, value]) => current[key as keyof typeof input] !== value),
+  }
+}
