@@ -136,6 +136,26 @@ export type VideoRequirement = 'track' | 'elevation'
 
 export type VideoContext2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 
+/** A camera orbiting a ground point, like the flyover's own (see FlyoverCameraState); the ground height is looked up. */
+export interface StageView {
+  target: { lng: number; lat: number; };
+  distanceM: number;
+  bearingDeg: number;
+  /** Degrees from straight down. */
+  pitchDeg: number;
+  aimOffsetDeg: number;
+}
+
+/** A canvas larger than the video frame: the map fills all of it, the frame is the part that gets exported. Canvas pixels. */
+export interface VideoStage {
+  width: number;
+  height: number;
+  /** Has the template's aspect ratio and shares its center with the stage. */
+  frame: { x: number; y: number; width: number; height: number; };
+  /** Looks around freely instead of through the video's camera; title and stats are then left out. */
+  view?: StageView | null;
+}
+
 export interface VideoFrameRenderer {
   /** Total length this renderer was built for. */
   durationMs: number;
@@ -159,6 +179,13 @@ export interface VideoFrameRenderer {
   loadThumbnail?: () => Promise<void>;
   /** Cheap stand-in for `drawFrame(ctx, durationMs)` used for carousel thumbnails (no heavy resources). */
   drawThumbnail?: (ctx: VideoContext2D) => void;
+  /**
+   * Preview only: draws `tMs` with the map filling the whole stage. Inside `stage.frame` the picture matches `drawFrame`.
+   * `ctx` must be untransformed. Returns false while the map is not available yet (a placeholder was drawn).
+   */
+  drawStage?: (ctx: VideoContext2D, tMs: number, stage: VideoStage) => boolean;
+  /** The video's own camera at `tMs`, as the starting point for a free `VideoStage.view`. */
+  viewAt?: (tMs: number) => StageView;
   /** Releases resources held by the renderer (e.g. a WebGL map). The renderer may be drawn again afterwards. */
   dispose?: () => void;
 }

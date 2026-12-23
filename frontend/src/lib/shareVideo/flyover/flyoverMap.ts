@@ -1,4 +1,5 @@
 import type { JumpToOptions, Map as MapLibreMap, StyleSpecification } from 'maplibre-gl'
+import { MAP_VERTICAL_FOV_RAD } from './constants'
 import type { FlyoverFrame } from './flyoverCamera'
 import { lineWidthScale, toCameraPose } from './mapCamera'
 import { watchMapErrors } from './mapErrors'
@@ -56,8 +57,15 @@ export interface FlyoverMapHandle {
   setColors: (colors: FlyoverMapColors) => void;
   /** Changes line widths / visibility of the remaining route without rebuilding the map. */
   setRouteStyle: (style: FlyoverRouteStyle) => void;
-  /** Resizes the map (and thus its canvas, `pixelRatio` is 1) if needed. */
-  setSize: (width: number, height: number) => void;
+  /**
+   * Resizes the map (and thus its canvas, `pixelRatio` is 1) if needed. `lineHeight` = height of the video frame the
+   * line widths are sized for; absent = the whole map.
+   */
+  setSize: (width: number, height: number, lineHeight?: number) => void;
+  /** Vertical field of view (radians) if it changed; takes effect for the cameras rendered afterwards. */
+  setVerticalFov: (fovRad: number) => void;
+  /** Terrain height the map currently draws at a coordinate; null without terrain. */
+  groundAt: (lng: number, lat: number) => number | null;
   /** Applies the frame (camera + travelled share) and renders synchronously. */
   render: (frame: FlyoverFrame) => void;
   /** Re-renders until all tiles and terrain are loaded, or `timeoutMs` passed. Resolves either way. */
@@ -221,6 +229,8 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
 
   let width = params.width
   let height = params.height
+  let lineHeight = params.height
+  let fovRad = MAP_VERTICAL_FOV_RAD
   let lastProgress = -1
   let altitudeScale = 1
   const disposal = new AbortController()
@@ -234,7 +244,7 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
     if (params.withoutRoute) {
       return
     }
-    const scale = (height / REFERENCE_HEIGHT_PX) * altitudeScale * routeStyle.widthScale
+    const scale = (lineHeight / REFERENCE_HEIGHT_PX) * altitudeScale * routeStyle.widthScale
     map.setPaintProperty(LAYER_BASE, 'line-width', BASE_LINE_WIDTH * scale)
     map.setPaintProperty(LAYER_PROGRESS, 'line-width', PROGRESS_LINE_WIDTH * scale)
   }
@@ -315,17 +325,29 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
         map.setPaintProperty(LAYER_BASE, 'line-opacity', next.showRemaining ? BASE_LINE_OPACITY : 0)
       }
     },
-    setSize(nextWidth, nextHeight) {
-      if (nextWidth === width && nextHeight === height) {
+    setSize(nextWidth, nextHeight, nextLineHeight = nextHeight) {
+      const resized = nextWidth !== width || nextHeight !== height
+      if (!resized && nextLineHeight === lineHeight) {
         return
       }
       width = nextWidth
       height = nextHeight
-      container.style.width = `${width}px`
-      container.style.height = `${height}px`
-      map.resize()
+      lineHeight = nextLineHeight
+      if (resized) {
+        container.style.width = `${width}px`
+        container.style.height = `${height}px`
+        map.resize()
+      }
       applyLineWidths()
     },
+    setVerticalFov(next) {
+      if (next === fovRad) {
+        return
+      }
+      fovRad = next
+      map.setVerticalFieldOfView((next * 180) / Math.PI)
+    },
+    groundAt: (lng, lat) => map.queryTerrainElevation([lng, lat]),
     render,
     settle: timeoutMs => settleMap(map, timeoutMs, disposal.signal, reapplyAfterFailure),
     project(lng, lat) {

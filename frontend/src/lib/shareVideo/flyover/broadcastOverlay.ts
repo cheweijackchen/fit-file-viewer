@@ -1,7 +1,7 @@
 import { type Box, decimateIndices, fitMinimap, pickInkColor, type Point, shrinkToFit, slantedPlate, walkedUpTo } from './broadcastGeometry'
 import { FLYOVER_BROADCAST_MAX_STATS } from './constants'
 import type { FlyoverOverlay, FlyoverOverlayFactory } from './flyoverOverlay'
-import { createOverlaySampler, projectTrack, roundedRectPath } from './flyoverOverlayKit'
+import { canvasScale, createOverlaySampler, projectTrack, roundedRectPath } from './flyoverOverlayKit'
 import { overlayShadeColor, overlayTextColor, setFont } from './flyoverStatsText'
 import { withAlpha } from '../../shareImage/color'
 import { formatShareDuration, truncateText } from '../../shareImage/format'
@@ -296,8 +296,7 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
         ctx.scale(p.scale, p.scale)
         ctx.textBaseline = 'alphabetic'
         // Shadow blur ignores the transform: scale it by canvas / video width like the kit's text shadow (preview canvases are smaller).
-        const canvasWidth = ctx.canvas?.width
-        const shadowScale = p.scale * (typeof canvasWidth === 'number' && canvasWidth > 0 ? canvasWidth / size.width : 1)
+        const shadowScale = p.scale * canvasScale(ctx, size.width)
         ctx.shadowColor = shadowColor
         ctx.shadowBlur = SHADOW_BLUR * shadowScale
         ctx.shadowOffsetY = SHADOW_OFFSET_Y * shadowScale

@@ -36,13 +36,31 @@ export function drawScrim(ctx: VideoContext2D, scrim: ScrimPlan, options: ShareV
   ctx.fillRect(scrim.cx - scrim.radius, scrim.cy - scrim.radius, scrim.radius * 2, scrim.radius * 2)
 }
 
+/** Canvas width of the video frame, for contexts where the frame is only part of the canvas. */
+const frameWidths = new WeakMap<VideoContext2D, number>()
+
+/** Runs `draw` with the video frame declared to be `frameWidth` canvas pixels wide instead of the whole canvas. */
+export function withFrameWidth(ctx: VideoContext2D, frameWidth: number, draw: () => void) {
+  frameWidths.set(ctx, frameWidth)
+  try {
+    draw()
+  } finally {
+    frameWidths.delete(ctx)
+  }
+}
+
+/** Canvas pixels per video unit (preview canvases are smaller than the video). */
+export function canvasScale(ctx: VideoContext2D, videoWidth: number): number {
+  const width = frameWidths.get(ctx) ?? ctx.canvas?.width
+  return typeof width === 'number' && width > 0 ? width / videoWidth : 1
+}
+
 /**
  * Sets the drop shadow every overlay text uses. Shadow blur ignores the transform, so it follows the canvas / video
  * width ratio (preview canvases are smaller). Call inside `ctx.save()` / `ctx.restore()`.
  */
 export function applyTextShadow(ctx: VideoContext2D, options: ShareVideoOptions, videoWidth: number) {
-  const canvasWidth = ctx.canvas?.width
-  const scale = typeof canvasWidth === 'number' && canvasWidth > 0 ? canvasWidth / videoWidth : 1
+  const scale = canvasScale(ctx, videoWidth)
   ctx.shadowColor = overlayShadeColor(options, SHADOW_ALPHA)
   ctx.shadowBlur = SHADOW_BLUR * scale
   ctx.shadowOffsetY = SHADOW_OFFSET_Y * scale

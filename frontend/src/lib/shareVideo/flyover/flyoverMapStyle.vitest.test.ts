@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { MAP_VERTICAL_FOV_RAD } from './constants'
 import { buildStyle, createFlyoverMap } from './flyoverMap'
 
 const setPaintProperty = vi.fn()
+const setVerticalFieldOfView = vi.fn()
+const resize = vi.fn()
 
 vi.mock('maplibre-gl', () => ({
   Map: class {
@@ -12,6 +15,7 @@ vi.mock('maplibre-gl', () => ({
     }
 
     setPaintProperty = setPaintProperty
+    setVerticalFieldOfView = setVerticalFieldOfView
     getCanvas() {
       return document.createElement('canvas')
     }
@@ -22,7 +26,7 @@ vi.mock('maplibre-gl', () => ({
 
     jumpTo() {}
     redraw() {}
-    resize() {}
+    resize = resize
     remove() {}
   },
 }))
@@ -94,6 +98,41 @@ describe('flyover route style', () => {
     setPaintProperty.mockClear()
     map.setRouteStyle(thick)
     expect(setPaintProperty).not.toHaveBeenCalled()
+    map.dispose()
+  })
+})
+
+describe('flyover viewport', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('leaves MapLibre alone while the viewport keeps its defaults', async () => {
+    const map = await createFlyoverMap(params)
+    setPaintProperty.mockClear()
+
+    map.setSize(params.width, params.height)
+    map.setVerticalFov(MAP_VERTICAL_FOV_RAD)
+
+    expect(setVerticalFieldOfView).not.toHaveBeenCalled()
+    expect(resize).not.toHaveBeenCalled()
+    expect(setPaintProperty).not.toHaveBeenCalled()
+    map.dispose()
+  })
+
+  it('applies a stage viewport once and sizes the lines by the frame height', async () => {
+    const map = await createFlyoverMap(params)
+    setPaintProperty.mockClear()
+
+    for (let i = 0; i < 2; i++) {
+      map.setSize(1200, 1000, 960)
+      map.setVerticalFov(1)
+    }
+
+    expect(resize).toHaveBeenCalledTimes(1)
+    expect(setVerticalFieldOfView.mock.calls).toEqual([[180 / Math.PI]])
+    expect(setPaintProperty.mock.calls).toEqual([
+      ['flyover-route-base', 'line-width', 4],
+      ['flyover-route-progress', 'line-width', 7],
+    ])
     map.dispose()
   })
 })

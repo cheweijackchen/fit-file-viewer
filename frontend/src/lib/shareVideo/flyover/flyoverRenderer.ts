@@ -1,15 +1,18 @@
-import { FLYOVER_PRELOAD_POINT_TIMEOUT_MS, FLYOVER_PRELOAD_STEP_MS } from './constants'
+import { FLYOVER_PRELOAD_POINT_TIMEOUT_MS, FLYOVER_PRELOAD_STEP_MS, MAP_VERTICAL_FOV_RAD } from './constants'
 import { type ElevationSampler, type LoadedElevation, loadElevationSampler } from './demSampler'
 import { computeFlatView, lngLatToViewPixel, loadSatelliteBackdrop } from './flatView'
 import { createFlyoverCamera, type FlyoverFrame } from './flyoverCamera'
 import { createFlyoverMap, type FlyoverMapHandle, type FlyoverMapParams } from './flyoverMap'
 import { createMapPool, type MapLease } from './flyoverMapPool'
 import type { FlyoverOverlayFactory } from './flyoverOverlay'
+import { withFrameWidth } from './flyoverOverlayKit'
+import { toCameraPose } from './mapCamera'
 import { drawMarkerShape, screenHeading } from './markerDraw'
 import type { FlyoverTrackPoint } from './route'
 import { drawRouteThumbnail } from './routeThumbnail'
+import { freeViewCamera, isAheadOfCamera, stageVerticalFovRad } from './stageView'
 import type { ShareRenderData } from '../../shareImage/types'
-import type { ShareVideoOptions, VideoContext2D, VideoFrameRenderer } from '../types'
+import type { ShareVideoOptions, StageView, VideoContext2D, VideoFrameRenderer, VideoStage } from '../types'
 
 /** Longest wait for tiles / terrain of one exported frame; after that the frame is drawn as it is. */
 export const FLYOVER_FRAME_SETTLE_TIMEOUT_MS = 5000
@@ -77,6 +80,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
     size,
     durationMs: camera.durationMs
   })
+  let terrain: ElevationSampler | null = null
   let terrainRequested = false
   let terrainFailure: unknown = null
   const routeLngLat = data.trackPoints.map(p => [p.lng, p.lat] as [number, number])
@@ -113,6 +117,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
     }
     terrainRequested = true
     return loading.then(({ sampler }) => {
+      terrain = sampler
       camera = buildCamera(sampler)
     }, (error: unknown) => {
       terrainFailure = error
@@ -159,7 +164,8 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
     })
   }
 
-  function drawMarker(ctx: VideoContext2D, map: FlyoverMapHandle, frame: FlyoverFrame, scale: number) {
+  /** `toUnits` maps map canvas pixels to video units: `(pixel - x|y) * scale`. */
+  function drawMarker(ctx: VideoContext2D, map: FlyoverMapHandle, frame: FlyoverFrame, toUnits: { x: number; y: number; scale: number; }) {
     const alpha = frame.markerAlpha
     if (alpha <= 0.01) {
       return
@@ -170,8 +176,8 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
     ctx.save()
     ctx.globalAlpha = alpha
     drawMarkerShape(ctx, {
-      x: point.x * scale,
-      y: point.y * scale,
+      x: (point.x - toUnits.x) * toUnits.scale,
+      y: (point.y - toUnits.y) * toUnits.scale,
       style: markerStyle,
       scale: markerScale,
       headingRad: markerStyle === 'arrow' ? arrowHeading(map.project, distanceM, frame.camera.bearingDeg) : 0,
@@ -179,6 +185,74 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
       ring: options.trackColor,
     })
     ctx.restore()
+  }
+
+  function drawOverlay(ctx: VideoContext2D, tMs: number, { progress, markerAlpha, camera: { bearingDeg } }: FlyoverFrame) {
+    overlay?.draw(ctx, tMs, {
+      progress,
+      bearingDeg,
+      markerAlpha,
+    })
+  }
+
+  /** The ready map, or null after making sure the terrain and the map (`width` x `height`) are on their way. */
+  function requestMap(width: number, height: number): FlyoverMapHandle | null {
+    if (!terrainRequested && !terrainFailure) {
+      ensureTerrain().catch((error: unknown) => {
+        console.error('Flyover terrain could not be loaded; the camera will not avoid hills', error)
+      })
+    }
+    const handle = lease?.handle ?? null
+    if (!handle && !failed) {
+      ensureMap(width, height).catch(() => undefined)
+    }
+    return handle
+  }
+
+  /**
+   * Renders `frame` on the shared map. Every caller states the whole viewport: another renderer (or a stage draw) may
+   * have left the map with a different one.
+   */
+  function renderMap(map: FlyoverMapHandle, frame: FlyoverFrame, { width, height, lineHeight = height, fovRad = MAP_VERTICAL_FOV_RAD }: { width: number; height: number; lineHeight?: number; fovRad?: number; }) {
+    map.setColors(colors)
+    map.setRouteStyle(routeStyle)
+    map.setSize(width, height, lineHeight)
+    map.setVerticalFov(fovRad)
+    map.render(frame)
+  }
+
+  /** Draws in video units inside the stage's frame, clipped to it. */
+  function inFrame(ctx: VideoContext2D, { frame }: VideoStage, draw: () => void) {
+    ctx.save()
+    ctx.translate(frame.x, frame.y)
+    ctx.scale(frame.width / size.width, frame.height / size.height)
+    ctx.beginPath()
+    ctx.rect(0, 0, size.width, size.height)
+    ctx.clip()
+    withFrameWidth(ctx, frame.width, draw)
+    ctx.restore()
+  }
+
+  /** The video's frame at `tMs`, seen from `view` instead of the video's camera. */
+  function freeViewFrame(map: FlyoverMapHandle, view: StageView, tMs: number): FlyoverFrame {
+    const video = camera.frameAt(tMs)
+    const groundAt = (lng: number, lat: number) => terrain?.(lng, lat) ?? map.groundAt(lng, lat)
+    return {
+      ...freeViewCamera(view, groundAt, video.camera.target.altM),
+      progress: video.progress,
+      // The video's terrain fade belongs to its own camera.
+      markerAlpha: 1,
+    }
+  }
+
+  /** false when the marker is behind a free view's camera (its projection would be meaningless). */
+  function isMarkerAhead(map: FlyoverMapHandle, frame: FlyoverFrame): boolean {
+    const at = camera.route.pointAt(frame.progress * camera.totalM)
+    const altM = terrain?.(at.lng, at.lat) ?? map.groundAt(at.lng, at.lat) ?? at.altM
+    return isAheadOfCamera(toCameraPose(frame.camera, frame.camera.target.altM), {
+      ...at,
+      altM,
+    })
   }
 
   let backdrop: HTMLCanvasElement | null = null
@@ -256,40 +330,81 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
       // Map pixels = the canvas being drawn on (preview is smaller than the export).
       const width = ctx.canvas.width
       const height = ctx.canvas.height
-      if (!terrainRequested && !terrainFailure) {
-        ensureTerrain().catch((error: unknown) => {
-          console.error('Flyover terrain could not be loaded; the camera will not avoid hills', error)
-        })
-      }
-      const handle = lease?.handle
+      const handle = requestMap(width, height)
       if (!handle) {
-        if (!failed) {
-          ensureMap(width, height).catch(() => undefined)
-        }
         drawPlaceholder(ctx)
-        const { progress, markerAlpha, camera: { bearingDeg } } = camera.frameAt(tMs)
-        overlay?.draw(ctx, tMs, {
-          progress,
-          bearingDeg,
-          markerAlpha,
-        })
+        drawOverlay(ctx, tMs, camera.frameAt(tMs))
         return
       }
       const frame = camera.frameAt(tMs)
-      handle.setColors(colors)
-      handle.setRouteStyle(routeStyle)
-      handle.setSize(width, height)
-      handle.render(frame)
+      renderMap(handle, frame, {
+        width,
+        height,
+      })
       // The map canvas can have transparent gaps (tiles not loaded yet); never show the previous frame through them.
       ctx.fillStyle = options.backgroundColors.dark
       ctx.fillRect(0, 0, size.width, size.height)
       ctx.drawImage(handle.canvas, 0, 0, width, height, 0, 0, size.width, size.height)
-      drawMarker(ctx, handle, frame, size.width / width)
-      overlay?.draw(ctx, tMs, {
-        progress: frame.progress,
-        bearingDeg: frame.camera.bearingDeg,
-        markerAlpha: frame.markerAlpha,
+      drawMarker(ctx, handle, frame, {
+        x: 0,
+        y: 0,
+        scale: size.width / width,
       })
+      drawOverlay(ctx, tMs, frame)
+    },
+    drawStage(ctx, tMs, stage) {
+      const { width, height, view } = stage
+      const handle = requestMap(width, height)
+      ctx.fillStyle = options.backgroundColors.dark
+      ctx.fillRect(0, 0, width, height)
+      if (!handle) {
+        inFrame(ctx, stage, () => {
+          drawPlaceholder(ctx)
+          if (!view) {
+            drawOverlay(ctx, tMs, camera.frameAt(tMs))
+          }
+        })
+        return false
+      }
+      const frame = view ? freeViewFrame(handle, view, tMs) : camera.frameAt(tMs)
+      renderMap(handle, frame, {
+        width,
+        height,
+        lineHeight: stage.frame.height,
+        fovRad: stageVerticalFovRad(stage),
+      })
+      // The whole map canvas: MapLibre caps very large canvases below the requested size.
+      ctx.drawImage(handle.canvas, 0, 0, handle.canvas.width, handle.canvas.height, 0, 0, width, height)
+      if (!view || isMarkerAhead(handle, frame)) {
+        // The marker is not part of the overlay: it may sit outside the frame, so it is not clipped.
+        const unit = stage.frame.width / size.width
+        ctx.save()
+        ctx.translate(stage.frame.x, stage.frame.y)
+        ctx.scale(unit, unit)
+        drawMarker(ctx, handle, frame, {
+          x: stage.frame.x,
+          y: stage.frame.y,
+          scale: 1 / unit,
+        })
+        ctx.restore()
+      }
+      if (!view) {
+        inFrame(ctx, stage, () => drawOverlay(ctx, tMs, frame))
+      }
+      return true
+    },
+    viewAt(tMs) {
+      const { target, distanceM, bearingDeg, pitchDeg, aimOffsetDeg } = camera.frameAt(tMs).camera
+      return {
+        target: {
+          lng: target.lng,
+          lat: target.lat,
+        },
+        distanceM,
+        bearingDeg,
+        pitchDeg,
+        aimOffsetDeg,
+      }
     },
     async preload({ size: previewSize, signal, onProgress }) {
       const throwIfAborted = () => {
@@ -339,11 +454,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
       // The exported camera must not depend on how far the terrain happened to load.
       await ensureTerrain()
       const map = await ensureMap(size.width, size.height)
-      map.setColors(colors)
-      map.setRouteStyle(routeStyle)
-      map.setSize(size.width, size.height)
-      const frame = camera.frameAt(tMs)
-      map.render(frame)
+      renderMap(map, camera.frameAt(tMs), size)
       await map.settle(FLYOVER_FRAME_SETTLE_TIMEOUT_MS)
     },
     dispose() {
