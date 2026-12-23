@@ -19,9 +19,9 @@ import { IconChevronDown, IconMoon, IconSun } from '@tabler/icons-react'
 import clsx from 'clsx'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useLocale } from 'next-intl'
+import { useSwitchLocale } from '@/hooks/useSwitchLocale'
 import type { Locale } from '@/i18n/routing'
 import classes from './AppHeader.module.scss'
 
@@ -36,15 +36,9 @@ export function AppNavDrawer({ opened, onClose, toolLinks }: Props) {
   const [toolsOpened, { toggle: toggleTools }] = useDisclosure(false)
 
   const locale = useLocale() as Locale
-  const router = useRouter()
+  const switchLocale = useSwitchLocale()
   const { setColorScheme } = useMantineColorScheme()
   const computedColorScheme = useComputedColorScheme('light', { getInitialValueInEffect: true })
-
-  function switchLocale(target: Locale) {
-    localStorage.setItem('locale', target)
-    document.cookie = `NEXT_LOCALE=${target}; path=/; max-age=${60 * 60 * 24 * 7}`
-    router.push(`/${target}`)
-  }
 
   return (
     <Drawer.Root

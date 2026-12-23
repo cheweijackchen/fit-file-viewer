@@ -8,6 +8,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: 'test/vitest/setup-file.ts',
     globalSetup: 'test/vitest/test-globals.ts',
+    // next-intl imports `next/navigation` without an extension, which only resolves through Vite
+    server: { deps: { inline: ['next-intl'] } },
     include: [
       // Matches vitest tests in any subfolder of 'src' or into 'test/vitest/__tests__'
       // Matches all files with extension 'js', 'jsx', 'ts' and 'tsx'
