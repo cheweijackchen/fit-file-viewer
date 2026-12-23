@@ -53,7 +53,6 @@ export function ExportIdle({
         />
         <Button
           data-export-focus
-          autoContrast
           size="md"
           className="h-13! shrink-0"
           loading={hasRoute && (!ready || support === 'checking')}

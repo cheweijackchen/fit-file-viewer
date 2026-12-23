@@ -679,7 +679,8 @@
       "useDemo": "Use the demo route",
       "demoName": "Hehuan North Peak (demo)",
       "privacy": "Your route file is read only in your browser and is never uploaded to a server.",
-      "current": "Current route",
+      "loaded": "Loaded routes",
+      "remove": "Remove route {name}",
       "highest": "Highest {elevation} m",
       "profileLabel": "Elevation profile",
       "errors": {
@@ -832,7 +833,7 @@
       "emptyTitle": "Upload a route to make a video",
       "emptyHint": "Drop a FIT or GPX file here",
       "chooseFile": "Choose file",
-      "useDemo": "Use the demo route",
+      "close": "Close",
       "canvasLabel": "Video preview",
       "attribution": "Imagery © Esri · Terrain: AWS Terrain Tiles"
     },

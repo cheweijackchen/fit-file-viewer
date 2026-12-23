@@ -3,19 +3,23 @@
 import { Alert, FileButton, Loader, UnstyledButton, Button } from '@mantine/core'
 import { IconUpload } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
-import { useRef } from 'react'
+import { useId, useRef } from 'react'
 import type { TrailStoryRouteLoader } from '@/hooks/trailStory/useTrailStoryRouteLoader'
 import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { RouteSummary } from './RouteSummary'
 
 interface Props {
   loader: TrailStoryRouteLoader;
+  removeDisabled: boolean;
+  onRemove: () => void;
 }
 
-export function RouteStep({ loader }: Props) {
+export function RouteStep({ loader, removeDisabled, onRemove }: Props) {
   const t = useTranslations('trail-story.route')
   const route = useTrailStoryStore.use.route()
   const resetRef = useRef<() => void>(null)
+  const uploadRef = useRef<HTMLButtonElement>(null)
+  const listTitleId = useId()
 
   function handleFile(file: File | null) {
     if (file) {
@@ -23,6 +27,12 @@ export function RouteStep({ loader }: Props) {
       // So picking the same file again (after an error) is noticed.
       resetRef.current?.()
     }
+  }
+
+  function handleRemove() {
+    onRemove()
+    // The removed card held the focus.
+    uploadRef.current?.focus()
   }
 
   return (
@@ -36,6 +46,7 @@ export function RouteStep({ loader }: Props) {
         {props => (
           <UnstyledButton
             {...props}
+            ref={uploadRef}
             className="flex! flex-col items-center gap-1.5 rounded-md! border-[1.5px]! border-dashed! border-(--mantine-color-stone-5)! bg-(--ts-inset)! px-3! py-5!"
           >
             {loader.loading
@@ -71,7 +82,28 @@ export function RouteStep({ loader }: Props) {
       </Button>
 
       {route
-        ? <RouteSummary route={route} />
+        ? (
+          <div className="flex flex-col gap-2">
+            <div
+              id={listTitleId}
+              className="text-[13px] font-semibold"
+            >
+              {t('loaded')}
+            </div>
+            <ul
+              aria-labelledby={listTitleId}
+              className="m-0 flex list-none flex-col gap-3 p-0"
+            >
+              <li>
+                <RouteSummary
+                  route={route}
+                  removeDisabled={removeDisabled}
+                  onRemove={handleRemove}
+                />
+              </li>
+            </ul>
+          </div>
+        )
         : <div className="text-xs leading-relaxed text-(--ts-muted)">{t('privacy')}</div>}
     </div>
   )

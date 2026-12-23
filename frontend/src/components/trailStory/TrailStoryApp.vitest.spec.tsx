@@ -111,6 +111,57 @@ describe('TrailStoryApp', () => {
     expect(notifications.show).not.toHaveBeenCalled()
   })
 
+  it('has no demo button on the upload guide, and lets it be closed', () => {
+    useTrailStoryStore.getState().actions.removeRoute()
+    renderApp()
+
+    expect(screen.getByRole('button', { name: 'Choose file' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Use the demo route' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+    expect(screen.queryByRole('button', { name: 'Choose file' })).toBeNull()
+    expect(document.activeElement?.getAttribute('data-step')).toBe('route')
+  })
+
+  it('still notifies a rejected file after the upload guide is closed', () => {
+    useTrailStoryStore.getState().actions.removeRoute()
+    const { rerender } = renderApp()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+    mocks.loader.errorMessage = 'Bad file'
+    rerender()
+
+    expect(notifications.show).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ message: 'Bad file' }))
+  })
+
+  it('lists the loaded route and brings the closed guide back once it is removed', () => {
+    const { actions } = useTrailStoryStore.getState()
+    actions.removeRoute()
+    actions.setActiveStep('route')
+    renderApp()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    act(() => actions.setRoute(createDemoTrailRoute('Demo')))
+
+    expect(screen.getByRole('list', { name: 'Loaded routes' }).querySelectorAll('li')).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Remove route Demo' }))
+
+    expect(useTrailStoryStore.getState().route).toBeNull()
+    expect(mocks.video.reset).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('list', { name: 'Loaded routes' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Choose file' })).toBeTruthy()
+    expect(document.activeElement?.textContent).toContain('Upload a route file')
+  })
+
+  it.each(['loading', 'making'] as const)('does not remove the route while %s', (busy) => {
+    useTrailStoryStore.getState().actions.setActiveStep('route')
+    mocks.loader.loading = busy === 'loading'
+    mocks.video.state = busy === 'making' ? MAKING : { status: 'idle' }
+    renderApp()
+
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Remove route Demo' }).disabled).toBe(true)
+  })
+
   it('asks before the logo link leaves a video being made', async () => {
     mocks.video.state = MAKING
     renderApp()
@@ -183,5 +234,6 @@ describe('TrailStoryApp', () => {
 
 function renderApp() {
   // The header logo is desktop only.
-  renderWithProviders(<TrailStoryApp />, { wide: true })
+  const view = renderWithProviders(<TrailStoryApp />, { wide: true })
+  return { rerender: () => view.rerender(<TrailStoryApp />) }
 }

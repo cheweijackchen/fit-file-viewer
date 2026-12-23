@@ -16,12 +16,14 @@ export function renderWithProviders(ui: React.ReactNode, { wide = false } = {}) 
     unobserve() {}
     disconnect() {}
   })
-  return render(
-    <NextIntlClientProvider
-      locale="en-US"
-      messages={messages}
-    >
-      <MantineProvider env="test">{ui}</MantineProvider>
-    </NextIntlClientProvider>,
-  )
+  return render(ui, {
+    wrapper: ({ children }) => (
+      <NextIntlClientProvider
+        locale="en-US"
+        messages={messages}
+      >
+        <MantineProvider env="test">{children}</MantineProvider>
+      </NextIntlClientProvider>
+    ),
+  })
 }

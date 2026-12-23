@@ -679,7 +679,8 @@
       "useDemo": "使用示範路線",
       "demoName": "合歡北峰（示範）",
       "privacy": "路線檔只在你的瀏覽器裡讀取，不會上傳到伺服器。",
-      "current": "目前路線",
+      "loaded": "已載入的路線",
+      "remove": "刪除路線 {name}",
       "highest": "最高 {elevation} m",
       "profileLabel": "海拔剖面",
       "errors": {
@@ -832,7 +833,7 @@
       "emptyTitle": "上傳路線，開始製作影片",
       "emptyHint": "把 FIT 或 GPX 檔拖放到這裡",
       "chooseFile": "選擇檔案",
-      "useDemo": "使用示範路線",
+      "close": "關閉",
       "canvasLabel": "影片預覽",
       "attribution": "影像 © Esri・地形 AWS Terrain Tiles"
     },

@@ -32,18 +32,18 @@ export function StepNav({ className, activeStep, locked, onSelect }: Props) {
         return (
           <UnstyledButton
             key={step}
+            data-step={step}
             aria-pressed={active}
             disabled={locked && step !== 'export'}
             className={clsx(
               'flex! shrink-0 flex-col items-center justify-center gap-1 rounded-md! whitespace-nowrap',
               'text-xs! font-medium! max-[22.5rem]:text-[10px]! disabled:opacity-40 disabled:cursor-not-allowed! lg:h-16 max-lg:h-14 max-lg:min-w-0 max-lg:flex-1',
-              active && 'bg-(--mantine-color-yellow-5)! text-(--mantine-color-dark-9)!',
+              active && 'bg-(--mantine-color-yellow-5)! text-(--mantine-color-white)!',
             )}
             onClick={() => onSelect(step)}
           >
             <StepIcon
               aria-hidden
-              className={active ? 'text-white' : undefined}
               size={22}
               stroke={1.8}
             />

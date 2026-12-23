@@ -20,6 +20,8 @@ export interface TrailStorySlice extends TrailStorySettings {
   actions: {
     /** Keeps the settings; the title and video length become the new route's defaults. */
     setRoute: (route: TrailRoute) => void;
+    /** Drops the route and the title it brought; every other setting stays. */
+    removeRoute: () => void;
     setActiveStep: (step: TrailStoryStep | null) => void;
     /** Step icon click: opens that step, or collapses the panel when it is already open. */
     toggleStep: (step: TrailStoryStep) => void;
@@ -55,6 +57,10 @@ export const createTrailStorySlice: StateCreator<TrailStorySlice> = set => ({
       route,
       title: route.name,
       durationMs: getFlyoverDefaultDurationMs(route.data.stats.distanceKm),
+    }),
+    removeRoute: () => set({
+      route: null,
+      title: DEFAULT_TRAIL_STORY_SETTINGS.title,
     }),
     setActiveStep: activeStep => set({ activeStep }),
     toggleStep: step => set(state => ({ activeStep: state.activeStep === step ? null : step })),

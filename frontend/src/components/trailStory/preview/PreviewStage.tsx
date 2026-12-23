@@ -11,10 +11,13 @@ interface Props {
   className?: string;
   hasRoute: boolean;
   loader: TrailStoryRouteLoader;
+  /** The upload guide was closed; files can still be dropped on the page. */
+  guideDismissed: boolean;
+  onDismissGuide: () => void;
   onCanvas: (canvas: HTMLCanvasElement | null) => void;
 }
 
-export function PreviewStage({ className, hasRoute, loader, onCanvas }: Props) {
+export function PreviewStage({ className, hasRoute, loader, guideDismissed, onDismissGuide, onCanvas }: Props) {
   const t = useTranslations('trail-story.preview')
   const { ref, width, height } = useElementSize()
   const ratio = FLYOVER_VIDEO_SIZE.width / FLYOVER_VIDEO_SIZE.height
@@ -39,7 +42,12 @@ export function PreviewStage({ className, hasRoute, loader, onCanvas }: Props) {
                 style={{ width: frameWidth }}
               />
             )
-            : <EmptyRouteCard loader={loader} />}
+            : !guideDismissed && (
+              <EmptyRouteCard
+                loader={loader}
+                onClose={onDismissGuide}
+              />
+            )}
         </div>
       </div>
       {hasRoute && (

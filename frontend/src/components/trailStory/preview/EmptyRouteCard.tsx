@@ -1,12 +1,17 @@
 'use client'
 
-import { Alert, Button, Card, FileButton } from '@mantine/core'
+import { Alert, Button, Card, CloseButton, FileButton } from '@mantine/core'
 import { IconUpload } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { useRef } from 'react'
 import type { TrailStoryRouteLoader } from '@/hooks/trailStory/useTrailStoryRouteLoader'
 
-export function EmptyRouteCard({ loader }: { loader: TrailStoryRouteLoader; }) {
+interface Props {
+  loader: TrailStoryRouteLoader;
+  onClose: () => void;
+}
+
+export function EmptyRouteCard({ loader, onClose }: Props) {
   const t = useTranslations('trail-story.preview')
   const resetRef = useRef<() => void>(null)
 
@@ -23,6 +28,13 @@ export function EmptyRouteCard({ loader }: { loader: TrailStoryRouteLoader; }) {
       withBorder
       className="max-h-full w-full max-w-110 items-center gap-3 overflow-y-auto! text-center"
     >
+      <CloseButton
+        size={44}
+        iconSize={20}
+        aria-label={t('close')}
+        className="absolute! top-2 right-2"
+        onClick={onClose}
+      />
       <IconUpload
         aria-hidden
         size={32}
@@ -48,7 +60,6 @@ export function EmptyRouteCard({ loader }: { loader: TrailStoryRouteLoader; }) {
         {props => (
           <Button
             {...props}
-            autoContrast
             size="md"
             loading={loader.loading}
             className="h-13! shrink-0 self-stretch"
@@ -57,14 +68,6 @@ export function EmptyRouteCard({ loader }: { loader: TrailStoryRouteLoader; }) {
           </Button>
         )}
       </FileButton>
-      <Button
-        variant="subtle"
-        color="bright"
-        className="shrink-0"
-        onClick={loader.loadDemo}
-      >
-        {t('useDemo')}
-      </Button>
     </Card>
   )
 }

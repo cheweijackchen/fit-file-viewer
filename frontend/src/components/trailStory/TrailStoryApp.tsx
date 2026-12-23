@@ -6,7 +6,7 @@ import { useDisclosure, useMediaQuery } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useTrailStoryCapability } from '@/hooks/trailStory/useTrailStoryCapability'
 import { useTrailStoryExport } from '@/hooks/trailStory/useTrailStoryExport'
 import { useTrailStoryLabels } from '@/hooks/trailStory/useTrailStoryLabels'
@@ -43,13 +43,15 @@ export function TrailStoryApp() {
   const isDesktop = useMediaQuery(DESKTOP_QUERY, true, { getInitialValueInEffect: false })
   const [menuOpened, menu] = useDisclosure(false)
   const [sheetTall, sheet] = useDisclosure(false)
+  const [guideDismissed, setGuideDismissed] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
 
   const route = useTrailStoryStore.use.route()
   const activeStep = useTrailStoryStore.use.activeStep()
   const infoOpen = useTrailStoryStore.use.infoOpen()
   const durationMs = useTrailStoryStore.use.durationMs()
   const fps = useTrailStoryStore.use.fps()
-  const { setActiveStep, toggleStep, setInfoOpen, updateSettings } = useTrailStoryActions()
+  const { setActiveStep, toggleStep, setInfoOpen, updateSettings, removeRoute } = useTrailStoryActions()
 
   const loader = useTrailStoryRouteLoader()
   const labels = useTrailStoryLabels()
@@ -85,9 +87,9 @@ export function TrailStoryApp() {
 
   const leaveGuard = useTrailStoryLeaveGuard(making)
 
-  // The route step and the empty preview show the error themselves.
+  // The route step and the upload guide show the error themselves.
   const notifyLoadError = useEffectEvent((message: string) => {
-    if (route && panelStep !== 'route') {
+    if ((route || guideDismissed) && panelStep !== 'route') {
       notifications.show({
         color: 'orange',
         message,
@@ -131,6 +133,18 @@ export function TrailStoryApp() {
     setActiveStep('style')
   }
 
+  function handleDismissGuide() {
+    // The close button is about to unmount; keep the focus on the page.
+    rootRef.current?.querySelector<HTMLElement>('[data-step="route"]')?.focus()
+    setGuideDismissed(true)
+  }
+
+  function handleRemoveRoute() {
+    video.reset()
+    removeRoute()
+    setGuideDismissed(false)
+  }
+
   function handleDrop(files: File[]) {
     if (!making && files[0]) {
       void loader.loadFile(files[0])
@@ -142,7 +156,14 @@ export function TrailStoryApp() {
   function renderStep(step: TrailStoryStep) {
     switch (step) {
       case 'route':
-        return <RouteStep loader={loader} />
+        return (
+          <RouteStep
+            loader={loader}
+            // A file still being read would land right after the removal.
+            removeDisabled={making || loader.loading}
+            onRemove={handleRemoveRoute}
+          />
+        )
       case 'time':
         return <TimeStep />
       case 'style':
@@ -177,7 +198,10 @@ export function TrailStoryApp() {
   const exportDescription = panelStep === 'export' && announcement ? announcement : undefined
 
   return (
-    <div className={clsx('flex h-dvh flex-col overflow-hidden', classes.root)}>
+    <div
+      ref={rootRef}
+      className={clsx('flex h-dvh flex-col overflow-hidden', classes.root)}
+    >
       <TrailStoryHeader
         isDesktop={isDesktop}
         infoOpen={infoOpen}
@@ -259,6 +283,8 @@ export function TrailStoryApp() {
               className="flex-1"
               hasRoute={!!route}
               loader={loader}
+              guideDismissed={guideDismissed}
+              onDismissGuide={handleDismissGuide}
               onCanvas={setCanvas}
             />
             {data && (

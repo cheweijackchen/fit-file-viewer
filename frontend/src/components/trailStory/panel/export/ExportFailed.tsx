@@ -28,7 +28,6 @@ export function ExportFailed({ progress, ready, onRetry, onAdjust }: Props) {
       <div className="flex gap-2">
         <Button
           data-export-focus
-          autoContrast
           size="md"
           className="h-13! flex-1"
           disabled={!ready}

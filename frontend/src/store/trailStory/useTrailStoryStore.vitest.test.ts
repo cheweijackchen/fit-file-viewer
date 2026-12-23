@@ -22,6 +22,22 @@ describe('useTrailStoryStore', () => {
     })
   })
 
+  it('removes the route and its title, keeping the other settings', () => {
+    get().actions.setRoute(createDemoTrailRoute('Demo'))
+    get().actions.updateSettings({
+      templateId: 'flyoverHud',
+      durationMs: 90_000,
+    })
+    get().actions.removeRoute()
+    expect(get()).toMatchObject({
+      route: null,
+      title: '',
+      templateId: 'flyoverHud',
+      durationMs: 90_000,
+      activeStep: 'route',
+    })
+  })
+
   it('collapses the panel when the open step is picked again', () => {
     get().actions.toggleStep('style')
     expect(get().activeStep).toBe('style')
