@@ -80,6 +80,13 @@ export type FlyoverCameraMode = 'auto' | 'overhead'
 export type FlyoverMarkerStyle = 'dot' | 'arrow'
 
 /** Resolved (concrete) colors and fonts, same idea as ShareDrawOptions. */
+/** The flyover parts around the travel; the travel itself takes whatever they leave. */
+export type FlyoverPartId = 'intro' | 'outro' | 'flat' | 'hold'
+/** Seconds of each of those parts; 0 = the part is left out. */
+export type FlyoverPartSeconds = Record<FlyoverPartId, number>
+/** How the moving point advances: evenly along the route, or following the activity's own clock. */
+export type FlyoverTravelPacing = 'distance' | 'time'
+
 export interface ShareVideoOptions {
   /** Travelled route, start dot and marker ring/glow. */
   trackColor: string;
@@ -105,6 +112,10 @@ export interface ShareVideoOptions {
   cameraDistance?: FlyoverCameraDistance;
   /** Flyover follow pitch in degrees from straight down; absent = 65. Above 65 the sky is drawn too. */
   cameraPitchDeg?: number;
+  /** Flyover templates only; an absent part keeps its default length. */
+  flyoverParts?: Partial<FlyoverPartSeconds>;
+  /** Flyover templates only; absent = 'distance'. 'time' needs a timeline, else it falls back to 'distance'. */
+  travelPacing?: FlyoverTravelPacing;
   /** Flyover templates only; absent = 'auto'. */
   cameraMode?: FlyoverCameraMode;
   /** Flyover templates only: multiplies the route line widths; absent = 1. */

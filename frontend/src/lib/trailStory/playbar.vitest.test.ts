@@ -23,7 +23,55 @@ describe('computePlaybarSections', () => {
   })
 })
 
+describe('computePlaybarSections with parts left out', () => {
+  it('drops the parts of zero length', () => {
+    const sections = computePlaybarSections(30_000, {
+      parts: {
+        intro: 0,
+        flat: 0 
+      } 
+    })
+    expect(sections.map(s => s.id)).toEqual(['travel', 'outro', 'hold'])
+    expect(sections.reduce((sum, s) => sum + s.ratio, 0)).toBeCloseTo(1)
+  })
+
+  it('keeps the narrow "ending" block only while something follows the travel', () => {
+    expect(computePlaybarSections(30_000, {
+      compact: true,
+      parts: {
+        outro: 0,
+        flat: 0 
+      } 
+    }).map(s => s.id))
+      .toEqual(['intro', 'travel', 'ending'])
+    expect(computePlaybarSections(30_000, {
+      compact: true,
+      parts: {
+        intro: 0,
+        outro: 0,
+        flat: 0,
+        hold: 0 
+      } 
+    }).map(s => s.id))
+      .toEqual(['travel'])
+  })
+})
+
 describe('computeElevationProfile', () => {
+  it('paces the profile by the activity clock', () => {
+    // The same line, but the whole second half of the clock is spent before the first quarter.
+    const stopped = {
+      ...data,
+      timeline: data.timeline!.map((p, i, all) => ({
+        ...p,
+        elapsedSec: i <= all.length / 4 ? i : i + 10_000,
+      })),
+    }
+    const byDistance = computeElevationProfile(stopped, 30_000, 101)!
+    const byTime = computeElevationProfile(stopped, 30_000, 101, { travelPacing: 'time' })!
+    expect(byTime.points[50].elevationM).toBeLessThan(byDistance.points[50].elevationM)
+  })
+
   it('spans the travel part and follows the speed ramps', () => {
     const profile = computeElevationProfile(data, 30_000, 101)!
     expect(profile.points[0]).toMatchObject({

@@ -97,7 +97,7 @@ function drawPlayIcon(ctx: VideoContext2D, box: Box, color: string) {
  */
 export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
   return ({ data, options, size, durationMs }): FlyoverOverlay => {
-    const sampler = createOverlaySampler(data, durationMs)
+    const sampler = createOverlaySampler(data, durationMs, options)
     const points = projectTrack(data)
     const keyed = resolveKeyedStats(data, options).slice(0, FLYOVER_BROADCAST_MAX_STATS)
     const liveStats = createLiveStats(keyed, options.labels, sampler.series)
@@ -289,7 +289,7 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
         const dark = overlayShadeColor(options, PLATE_ALPHA)
         const text = textColor
         const slide = 1 - easeOutCubic(phaseProgress(tMs, 0, SLIDE_MS))
-        const sample = sampler.sampleAt(progress)
+        const sample = sampler.sampleAt(progress, tMs)
         const elapsed = sample ? sample.elapsedSec : data.stats.durationSec * progress
 
         ctx.save()
@@ -368,9 +368,9 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
           ctx.restore()
           const layers = liveStats.frameAt({
             started: tMs >= sampler.segments.introEnd,
-            finished: tMs >= sampler.segments.travelEnd,
-            segment: sampler.segmentAt(progress),
-            swap: phaseProgress(tMs, sampler.segments.travelEnd, sampler.segments.outroEnd),
+            finished: tMs >= sampler.closing.startMs,
+            segment: sampler.segmentAt(progress, tMs),
+            swap: phaseProgress(tMs, sampler.closing.startMs, sampler.closing.endMs),
           })
           const baseline = p.bar.box.y + 3 + 9 + p.bar.font
           p.bar.stats.forEach((stat, i) => drawStat(ctx, stat, layers[i], BAR_PAD_LEFT, baseline, p.bar?.font ?? BAR_FONT))

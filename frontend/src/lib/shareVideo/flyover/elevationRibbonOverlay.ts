@@ -10,21 +10,21 @@ import type { FlyoverOverlay, FlyoverOverlayFactory } from './flyoverOverlay'
  */
 export function createElevationRibbonOverlay(): FlyoverOverlayFactory {
   return ({ data, options, size, durationMs }): FlyoverOverlay => {
-    const reader = createRibbonReader(data, durationMs)
+    const reader = createRibbonReader(data, durationMs, options)
     const layout = planRibbonLayout(size, options.title !== null && options.title !== '')
     const hasProfile = data.elevationSamples.length > 0 && reader.totalKm > 0
     const profile = hasProfile ? prepareRibbonProfile(layout, data, reader.totalKm) : null
     const ascentM = hasAscentTransition(data.stats.ascentM) ? data.stats.ascentM : null
     return {
       draw(ctx, tMs, { progress }) {
-        const reading = reader.readAt(progress)
+        const reading = reader.readAt(progress, tMs)
         drawRibbonHeader(ctx, layout, reading.elapsedSec, options, size.width)
         if (profile) {
           const ascent = ascentM === null
             ? null
             : {
               totalM: ascentM,
-              t: ascentTransitionProgress(tMs, reader.travelEndMs, durationMs) 
+              t: ascentTransitionProgress(tMs, reader.closing.startMs, reader.closing.settledMs) 
             }
           drawRibbonCard(ctx, layout, data, profile, reading, reader.totalKm, ascent, options)
         }

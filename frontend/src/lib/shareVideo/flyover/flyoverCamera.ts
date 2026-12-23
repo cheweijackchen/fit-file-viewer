@@ -39,7 +39,7 @@ import { toCameraPose } from './mapCamera'
 import { buildFlyoverRoute, type FlyoverGeoPoint, type FlyoverRoute, type FlyoverTrackPoint } from './route'
 import { TERRAIN_EXAGGERATION } from '../../mapTiles'
 import { clamp01, easeInOutCubic } from '../timeline'
-import type { FlyoverCameraDistance, FlyoverCameraMode } from '../types'
+import type { FlyoverCameraDistance, FlyoverCameraMode, FlyoverPartSeconds } from '../types'
 
 /** The camera orbits `target` at `distanceM`, looking at it from `pitchDeg` off vertical, facing `bearingDeg`. */
 export interface FlyoverCameraState {
@@ -70,6 +70,10 @@ export interface FlyoverCameraParams {
   cameraMode?: FlyoverCameraMode;
   /** Follow pitch of the travel (degrees from straight down); absent = `FLYOVER_PITCH.follow`. Ignored by 'overhead'. */
   followPitchDeg?: number;
+  /** Seconds of the parts around the travel; an absent part keeps its default length, 0 leaves it out. */
+  parts?: Partial<FlyoverPartSeconds>;
+  /** Share of the route flown after a share of the travel time; absent = `travelProgress` (even by distance). */
+  travelProgressAt?: (tau: number) => number;
   /** Frame width / height (9 / 16 for the share video); decides how far the panorama must pull back. */
   aspect: number;
   /** Terrain heights for occlusion avoidance and aiming; absent = no avoidance (e.g. while the terrain is loading). */
@@ -204,7 +208,10 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
   const { totalM } = route
 
   const followDistanceM = getFollowDistanceM(totalM, cameraDistance)
-  const { introEnd, travelEnd, outroEnd, flatTransitionEnd } = computeFlyoverSegments(durationMs)
+  const { introEnd, travelEnd, outroEnd, flatTransitionEnd } = computeFlyoverSegments(durationMs, params.parts)
+  const hasOutro = outroEnd > travelEnd
+  const hasFlat = flatTransitionEnd > outroEnd
+  const progressAt = params.travelProgressAt ?? travelProgress
 
   // Ground height under the route as the map draws it: sampled terrain, else the exaggerated GPS altitude.
   const sampleCount = route.samples.length
@@ -255,7 +262,10 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
     }
     if (tMs < travelEnd) {
       const tau = (tMs - introEnd) / (travelEnd - introEnd)
-      return overhead ? 0 : route.headingAt(travelProgress(tau) * totalM)
+      return overhead ? 0 : route.headingAt(progressAt(tau) * totalM)
+    }
+    if (!hasOutro) {
+      return endHeading
     }
     const u = (tMs - travelEnd) / (outroEnd - travelEnd)
     return endHeading + (FLYOVER_OUTRO_ORBIT_DEG * easeInOutCubic(Math.min(1, u)))
@@ -279,7 +289,8 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
 
   function bearingAt(tMs: number): number {
     if (tMs >= outroEnd) {
-      const u = flatTransitionEnd > outroEnd ? (tMs - outroEnd) / (flatTransitionEnd - outroEnd) : 1
+      // Without the flat part the camera keeps facing where it was.
+      const u = hasFlat ? (tMs - outroEnd) / (flatTransitionEnd - outroEnd) : 0
       return normalizeDegrees(bearingAtOutroEnd + (turnToNorth * easeInOutCubic(u)))
     }
     const position = Math.min(stepCount, Math.max(0, tMs / FLYOVER_BEARING_STEP_MS))
@@ -351,7 +362,7 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
   if (terrain && !overhead) {
     const required = Array.from({ length: pitchGridCount }, (_, i) => {
       const t = introEnd + (i * pitchGridMs)
-      return requiredPitchAt(travelProgress((t - introEnd) / travelMs) * totalM, bearingAt(t))
+      return requiredPitchAt(progressAt((t - introEnd) / travelMs) * totalM, bearingAt(t))
     })
     const leadSamples = Math.max(1, Math.round((FLYOVER_OCCLUSION_LEAD_SECONDS * 1000) / pitchGridMs))
     // Rate limit, round off the corners the limiter leaves, limit again (a second pass can only lower a little).
@@ -382,7 +393,7 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
       }
     }
     if (tMs < travelEnd) {
-      const progress = travelProgress((tMs - introEnd) / (travelEnd - introEnd))
+      const progress = progressAt((tMs - introEnd) / (travelEnd - introEnd))
       return {
         ...base,
         progress,
@@ -409,28 +420,44 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
         },
       }
     }
-    // Flat transition, then hold: top-down, north up, route centered and still.
-    const e = easeInOutCubic(flatTransitionEnd > outroEnd ? (tMs - outroEnd) / (flatTransitionEnd - outroEnd) : 1)
+    // Flat transition, then hold. It starts from wherever the camera was left: the panorama, or the end of the travel.
+    const from = hasOutro
+      ? {
+        target: center,
+        distanceM: panoramaDistanceM,
+        pitchDeg: FLYOVER_PITCH.outroEnd,
+        aimOffsetDeg: 0,
+      }
+      : {
+        target: endPoint,
+        distanceM: followDistanceM,
+        pitchDeg: followPitchAt(travelEnd),
+        aimOffsetDeg,
+      }
+    // Without the flat part that pose is simply held.
+    const e = hasFlat ? easeInOutCubic((tMs - outroEnd) / (flatTransitionEnd - outroEnd)) : 0
     return {
       ...base,
       progress: 1,
       camera: {
-        target: center,
-        distanceM: lerpLog(panoramaDistanceM, flatDistanceM, e),
+        target: lerpGeo(from.target, center, e),
+        distanceM: lerpLog(from.distanceM, flatDistanceM, e),
         bearingDeg,
-        pitchDeg: lerp(FLYOVER_PITCH.outroEnd, FLYOVER_PITCH.flat, e),
-        aimOffsetDeg: 0,
+        pitchDeg: lerp(from.pitchDeg, FLYOVER_PITCH.flat, e),
+        aimOffsetDeg: from.aimOffsetDeg * (1 - e),
       },
     }
   }
 
   // The look-at height is damped over the travel only; the intro is a plain eased move. After the travel the
-  // leftover difference to the undamped height fades out during the outro, so the flat hold is exactly on the center.
+  // leftover difference to the undamped height fades out during the outro (without one, during the flat part), so the
+  // flat hold is exactly on the center. With neither the camera stays put and so does the difference.
   const dampCount = Math.max(2, Math.ceil((travelEnd - introEnd) / FLYOVER_ALTITUDE_DAMP_GRID_MS) + 1)
   const dampGridMs = (travelEnd - introEnd) / (dampCount - 1)
   const rawHeights = Array.from({ length: dampCount }, (_, i) => rawFrameAt(introEnd + (i * dampGridMs)).camera.target.altM)
   const dampedHeights = dampHeights(rawHeights, dampGridMs)
   const offsetAtTravelEnd = dampedHeights[dampCount - 1] - rawHeights[dampCount - 1]
+  const offsetFadeEnd = hasOutro ? outroEnd : (hasFlat ? flatTransitionEnd : null)
 
   function baseFrameAt(tMs: number): Omit<FlyoverFrame, 'markerAlpha'> {
     const frame = rawFrameAt(tMs)
@@ -441,7 +468,7 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
     if (tMs < travelEnd) {
       altM = sampleTable(dampedHeights, (tMs - introEnd) / dampGridMs)
     } else {
-      const u = Math.min(1, (tMs - travelEnd) / (outroEnd - travelEnd))
+      const u = offsetFadeEnd === null ? 0 : Math.min(1, (tMs - travelEnd) / (offsetFadeEnd - travelEnd))
       altM = frame.camera.target.altM + (offsetAtTravelEnd * (1 - easeInOutCubic(u)))
     }
     return {

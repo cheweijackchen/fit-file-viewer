@@ -12,9 +12,11 @@ import { VIDEO_TEMPLATES } from '@/lib/shareVideo/templates'
 import type { VideoFrameRenderer, VideoTemplate } from '@/lib/shareVideo/types'
 import {
   MARKER_SCALES,
+  resolvePartSeconds,
   resolveTrailFonts,
   resolveTrailStatKeys,
   resolveTrailTemplateId,
+  resolveTrailTravelPacing,
   TRACK_WIDTH_SCALES,
 } from '@/lib/trailStory/settings'
 import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
@@ -31,6 +33,8 @@ export function useTrailStoryRenderer(labels: ShareLabels) {
   const input = useTrailStoryStore(useShallow(s => ({
     route: s.route,
     durationMs: s.durationMs,
+    timelineParts: s.timelineParts,
+    travelPacing: s.travelPacing,
     templateId: s.templateId,
     trackColor: s.trackColor,
     trackWidthLevel: s.trackWidthLevel,
@@ -95,6 +99,8 @@ export function useTrailStoryRenderer(labels: ShareLabels) {
       background: { kind: 'dark' },
       statKeys: limitStatKeys(resolveTrailStatKeys(current.statKeys, data), template.maxStats),
       durationMs: current.durationMs,
+      flyoverParts: resolvePartSeconds(current.timelineParts),
+      travelPacing: resolveTrailTravelPacing(current.travelPacing, data),
       statsArrangement: placement.arrangement,
       statsPosition: placement.position,
       cameraMode: current.cameraMode,
@@ -108,7 +114,7 @@ export function useTrailStoryRenderer(labels: ShareLabels) {
     // `fontsKey` is a dependency on purpose: newly loaded fonts need new text measurements.
   }, [
     data, template, fonts, fontsKey, stableLabels, title,
-    current.trackColor, current.statKeys, current.durationMs, current.statsArrangement, current.statsPosition,
+    current.trackColor, current.statKeys, current.durationMs, current.timelineParts, current.travelPacing, current.statsArrangement, current.statsPosition,
     current.cameraMode, current.cameraDistance, current.cameraPitchDeg, current.trackWidthLevel, current.showRemainingRoute,
     current.markerStyle, current.markerSizeLevel,
   ])

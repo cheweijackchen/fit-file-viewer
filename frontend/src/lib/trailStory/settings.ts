@@ -1,16 +1,23 @@
 import type { ShareColor, ShareFonts, ShareRenderData } from '@/lib/shareImage/types'
 import {
   FLYOVER_DEFAULT_CAMERA_DISTANCE,
+  FLYOVER_DEFAULT_PART_SECONDS,
   FLYOVER_DURATION_SECONDS,
   FLYOVER_FOLLOW_PITCH_RANGE,
+  FLYOVER_PART_RANGES,
+  FLYOVER_PART_STEP_SECONDS,
   FLYOVER_PITCH,
 } from '@/lib/shareVideo/flyover/constants'
 import { getFlyoverDefaultDurationMs } from '@/lib/shareVideo/flyover/flyoverTimeline'
+import { hasTravelTimes } from '@/lib/shareVideo/flyover/travelPacing'
 import { getAvailableStatKeys, getDefaultStatKeys, limitStatKeys } from '@/lib/shareVideo/statSelection'
 import type {
   FlyoverCameraDistance,
   FlyoverCameraMode,
   FlyoverMarkerStyle,
+  FlyoverPartId,
+  FlyoverPartSeconds,
+  FlyoverTravelPacing,
   ShareStatKey,
   StatsArrangement,
   StatsPosition,
@@ -29,9 +36,14 @@ export type TrailStoryTemplateId = typeof TRAIL_STORY_TEMPLATE_IDS[number]
 export type TrailStoryFontFamily = 'default' | 'serif' | 'mono'
 export type TrailStoryLevel = 1 | 2 | 3 | 4 | 5
 export type TrailStoryFps = 30 | 60
+/** A part switched off keeps its length, so switching it back on restores it. */
+export type TrailStoryTimelineParts = Record<FlyoverPartId, { enabled: boolean; seconds: number; }>
 
 export interface TrailStorySettings {
   durationMs: number;
+  timelineParts: TrailStoryTimelineParts;
+  /** Kept as picked; a route without times plays by distance (see `resolveTrailTravelPacing`). */
+  travelPacing: FlyoverTravelPacing;
   templateId: TrailStoryTemplateId;
   trackColor: ShareColor;
   trackWidthLevel: TrailStoryLevel;
@@ -52,8 +64,24 @@ export interface TrailStorySettings {
   fps: TrailStoryFps;
 }
 
+function defaultPart(id: FlyoverPartId) {
+  return {
+    enabled: true,
+    seconds: FLYOVER_DEFAULT_PART_SECONDS[id],
+  }
+}
+
+export const DEFAULT_TIMELINE_PARTS: TrailStoryTimelineParts = {
+  intro: defaultPart('intro'),
+  outro: defaultPart('outro'),
+  flat: defaultPart('flat'),
+  hold: defaultPart('hold'),
+}
+
 export const DEFAULT_TRAIL_STORY_SETTINGS: TrailStorySettings = {
   durationMs: getFlyoverDefaultDurationMs(0),
+  timelineParts: DEFAULT_TIMELINE_PARTS,
+  travelPacing: 'distance',
   templateId: 'flyover',
   trackColor: {
     kind: 'preset',
@@ -107,6 +135,43 @@ export function clampCameraPitchDeg(pitchDeg: number): number {
     return DEFAULT_TRAIL_STORY_SETTINGS.cameraPitchDeg
   }
   return Math.min(FLYOVER_FOLLOW_PITCH_RANGE.max, Math.max(FLYOVER_FOLLOW_PITCH_RANGE.min, Math.round(pitchDeg)))
+}
+
+export function clampPartSeconds(id: FlyoverPartId, seconds: number): number {
+  if (!Number.isFinite(seconds)) {
+    return FLYOVER_DEFAULT_PART_SECONDS[id]
+  }
+  const { min, max } = FLYOVER_PART_RANGES[id]
+  const stepped = Math.round(seconds / FLYOVER_PART_STEP_SECONDS) * FLYOVER_PART_STEP_SECONDS
+  return Math.min(max, Math.max(min, stepped))
+}
+
+export function clampTimelineParts(parts: TrailStoryTimelineParts): TrailStoryTimelineParts {
+  const clamp = (id: FlyoverPartId) => ({
+    enabled: parts[id].enabled,
+    seconds: clampPartSeconds(id, parts[id].seconds),
+  })
+  return {
+    intro: clamp('intro'),
+    outro: clamp('outro'),
+    flat: clamp('flat'),
+    hold: clamp('hold'),
+  }
+}
+
+/** What the video engine takes: a part switched off is 0 seconds long. */
+export function resolvePartSeconds({ intro, outro, flat, hold }: TrailStoryTimelineParts): FlyoverPartSeconds {
+  return {
+    intro: intro.enabled ? intro.seconds : 0,
+    outro: outro.enabled ? outro.seconds : 0,
+    flat: flat.enabled ? flat.seconds : 0,
+    hold: hold.enabled ? hold.seconds : 0,
+  }
+}
+
+/** The pacing actually used: a route without times plays by distance. */
+export function resolveTrailTravelPacing(travelPacing: FlyoverTravelPacing, data: ShareRenderData): FlyoverTravelPacing {
+  return travelPacing === 'time' && hasTravelTimes(data) ? 'time' : 'distance'
 }
 
 /** The stats actually drawn: the user's pick (or the route's default), without those the route has no value for. */

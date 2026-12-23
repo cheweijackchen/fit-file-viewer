@@ -11,6 +11,7 @@ import { drawMarkerShape, screenHeading } from './markerDraw'
 import type { FlyoverTrackPoint } from './route'
 import { drawRouteThumbnail } from './routeThumbnail'
 import { freeViewCamera, isAheadOfCamera, stageVerticalFovRad } from './stageView'
+import { createTravelPacing } from './travelPacing'
 import type { ShareRenderData } from '../../shareImage/types'
 import type { ShareVideoOptions, StageView, VideoContext2D, VideoFrameRenderer, VideoStage } from '../types'
 
@@ -65,11 +66,14 @@ function toTrackPoints(data: ShareRenderData): FlyoverTrackPoint[] {
  */
 export function createFlyoverRenderer({ data, options, size, createOverlay }: Params): VideoFrameRenderer {
   const trackPoints = toTrackPoints(data)
+  const pacing = createTravelPacing(data, options.travelPacing)
   const buildCamera = (terrain: ElevationSampler | null) => createFlyoverCamera(trackPoints, {
     durationMs: options.durationMs,
     cameraDistance: options.cameraDistance,
     cameraMode: options.cameraMode,
     followPitchDeg: options.cameraPitchDeg,
+    parts: options.flyoverParts,
+    travelProgressAt: pacing.progressAt,
     aspect: size.width / size.height,
     terrain,
   })
@@ -421,7 +425,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
       // Terrain failures only mean no occlusion avoidance; the walk (and the preview) still work.
       await ensureTerrain().catch(() => undefined)
       throwIfAborted()
-      const path = `${options.durationMs}|${options.cameraDistance}|${options.cameraMode ?? 'auto'}|${followPitchDeg}|${previewSize.width}x${previewSize.height}`
+      const path = `${options.durationMs}|${options.cameraDistance}|${options.cameraMode ?? 'auto'}|${followPitchDeg}|${JSON.stringify(options.flyoverParts ?? {})}|${pacing.mode}|${previewSize.width}x${previewSize.height}`
       const walked = preloadedPaths.get(data) ?? new Set<string>()
       preloadedPaths.set(data, walked)
       if (walked.has(path)) {

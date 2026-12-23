@@ -71,6 +71,47 @@ describe('useTrailStoryStore', () => {
     expect(pitchAfter(Infinity)).toBe(65)
   })
 
+  it('keeps every part length within its range, whether the part is on or off', () => {
+    get().actions.updateSettings({
+      timelineParts: {
+        intro: {
+          enabled: true,
+          seconds: 99 
+        },
+        outro: {
+          enabled: false,
+          seconds: 0 
+        },
+        flat: {
+          enabled: true,
+          seconds: 2.3 
+        },
+        hold: {
+          enabled: true,
+          seconds: Number.NaN 
+        },
+      },
+    })
+    expect(get().timelineParts).toEqual({
+      intro: {
+        enabled: true,
+        seconds: 6 
+      },
+      outro: {
+        enabled: false,
+        seconds: 1 
+      },
+      flat: {
+        enabled: true,
+        seconds: 2.5 
+      },
+      hold: {
+        enabled: true,
+        seconds: 3 
+      },
+    })
+  })
+
   it('uses the route defaults until stats are picked, and drops unavailable ones', () => {
     const { data } = createDemoTrailRoute('Demo')
     expect(resolveTrailStatKeys(null, data)).toEqual(['distance', 'ascent', 'duration'])

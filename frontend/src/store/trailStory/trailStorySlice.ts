@@ -6,6 +6,7 @@ import {
   clampCameraPitchDeg,
   clampDurationMs,
   clampLevel,
+  clampTimelineParts,
   DEFAULT_TRAIL_STORY_SETTINGS,
   type TrailStorySettings,
 } from '@/lib/trailStory/settings'
@@ -45,6 +46,7 @@ function sanitize(patch: Partial<TrailStorySettings>): Partial<TrailStorySetting
   return {
     ...patch,
     ...(patch.durationMs !== undefined && { durationMs: clampDurationMs(patch.durationMs) }),
+    ...(patch.timelineParts && { timelineParts: clampTimelineParts(patch.timelineParts) }),
     ...(patch.trackWidthLevel !== undefined && { trackWidthLevel: clampLevel(patch.trackWidthLevel) }),
     ...(patch.markerSizeLevel !== undefined && { markerSizeLevel: clampLevel(patch.markerSizeLevel) }),
     ...(patch.cameraPitchDeg !== undefined && { cameraPitchDeg: clampCameraPitchDeg(patch.cameraPitchDeg) }),

@@ -632,8 +632,8 @@
       },
       "time": {
         "name": "Timeline",
-        "description": "Set the video length",
-        "tip": "Give long routes a longer video so the terrain changes are easy to see. The other parts have fixed lengths; the rest goes to the travel."
+        "description": "Set the video length and parts",
+        "tip": "Give long routes a longer video so the terrain changes are easy to see. The other parts can be changed or switched off; the travel takes the rest."
       },
       "style": {
         "name": "Style",
@@ -690,7 +690,22 @@
       "total": "Total length",
       "totalHint": "The default follows the route distance. Adjustable from 15 to 120 seconds.",
       "sections": "Parts",
-      "sectionsHint": "Editing or turning off individual parts is coming later."
+      "sectionsHint": "Switch a part off or change its length; the travel takes the rest of the total. With “To 2D” off, the hold stays on the last view.",
+      "travelRest": "remaining time",
+      "shortened": "The video is short, so these parts are shortened proportionally. The lengths shown are the ones used.",
+      "off": "Off",
+      "partLength": "{part} length",
+      "reset": "Restore defaults",
+      "pacing": "Travel pacing",
+      "pacings": {
+        "distance": "By distance",
+        "time": "By activity time"
+      },
+      "pacingNotes": {
+        "distance": "The point advances at an even speed along the route.",
+        "time": "The point follows the recorded timing: slower where you were slower, still during stops. Paused time is not counted."
+      },
+      "pacingUnavailable": "This route has no time data, so it plays by distance."
     },
     "style": {
       "template": "Template",
@@ -773,7 +788,7 @@
         "overhead": "Overhead"
       },
       "notes": {
-        "auto": "Swoops in, trails the route, then turns into a flat top view.",
+        "auto": "Swoops in, trails the route, then ends with the parts set in the timeline.",
         "overhead": "Looks straight down and follows the current position. The pitch is fixed at 0°."
       },
       "distance": "Distance",

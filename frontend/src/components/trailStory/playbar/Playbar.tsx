@@ -6,7 +6,9 @@ import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import { useEffect, useMemo, useRef } from 'react'
 import type { ShareRenderData } from '@/lib/shareImage/types'
+import type { FlyoverTravelPacing } from '@/lib/shareVideo/types'
 import { computeElevationProfile, computePlaybarSections } from '@/lib/trailStory/playbar'
+import { resolvePartSeconds, resolveTrailTravelPacing, type TrailStoryTimelineParts } from '@/lib/trailStory/settings'
 import { formatClock } from './formatClock'
 import classes from './Playbar.module.scss'
 import { PlaybarTimeline } from './PlaybarTimeline'
@@ -24,6 +26,8 @@ interface Props {
   className?: string;
   data: ShareRenderData;
   durationMs: number;
+  timelineParts: TrailStoryTimelineParts;
+  travelPacing: FlyoverTravelPacing;
   /** Merges the parts after the travel into one (narrow screens). */
   compact: boolean;
   isPlaying: boolean;
@@ -35,13 +39,20 @@ interface Props {
 }
 
 export function Playbar({
-  className, data, durationMs, compact, isPlaying, disabled, onToggle, onSeek, getTime, subscribeTime,
+  className, data, durationMs, timelineParts, travelPacing, compact, isPlaying, disabled, onToggle, onSeek, getTime, subscribeTime,
 }: Props) {
   const t = useTranslations('trail-story.playbar')
   const inputRef = useRef<HTMLInputElement>(null)
   const clockRef = useRef<HTMLSpanElement>(null)
-  const sections = useMemo(() => computePlaybarSections(durationMs, { compact }), [durationMs, compact])
-  const profile = useMemo(() => computeElevationProfile(data, durationMs), [data, durationMs])
+  const parts = useMemo(() => resolvePartSeconds(timelineParts), [timelineParts])
+  const sections = useMemo(() => computePlaybarSections(durationMs, {
+    compact,
+    parts,
+  }), [durationMs, compact, parts])
+  const profile = useMemo(() => computeElevationProfile(data, durationMs, undefined, {
+    parts,
+    travelPacing: resolveTrailTravelPacing(travelPacing, data),
+  }), [data, durationMs, parts, travelPacing])
 
   // Per-frame updates go straight to the DOM: re-rendering React 60 times a second is not needed.
   useEffect(() => subscribeTime((tMs) => {

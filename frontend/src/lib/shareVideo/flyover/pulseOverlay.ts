@@ -151,18 +151,18 @@ function drawTrace(ctx: VideoContext2D, layout: PulseLayout, options: ShareVideo
  */
 export function createFlyoverPulseOverlay(): FlyoverOverlayFactory {
   return ({ data, options, size, durationMs }): FlyoverOverlay => {
-    const sampler = createOverlaySampler(data, durationMs)
+    const sampler = createOverlaySampler(data, durationMs, options)
     const layout = planPulseLayout(size)
     const colors = resolvePulseColors()
     const heartView = hasHeartRate(data)
-    const { travelEnd } = sampler.segments
+    const { closing } = sampler
     // Built on the first draw (Path2D is a browser API), then reused by every frame.
     let heartPath: Path2D | null = null
     const clock = heartView ? createPulseBeatClock(data, sampler, durationMs) : null
     return {
       draw(ctx, tMs, { progress }) {
-        const finished = tMs >= travelEnd
-        const sample = sampler.sampleAt(progress)
+        const finished = tMs >= closing.startMs
+        const sample = sampler.sampleAt(progress, tMs)
         const readout = buildPulseReadout(data, options.labels, sample, finished, heartView)
         const elapsed = sample?.elapsedSec ?? (progress * data.stats.durationSec)
         const distance = sample?.distanceKm ?? (progress * data.stats.distanceKm)

@@ -51,6 +51,8 @@ export function TrailStoryApp() {
   const infoOpen = useTrailStoryStore.use.infoOpen()
   const durationMs = useTrailStoryStore.use.durationMs()
   const fps = useTrailStoryStore.use.fps()
+  const timelineParts = useTrailStoryStore.use.timelineParts()
+  const travelPacing = useTrailStoryStore.use.travelPacing()
   const cameraMode = useTrailStoryStore.use.cameraMode()
   const cameraDistance = useTrailStoryStore.use.cameraDistance()
   const cameraPitchDeg = useTrailStoryStore.use.cameraPitchDeg()
@@ -77,7 +79,7 @@ export function TrailStoryApp() {
     size: template?.size ?? null,
     layout,
     resetKey: data,
-    cameraKey: `${cameraMode} ${cameraDistance} ${cameraPitchDeg}`,
+    cameraKey: `${cameraMode} ${cameraDistance} ${cameraPitchDeg} ${travelPacing} ${JSON.stringify(timelineParts)}`,
     disabled: making,
   })
 
@@ -318,6 +320,8 @@ export function TrailStoryApp() {
                 className="absolute inset-x-2 bottom-2 z-10 max-lg:bottom-[calc(var(--sheet-h)+0.5rem)]"
                 data={data}
                 durationMs={durationMs}
+                timelineParts={timelineParts}
+                travelPacing={travelPacing}
                 compact={!isDesktop}
                 isPlaying={player.isPlaying}
                 disabled={making || !renderer}

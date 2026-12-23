@@ -1,4 +1,4 @@
-import type { FlyoverCameraDistance } from '../types'
+import type { FlyoverCameraDistance, FlyoverPartId, FlyoverPartSeconds } from '../types'
 
 /** Fixed length (seconds) of every part except the travel, which takes the rest of the video. */
 export const FLYOVER_INTRO_SECONDS = 2
@@ -9,6 +9,41 @@ export const FLYOVER_FLAT_TRANSITION_SECONDS = 1.5
 export const FLYOVER_FLAT_HOLD_SECONDS = 3
 /** If the travel would get shorter than this, the four fixed parts are shortened proportionally. */
 export const FLYOVER_MIN_TRAVEL_SECONDS = 6
+
+/** Default length of every part around the travel. */
+export const FLYOVER_DEFAULT_PART_SECONDS: Readonly<FlyoverPartSeconds> = {
+  intro: FLYOVER_INTRO_SECONDS,
+  outro: FLYOVER_OUTRO_SECONDS,
+  flat: FLYOVER_FLAT_TRANSITION_SECONDS,
+  hold: FLYOVER_FLAT_HOLD_SECONDS,
+}
+/** Range (seconds) the user may pick for each part; leaving a part out is a separate switch. */
+export const FLYOVER_PART_RANGES: Record<FlyoverPartId, { min: number; max: number; }> = {
+  intro: {
+    min: 1,
+    max: 6,
+  },
+  outro: {
+    min: 1,
+    max: 6,
+  },
+  flat: {
+    min: 1,
+    max: 4,
+  },
+  hold: {
+    min: 1,
+    max: 8,
+  },
+}
+export const FLYOVER_PART_STEP_SECONDS = 0.5
+
+/** Length of the overlay's closing swap (live values → totals) when there is no outro to carry it. */
+export const FLYOVER_CLOSING_MAX_SECONDS = 2.5
+/** With nothing after the travel, the swap starts this long before the end of the video... */
+export const FLYOVER_CLOSING_TAIL_SECONDS = 2
+/** ...and everything is final this long before the end, so the last frames show the finished state. */
+export const FLYOVER_CLOSING_REST_SECONDS = 0.5
 
 /** Video length range (seconds) the user can pick. */
 export const FLYOVER_DURATION_SECONDS = {
