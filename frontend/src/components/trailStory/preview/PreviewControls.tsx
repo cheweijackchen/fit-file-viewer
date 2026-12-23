@@ -5,6 +5,7 @@ import { IconMaximize, IconMinimize, IconMinus, IconPlus } from '@tabler/icons-r
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef } from 'react'
+import { useCompassDrag } from '@/hooks/trailStory/useCompassDrag'
 import type { OrientationListener } from '@/lib/trailStory/playerController'
 import { CompassIcon } from './CompassIcon'
 import classes from './PreviewControls.module.scss'
@@ -26,16 +27,19 @@ interface Props {
   onZoomIn: () => void;
   onZoomOut: () => void;
   onResetNorth: () => void;
+  /** The compass was dragged. */
+  onTurn: (bearingDeltaDeg: number, pitchDeltaDeg: number) => void;
   isFullscreen: boolean;
   /** Absent where the browser has no fullscreen mode. */
   onToggleFullscreen?: () => void;
 }
 
 export function PreviewControls({
-  className, disabled, subscribeOrientation, onZoomIn, onZoomOut, onResetNorth, isFullscreen, onToggleFullscreen,
+  className, disabled, subscribeOrientation, onZoomIn, onZoomOut, onResetNorth, onTurn, isFullscreen, onToggleFullscreen,
 }: Props) {
   const t = useTranslations('trail-story.preview')
   const compassRef = useRef<HTMLSpanElement>(null)
+  const compassHandlers = useCompassDrag(onTurn, onResetNorth)
 
   // Written straight to the element: the camera moves every frame while playing.
   useEffect(() => {
@@ -59,7 +63,7 @@ export function PreviewControls({
           size={20}
         />
       ),
-      onClick: onZoomIn,
+      handlers: { onClick: onZoomIn },
     },
     {
       label: t('zoomOut'),
@@ -69,7 +73,7 @@ export function PreviewControls({
           size={20}
         />
       ),
-      onClick: onZoomOut,
+      handlers: { onClick: onZoomOut },
     },
     {
       label: t('resetNorth'),
@@ -82,7 +86,8 @@ export function PreviewControls({
           <CompassIcon />
         </span>
       ),
-      onClick: onResetNorth,
+      className: 'touch-none!',
+      handlers: compassHandlers,
     },
   ]
   const fullscreenLabel = t(isFullscreen ? 'exitFullscreen' : 'fullscreen')
@@ -95,7 +100,7 @@ export function PreviewControls({
       className={clsx('flex flex-col gap-2.5', className)}
     >
       <div className={classes.group}>
-        {controls.map(({ label, icon, onClick }) => (
+        {controls.map(({ label, icon, className: extraClass, handlers }) => (
           <Tooltip
             key={label}
             label={label}
@@ -103,10 +108,10 @@ export function PreviewControls({
           >
             <ActionIcon
               variant="default"
-              className={clsx(SIZE_CLASS, classes.button)}
+              className={clsx(SIZE_CLASS, classes.button, extraClass)}
               disabled={disabled}
               aria-label={label}
-              onClick={onClick}
+              {...handlers}
             >
               {icon}
             </ActionIcon>

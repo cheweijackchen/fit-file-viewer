@@ -24,6 +24,7 @@ vi.mock('maplibre-gl', () => ({
         zoomIn: vi.fn(),
         zoomOut: vi.fn(),
         resetNorthPitch: vi.fn(),
+        jumpTo: vi.fn(),
         getBearing: vi.fn(() => 30),
         getPitch: vi.fn(() => 0),
       }
@@ -146,7 +147,7 @@ describe('PreviewStage', () => {
     const { map } = maps.created[0]
     fireEvent.click(button('Zoom in'))
     fireEvent.click(button('Zoom out'))
-    fireEvent.click(button('Point north up'))
+    fireEvent.click(button('Drag to rotate, click to face north'))
     expect(map.zoomIn).toHaveBeenCalledOnce()
     expect(map.zoomOut).toHaveBeenCalledOnce()
     expect(map.resetNorthPitch).toHaveBeenCalledOnce()
@@ -230,7 +231,7 @@ describe('PreviewStage', () => {
     setup({ canExplore: false })
 
     expect(button('Zoom in').disabled).toBe(true)
-    expect(button('Point north up').disabled).toBe(true)
+    expect(button('Drag to rotate, click to face north').disabled).toBe(true)
   })
 
   it('zooms and turns north from the buttons', () => {
@@ -238,7 +239,7 @@ describe('PreviewStage', () => {
 
     fireEvent.click(button('Zoom in'))
     fireEvent.click(button('Zoom out'))
-    fireEvent.click(button('Point north up'))
+    fireEvent.click(button('Drag to rotate, click to face north'))
 
     expect(moved.map(v => v.distanceM)).toEqual([800, 1250, 1000])
     expect(moved[2].bearingDeg).toBe(0)
@@ -294,5 +295,43 @@ describe('PreviewStage', () => {
 
     expect(followed).toBe(false)
     expect(moved[0].distanceM).toBeLessThan(view.distanceM)
+  })
+
+  function dragCompass() {
+    const compass = button('Drag to rotate, click to face north')
+    const at = (clientX: number, clientY: number) => ({
+      pointerId: 1,
+      button: 0,
+      clientX,
+      clientY,
+    })
+    fireEvent.pointerDown(compass, at(0, 0))
+    fireEvent.pointerMove(compass, at(10, -20))
+    fireEvent.pointerUp(compass, at(10, -20))
+    fireEvent.click(compass, { detail: 1 })
+  }
+
+  it('turns and tilts the view when the compass is dragged, without facing north afterwards', () => {
+    const { moved } = setup()
+
+    dragCompass()
+
+    expect(moved).toHaveLength(1)
+    expect(moved[0].bearingDeg).toBeCloseTo(98)
+    expect(moved[0].pitchDeg).toBeCloseTo(40)
+  })
+
+  it('turns the map of Taiwan with the compass too', async () => {
+    setup({ hasRoute: false })
+    await waitFor(() => expect(button('Zoom in').disabled).toBe(false))
+
+    dragCompass()
+
+    const { map } = maps.created[0]
+    expect(map.jumpTo).toHaveBeenCalledExactlyOnceWith({
+      bearing: 38,
+      pitch: 10,
+    })
+    expect(map.resetNorthPitch).not.toHaveBeenCalled()
   })
 })

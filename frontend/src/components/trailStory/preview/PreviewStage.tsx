@@ -202,6 +202,12 @@ export function PreviewStage({
           onZoomIn={() => (hasRoute ? onMoveView(view => zoomView(view, ZOOM_STEP, limits)) : idleMap?.zoomIn())}
           onZoomOut={() => (hasRoute ? onMoveView(view => zoomView(view, 1 / ZOOM_STEP, limits)) : idleMap?.zoomOut())}
           onResetNorth={() => (hasRoute ? onMoveView(view => rotateView(view, -view.bearingDeg)) : idleMap?.resetNorthPitch())}
+          onTurn={(bearingDeltaDeg, pitchDeltaDeg) => (hasRoute
+            ? onMoveView(view => rotateView(view, bearingDeltaDeg, pitchDeltaDeg))
+            : idleMap?.jumpTo({
+              bearing: idleMap.getBearing() + bearingDeltaDeg,
+              pitch: idleMap.getPitch() + pitchDeltaDeg,
+            }))}
         />
       )}
       {(hasRoute || idleMap) && (
