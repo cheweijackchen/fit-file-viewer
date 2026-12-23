@@ -103,6 +103,8 @@ export interface ShareVideoOptions {
   trackPosition?: VideoTrackPosition;
   /** Only read by templates with `supportsCameraDistance`; absent = 'standard'. */
   cameraDistance?: FlyoverCameraDistance;
+  /** Flyover follow pitch in degrees from straight down; absent = 65. Above 65 the sky is drawn too. */
+  cameraPitchDeg?: number;
   /** Flyover templates only; absent = 'auto'. */
   cameraMode?: FlyoverCameraMode;
   /** Flyover templates only: multiplies the route line widths; absent = 1. */

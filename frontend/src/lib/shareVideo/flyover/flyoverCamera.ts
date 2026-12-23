@@ -68,6 +68,8 @@ export interface FlyoverCameraParams {
   cameraDistance?: FlyoverCameraDistance;
   /** Absent = 'auto'. 'overhead' looks straight down on the moving point, north up, while travelling. */
   cameraMode?: FlyoverCameraMode;
+  /** Follow pitch of the travel (degrees from straight down); absent = `FLYOVER_PITCH.follow`. Ignored by 'overhead'. */
+  followPitchDeg?: number;
   /** Frame width / height (9 / 16 for the share video); decides how far the panorama must pull back. */
   aspect: number;
   /** Terrain heights for occlusion avoidance and aiming; absent = no avoidance (e.g. while the terrain is loading). */
@@ -194,7 +196,9 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
   const terrain = params.terrain ?? null
   const cameraDistance = params.cameraDistance ?? FLYOVER_DEFAULT_CAMERA_DISTANCE
   const overhead = params.cameraMode === 'overhead'
-  const followPitchDeg = overhead ? FLYOVER_PITCH.flat : FLYOVER_PITCH.follow
+  const followPitchDeg = overhead ? FLYOVER_PITCH.flat : (params.followPitchDeg ?? FLYOVER_PITCH.follow)
+  // Avoidance only ever looks further down than the picked pitch, never flatter.
+  const minPitchDeg = Math.min(followPitchDeg, FLYOVER_PITCH_MIN)
   const aimOffsetDeg = overhead ? 0 : FLYOVER_AIM_OFFSET_DEG
   const route = buildFlyoverRoute(points)
   const { totalM } = route
@@ -322,7 +326,7 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
   function requiredPitchAt(distanceAlongM: number, bearingDeg: number): number {
     const marker = pointOnRoute(distanceAlongM)
     const targets = FLYOVER_OCCLUSION_ROUTE_OFFSETS.map(offset => sightPoint(distanceAlongM + (offset * followDistanceM)))
-    for (let pitch: number = FLYOVER_PITCH.follow; pitch > FLYOVER_PITCH_MIN; pitch -= FLYOVER_PITCH_SEARCH_STEP) {
+    for (let pitch: number = followPitchDeg; pitch > minPitchDeg; pitch -= FLYOVER_PITCH_SEARCH_STEP) {
       const pose = toCameraPose({
         target: marker,
         distanceM: followDistanceM,
@@ -334,7 +338,7 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
         return pitch
       }
     }
-    return FLYOVER_PITCH_MIN
+    return minPitchDeg
   }
 
   // Follow pitch over the travel: lowered (camera higher) where terrain would hide the route, computed for the

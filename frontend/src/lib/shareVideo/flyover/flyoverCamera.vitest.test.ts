@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FLYOVER_FLAT_HOLD_SECONDS, FLYOVER_MAX_TURN_DEG_PER_SEC, FLYOVER_PITCH, MAP_VERTICAL_FOV_RAD } from './constants'
+import { FLYOVER_FLAT_HOLD_SECONDS, FLYOVER_MAX_TURN_DEG_PER_SEC, FLYOVER_PITCH, FLYOVER_PITCH_MIN, MAP_VERTICAL_FOV_RAD } from './constants'
 import { createFlyoverCamera, travelProgress } from './flyoverCamera'
 import { computeFlyoverSegments, getFlyoverDefaultDurationMs } from './flyoverTimeline'
 import { toLocal } from './geo'
@@ -365,5 +365,82 @@ describe('toCameraPose', () => {
     expect(pose.lng).toBeCloseTo(121, 9)
     expect(pose.lat).toBeCloseTo(24, 9)
     expect(pose.altitudeM).toBeCloseTo(2800, 6)
+  })
+})
+
+describe('picked follow pitch', () => {
+  const track = makeTrack()
+  const params = {
+    durationMs: DURATION_MS,
+    aspect: ASPECT,
+  }
+  const midTravel = (SEGMENTS.introEnd + SEGMENTS.travelEnd) / 2
+  /** High enough to block every tilted sight line: the avoidance always ends at its lower limit. */
+  const wall = (lng: number, lat: number) => (Math.abs(lng - 121.02) < 0.5 && lat > 0 ? 1000 + (Math.max(0, Math.sin(lng * 3000)) * 3000) : 0)
+  const travelPitches = (followPitchDeg: number | undefined, terrain: ((lng: number, lat: number) => number) | null) => {
+    const camera = createFlyoverCamera(track, {
+      ...params,
+      terrain,
+      followPitchDeg,
+    })
+    const pitches = []
+    for (let t = SEGMENTS.introEnd; t < SEGMENTS.travelEnd; t += FRAME_MS) {
+      pitches.push(camera.frameAt(t).camera.pitchDeg)
+    }
+    return pitches
+  }
+
+  it.each([['without terrain', null], ['with terrain', wall]])('leaves the camera as before when absent, %s', (_, terrain) => {
+    const absent = createFlyoverCamera(track, {
+      ...params,
+      terrain,
+    })
+    const explicit = createFlyoverCamera(track, {
+      ...params,
+      terrain,
+      followPitchDeg: FLYOVER_PITCH.follow,
+    })
+    for (let t = 0; t <= DURATION_MS; t += 500) {
+      expect(explicit.frameAt(t)).toEqual(absent.frameAt(t))
+    }
+  })
+
+  it('travels at 75 degrees and joins the intro and outro to it', () => {
+    const camera = createFlyoverCamera(track, {
+      ...params,
+      followPitchDeg: 75,
+    })
+    expect(camera.frameAt(0).camera.pitchDeg).toBe(FLYOVER_PITCH.introStart)
+    expect(camera.frameAt(SEGMENTS.introEnd).camera.pitchDeg).toBe(75)
+    expect(camera.frameAt(midTravel).camera.pitchDeg).toBe(75)
+    expect(camera.frameAt(SEGMENTS.travelEnd).camera.pitchDeg).toBeCloseTo(75, 9)
+  })
+
+  it('lets terrain avoidance drop from 75 degrees down to the usual limit', () => {
+    const pitches = travelPitches(75, wall)
+    expect(Math.min(...pitches)).toBeGreaterThanOrEqual(FLYOVER_PITCH_MIN - 1e-9)
+    expect(Math.min(...pitches)).toBeLessThan(FLYOVER_PITCH_MIN + 1)
+    expect(Math.max(...pitches)).toBeLessThanOrEqual(75 + 1e-9)
+  })
+
+  it('never tilts flatter than a picked pitch at the lower limit', () => {
+    for (const pitch of travelPitches(FLYOVER_PITCH_MIN, wall)) {
+      expect(pitch).toBeCloseTo(FLYOVER_PITCH_MIN, 9)
+    }
+  })
+
+  it('is ignored by the overhead camera', () => {
+    const plain = createFlyoverCamera(track, {
+      ...params,
+      cameraMode: 'overhead',
+    })
+    const picked = createFlyoverCamera(track, {
+      ...params,
+      cameraMode: 'overhead',
+      followPitchDeg: 75,
+    })
+    for (let t = 0; t <= DURATION_MS; t += 500) {
+      expect(picked.frameAt(t)).toEqual(plain.frameAt(t))
+    }
   })
 })

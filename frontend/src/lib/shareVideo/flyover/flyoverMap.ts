@@ -1,5 +1,5 @@
-import type { JumpToOptions, Map as MapLibreMap, StyleSpecification } from 'maplibre-gl'
-import { MAP_VERTICAL_FOV_RAD } from './constants'
+import type { JumpToOptions, Map as MapLibreMap, SkySpecification, StyleSpecification } from 'maplibre-gl'
+import { FLYOVER_SKY, MAP_VERTICAL_FOV_RAD } from './constants'
 import type { FlyoverFrame } from './flyoverCamera'
 import { lineWidthScale, toCameraPose } from './mapCamera'
 import { watchMapErrors } from './mapErrors'
@@ -44,6 +44,8 @@ export interface FlyoverMapParams {
   colors: FlyoverMapColors;
   /** Absent = normal widths, whole route shown. */
   routeStyle?: FlyoverRouteStyle;
+  /** Draws the sky and the horizon fog; absent = neither. */
+  sky?: boolean;
   /** Where the camera starts (the first frame), to avoid loading tiles of the wrong place first. */
   initial: FlyoverFrame;
   width: number;
@@ -57,6 +59,8 @@ export interface FlyoverMapHandle {
   setColors: (colors: FlyoverMapColors) => void;
   /** Changes line widths / visibility of the remaining route without rebuilding the map. */
   setRouteStyle: (style: FlyoverRouteStyle) => void;
+  /** Shows / hides the sky and horizon fog without rebuilding the map. */
+  setSky: (visible: boolean) => void;
   /**
    * Resizes the map (and thus its canvas, `pixelRatio` is 1) if needed. `lineHeight` = height of the video frame the
    * line widths are sized for; absent = the whole map.
@@ -87,7 +91,7 @@ export function progressGradient(progress: number, color: string): unknown {
   return ['step', ['line-progress'], color, stop, TRANSPARENT]
 }
 
-export function buildStyle({ route, colors, withoutRoute, routeStyle = DEFAULT_ROUTE_STYLE }: Pick<FlyoverMapParams, 'route' | 'colors' | 'withoutRoute' | 'routeStyle'>): StyleSpecification {
+export function buildStyle({ route, colors, withoutRoute, sky, routeStyle = DEFAULT_ROUTE_STYLE }: Pick<FlyoverMapParams, 'route' | 'colors' | 'withoutRoute' | 'routeStyle' | 'sky'>): StyleSpecification {
   const routeSources = withoutRoute
     ? {}
     : {
@@ -140,6 +144,7 @@ export function buildStyle({ route, colors, withoutRoute, routeStyle = DEFAULT_R
       duration: 0,
       delay: 0 
     },
+    ...(sky && { sky: FLYOVER_SKY }),
     sources: {
       [SOURCE_SATELLITE]: {
         type: 'raster',
@@ -236,6 +241,7 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
   const disposal = new AbortController()
   let colors = params.colors
   let routeStyle = params.routeStyle ?? DEFAULT_ROUTE_STYLE
+  let skyVisible = params.sky ?? false
   const errors = watchMapErrors(map)
   /** Where the last render put the camera. */
   let appliedCamera: JumpToOptions = {}
@@ -334,6 +340,13 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
       if (visibilityChanged) {
         map.setPaintProperty(LAYER_BASE, 'line-opacity', next.showRemaining ? BASE_LINE_OPACITY : 0)
       }
+    },
+    setSky(visible) {
+      if (visible === skyVisible) {
+        return
+      }
+      skyVisible = visible
+      map.setSky(visible ? FLYOVER_SKY : undefined as unknown as SkySpecification)
     },
     setSize(nextWidth, nextHeight, nextLineHeight = nextHeight) {
       const resized = nextWidth !== width || nextHeight !== height

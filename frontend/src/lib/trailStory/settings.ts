@@ -1,5 +1,10 @@
 import type { ShareColor, ShareFonts, ShareRenderData } from '@/lib/shareImage/types'
-import { FLYOVER_DEFAULT_CAMERA_DISTANCE, FLYOVER_DURATION_SECONDS } from '@/lib/shareVideo/flyover/constants'
+import {
+  FLYOVER_DEFAULT_CAMERA_DISTANCE,
+  FLYOVER_DURATION_SECONDS,
+  FLYOVER_FOLLOW_PITCH_RANGE,
+  FLYOVER_PITCH,
+} from '@/lib/shareVideo/flyover/constants'
 import { getFlyoverDefaultDurationMs } from '@/lib/shareVideo/flyover/flyoverTimeline'
 import { getAvailableStatKeys, getDefaultStatKeys, limitStatKeys } from '@/lib/shareVideo/statSelection'
 import type {
@@ -42,6 +47,8 @@ export interface TrailStorySettings {
   statsPosition: StatsPosition;
   cameraMode: FlyoverCameraMode;
   cameraDistance: FlyoverCameraDistance;
+  /** Follow pitch in degrees from straight down; kept but unused while `cameraMode` is 'overhead'. */
+  cameraPitchDeg: number;
   fps: TrailStoryFps;
 }
 
@@ -64,6 +71,7 @@ export const DEFAULT_TRAIL_STORY_SETTINGS: TrailStorySettings = {
   statsPosition: 'bottom',
   cameraMode: 'auto',
   cameraDistance: FLYOVER_DEFAULT_CAMERA_DISTANCE,
+  cameraPitchDeg: FLYOVER_PITCH.follow,
   fps: 30,
 }
 
@@ -92,6 +100,13 @@ export function clampDurationMs(durationMs: number): number {
 
 export function clampLevel(level: number): TrailStoryLevel {
   return (Number.isFinite(level) ? Math.min(5, Math.max(1, Math.round(level))) : 3) as TrailStoryLevel
+}
+
+export function clampCameraPitchDeg(pitchDeg: number): number {
+  if (!Number.isFinite(pitchDeg)) {
+    return DEFAULT_TRAIL_STORY_SETTINGS.cameraPitchDeg
+  }
+  return Math.min(FLYOVER_FOLLOW_PITCH_RANGE.max, Math.max(FLYOVER_FOLLOW_PITCH_RANGE.min, Math.round(pitchDeg)))
 }
 
 /** The stats actually drawn: the user's pick (or the route's default), without those the route has no value for. */

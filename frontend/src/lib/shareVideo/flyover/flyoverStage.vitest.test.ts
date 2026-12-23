@@ -140,6 +140,7 @@ function fakeHandle() {
     } as HTMLCanvasElement,
     setColors: vi.fn(),
     setRouteStyle: vi.fn(),
+    setSky: vi.fn(),
     setSize: vi.fn(),
     setVerticalFov: vi.fn(),
     groundAt: vi.fn(() => 0),

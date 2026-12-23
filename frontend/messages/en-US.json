@@ -777,6 +777,9 @@
         "overhead": "Looks straight down and follows the current position. The pitch is fixed at 0°."
       },
       "distance": "Distance",
+      "pitch": "Pitch",
+      "pitchNote": "0° looks straight down; higher is closer to level. The camera rises where terrain would block the view; pick a farther distance for a more level view.",
+      "pitchFixed": "Overhead is fixed at 0°.",
       "distances": {
         "near": "Near",
         "standard": "Standard",

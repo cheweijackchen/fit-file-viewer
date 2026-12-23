@@ -58,6 +58,19 @@ describe('useTrailStoryStore', () => {
     })
   })
 
+  it('keeps the camera pitch within its range and rejects non-numbers', () => {
+    const pitchAfter = (cameraPitchDeg: number) => {
+      get().actions.updateSettings({ cameraPitchDeg })
+      return get().cameraPitchDeg
+    }
+    expect(get().cameraPitchDeg).toBe(65)
+    expect(pitchAfter(90)).toBe(75)
+    expect(pitchAfter(10)).toBe(40)
+    expect(pitchAfter(52.4)).toBe(52)
+    expect(pitchAfter(Number.NaN)).toBe(65)
+    expect(pitchAfter(Infinity)).toBe(65)
+  })
+
   it('uses the route defaults until stats are picked, and drops unavailable ones', () => {
     const { data } = createDemoTrailRoute('Demo')
     expect(resolveTrailStatKeys(null, data)).toEqual(['distance', 'ascent', 'duration'])

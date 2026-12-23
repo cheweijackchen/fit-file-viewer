@@ -45,6 +45,7 @@ export function useTrailStoryRenderer(labels: ShareLabels) {
     statsPosition: s.statsPosition,
     cameraMode: s.cameraMode,
     cameraDistance: s.cameraDistance,
+    cameraPitchDeg: s.cameraPitchDeg,
     fps: s.fps,
   })))
   const [settled] = useDebouncedValue(input, RENDERER_DEBOUNCE_MS)
@@ -98,6 +99,7 @@ export function useTrailStoryRenderer(labels: ShareLabels) {
       statsPosition: placement.position,
       cameraMode: current.cameraMode,
       cameraDistance: current.cameraDistance,
+      cameraPitchDeg: current.cameraPitchDeg,
       trackWidthScale: TRACK_WIDTH_SCALES[current.trackWidthLevel],
       showRemainingRoute: current.showRemainingRoute,
       markerStyle: current.markerStyle,
@@ -107,7 +109,7 @@ export function useTrailStoryRenderer(labels: ShareLabels) {
   }, [
     data, template, fonts, fontsKey, stableLabels, title,
     current.trackColor, current.statKeys, current.durationMs, current.statsArrangement, current.statsPosition,
-    current.cameraMode, current.cameraDistance, current.trackWidthLevel, current.showRemainingRoute,
+    current.cameraMode, current.cameraDistance, current.cameraPitchDeg, current.trackWidthLevel, current.showRemainingRoute,
     current.markerStyle, current.markerSizeLevel,
   ])
 

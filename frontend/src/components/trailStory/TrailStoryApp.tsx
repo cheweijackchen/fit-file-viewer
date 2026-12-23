@@ -53,6 +53,7 @@ export function TrailStoryApp() {
   const fps = useTrailStoryStore.use.fps()
   const cameraMode = useTrailStoryStore.use.cameraMode()
   const cameraDistance = useTrailStoryStore.use.cameraDistance()
+  const cameraPitchDeg = useTrailStoryStore.use.cameraPitchDeg()
   const { setActiveStep, toggleStep, setInfoOpen, updateSettings, removeRoute } = useTrailStoryActions()
 
   const loader = useTrailStoryRouteLoader()
@@ -76,7 +77,7 @@ export function TrailStoryApp() {
     size: template?.size ?? null,
     layout,
     resetKey: data,
-    cameraKey: `${cameraMode} ${cameraDistance}`,
+    cameraKey: `${cameraMode} ${cameraDistance} ${cameraPitchDeg}`,
     disabled: making,
   })
 

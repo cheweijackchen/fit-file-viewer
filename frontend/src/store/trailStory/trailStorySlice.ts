@@ -3,6 +3,7 @@ import { getFlyoverDefaultDurationMs } from '@/lib/shareVideo/flyover/flyoverTim
 import { limitStatKeys } from '@/lib/shareVideo/statSelection'
 import type { TrailRoute } from '@/lib/trailStory/buildRoute'
 import {
+  clampCameraPitchDeg,
   clampDurationMs,
   clampLevel,
   DEFAULT_TRAIL_STORY_SETTINGS,
@@ -46,6 +47,7 @@ function sanitize(patch: Partial<TrailStorySettings>): Partial<TrailStorySetting
     ...(patch.durationMs !== undefined && { durationMs: clampDurationMs(patch.durationMs) }),
     ...(patch.trackWidthLevel !== undefined && { trackWidthLevel: clampLevel(patch.trackWidthLevel) }),
     ...(patch.markerSizeLevel !== undefined && { markerSizeLevel: clampLevel(patch.markerSizeLevel) }),
+    ...(patch.cameraPitchDeg !== undefined && { cameraPitchDeg: clampCameraPitchDeg(patch.cameraPitchDeg) }),
     ...(patch.statKeys && { statKeys: limitStatKeys(patch.statKeys) }),
   }
 }

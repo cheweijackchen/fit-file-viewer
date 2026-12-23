@@ -1,4 +1,4 @@
-import { FLYOVER_PRELOAD_POINT_TIMEOUT_MS, FLYOVER_PRELOAD_STEP_MS, MAP_VERTICAL_FOV_RAD } from './constants'
+import { FLYOVER_PITCH, FLYOVER_PRELOAD_POINT_TIMEOUT_MS, FLYOVER_PRELOAD_STEP_MS, MAP_VERTICAL_FOV_RAD } from './constants'
 import { type ElevationSampler, type LoadedElevation, loadElevationSampler } from './demSampler'
 import { computeFlatView, lngLatToViewPixel, loadSatelliteBackdrop } from './flatView'
 import { createFlyoverCamera, type FlyoverFrame } from './flyoverCamera'
@@ -69,6 +69,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
     durationMs: options.durationMs,
     cameraDistance: options.cameraDistance,
     cameraMode: options.cameraMode,
+    followPitchDeg: options.cameraPitchDeg,
     aspect: size.width / size.height,
     terrain,
   })
@@ -93,6 +94,9 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
     widthScale: options.trackWidthScale ?? 1,
     showRemaining: options.showRemainingRoute ?? true,
   }
+  const followPitchDeg = options.cameraPitchDeg ?? FLYOVER_PITCH.follow
+  // Up to the default pitch the horizon stays out of the picture, which therefore is left as it was.
+  const showSky = options.cameraMode !== 'overhead' && followPitchDeg > FLYOVER_PITCH.follow
   const markerStyle = options.markerStyle ?? 'dot'
   const markerScale = options.markerScale ?? 1
 
@@ -135,6 +139,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
         route: routeLngLat,
         colors,
         routeStyle,
+        sky: showSky,
         initial: camera.frameAt(0),
         width,
         height,
@@ -216,6 +221,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
   function renderMap(map: FlyoverMapHandle, frame: FlyoverFrame, { width, height, lineHeight = height, fovRad = MAP_VERTICAL_FOV_RAD }: { width: number; height: number; lineHeight?: number; fovRad?: number; }) {
     map.setColors(colors)
     map.setRouteStyle(routeStyle)
+    map.setSky(showSky)
     map.setSize(width, height, lineHeight)
     map.setVerticalFov(fovRad)
     map.render(frame)
@@ -415,7 +421,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
       // Terrain failures only mean no occlusion avoidance; the walk (and the preview) still work.
       await ensureTerrain().catch(() => undefined)
       throwIfAborted()
-      const path = `${options.durationMs}|${options.cameraDistance}|${options.cameraMode ?? 'auto'}|${previewSize.width}x${previewSize.height}`
+      const path = `${options.durationMs}|${options.cameraDistance}|${options.cameraMode ?? 'auto'}|${followPitchDeg}|${previewSize.width}x${previewSize.height}`
       const walked = preloadedPaths.get(data) ?? new Set<string>()
       preloadedPaths.set(data, walked)
       if (walked.has(path)) {
