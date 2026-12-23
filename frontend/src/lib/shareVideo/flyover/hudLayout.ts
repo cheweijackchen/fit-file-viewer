@@ -1,8 +1,20 @@
 import { FLYOVER_MARKER_SCREEN_Y } from './constants'
+import type { HudVisibility } from './hudMath'
+import type { Rect as Area } from './labelLayout'
+import { frameUnit, isPortrait } from '../videoSize'
 
 /** The design is drawn on a 405 x 720 phone screen; every length below is in those units, scaled to the real frame. */
 const DESIGN_WIDTH = 405
 const MARGIN = 14
+/** The altitude tape and the distance bar: shorter in square and landscape frames, between the compass and the readouts. */
+const PORTRAIT_SCALES = {
+  y: 230,
+  height: 380,
+}
+const WIDE_SCALES = {
+  y: 110,
+  height: 205,
+}
 
 export interface Rect {
   x: number;
@@ -54,22 +66,25 @@ export interface HudLayout {
 }
 
 /**
- * Where every HUD element sits in a frame of `width` x `height` (9:16 like the design).
+ * Where every HUD element sits in a frame of `width` x `height` (the design is 9:16).
  * `markerScreenY` = where the camera keeps the moving point, as a share of the frame height.
  */
 export function computeHudLayout(size: { width: number; height: number; }, markerScreenY = FLYOVER_MARKER_SCREEN_Y): HudLayout {
-  const u = size.width / DESIGN_WIDTH
+  const u = frameUnit(size, DESIGN_WIDTH)
+  const scales = isPortrait(size) ? PORTRAIT_SCALES : WIDE_SCALES
   const halfWidth = 150 * u
   const halfSpanDeg = 60
   const tape: Rect = {
     x: MARGIN * u,
-    y: 230 * u,
+    y: scales.y * u,
     width: 62 * u,
-    height: 380 * u 
+    height: scales.height * u 
   }
   const readoutHeight = 32 * u
   const barWidth = 10 * u
   const gridHeight = 50 * u
+  // Never wider than on the design, so a landscape frame keeps the three readouts together in the middle.
+  const gridWidth = Math.min(size.width, DESIGN_WIDTH * u) - (2 * MARGIN * u)
   return {
     unit: u,
     compass: {
@@ -109,11 +124,11 @@ export function computeHudLayout(size: { width: number; height: number; }, marke
     distance: {
       bar: {
         x: size.width - (MARGIN * u) - barWidth,
-        y: 230 * u,
+        y: scales.y * u,
         width: barWidth,
-        height: 380 * u,
+        height: scales.height * u,
       },
-      unitLabelBaseline: (230 - 10) * u,
+      unitLabelBaseline: (scales.y - 10) * u,
     },
     marker: {
       centerX: size.width / 2,
@@ -122,12 +137,62 @@ export function computeHudLayout(size: { width: number; height: number; }, marke
       arm: 8 * u,
     },
     readouts: {
-      x: MARGIN * u,
+      x: (size.width - gridWidth) / 2,
       y: size.height - (20 * u) - gridHeight,
-      width: size.width - (2 * MARGIN * u),
+      width: gridWidth,
       height: gridHeight,
     },
   }
+}
+
+/** Text of the altitude tape and of the distance figures reaches this far beyond their shapes (design units). */
+const TEXT_SIZE = 11
+const DISTANCE_TEXT_WIDTH = 70
+const ASCENT_TEXT_WIDTH = 70
+
+/** The areas the elements showing at `visibility` cover. */
+export function hudAreas(layout: HudLayout, visibility: HudVisibility, hasAltitude: boolean): Area[] {
+  const { unit: u, compass, altitude, distance, marker, readouts } = layout
+  const areas: Area[] = []
+  if (visibility.follow > 0) {
+    areas.push({
+      left: compass.centerX - compass.halfWidth,
+      top: compass.labelBaseline - (TEXT_SIZE * u),
+      right: compass.centerX + compass.halfWidth,
+      bottom: compass.readout.y + compass.readout.height,
+    })
+  }
+  if (visibility.base > 0) {
+    if (hasAltitude) {
+      areas.push({
+        left: altitude.tape.x,
+        top: altitude.unitLabelBaseline - (TEXT_SIZE * u),
+        // The readout's arrow sticks out to the right.
+        right: altitude.tape.x + altitude.tape.width + (10 * u),
+        bottom: altitude.tape.y + altitude.tape.height,
+      })
+    }
+    areas.push({
+      left: distance.bar.x - (DISTANCE_TEXT_WIDTH * u),
+      top: distance.unitLabelBaseline - (TEXT_SIZE * u),
+      right: distance.bar.x + distance.bar.width,
+      bottom: distance.bar.y + distance.bar.height,
+    }, {
+      left: readouts.x,
+      top: readouts.y,
+      right: readouts.x + readouts.width,
+      bottom: readouts.y + readouts.height,
+    })
+  }
+  if (visibility.frame > 0) {
+    areas.push({
+      left: marker.centerX - marker.half,
+      top: marker.centerY - marker.half,
+      right: marker.centerX + marker.half + (ASCENT_TEXT_WIDTH * u),
+      bottom: marker.centerY + marker.half,
+    })
+  }
+  return areas
 }
 
 /** `count` equal cells side by side inside `rect`, with a 1-unit gap line between them. */

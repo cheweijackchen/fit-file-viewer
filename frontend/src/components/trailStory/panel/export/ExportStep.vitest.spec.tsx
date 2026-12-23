@@ -9,12 +9,14 @@ function renderStep(overrides: Partial<ExportStepProps> = {}) {
     state: { status: 'idle' },
     support: 'supported',
     unsupportedReason: null,
-    supports60: true,
+    supports: () => true,
     hasRoute: true,
     ready: true,
     durationMs: 16_000,
+    aspect: '9:16',
+    quality: '1080p',
     fps: 30,
-    onFpsChange: vi.fn(),
+    onOutputChange: vi.fn(),
     onStart: vi.fn(),
     onCancel: vi.fn(),
     onAdjust: vi.fn(),
@@ -47,13 +49,15 @@ function Harness() {
       <ExportStep
         hasRoute
         ready
-        supports60
+        supports={() => true}
         state={state}
         support="supported"
         unsupportedReason={null}
         durationMs={16_000}
+        aspect="9:16"
+        quality="1080p"
         fps={30}
-        onFpsChange={() => {}}
+        onOutputChange={() => {}}
         onStart={() => setState({
           status: 'making',
           progress: 0,
@@ -91,7 +95,7 @@ describe('ExportStep', () => {
     renderStep({ fps: 60 })
     const values = screen.getAllByRole('definition').map(item => item.textContent)
 
-    expect(values).toEqual(['16 s', '1080 × 1920', 'MP4 ・ 60 fps', 'about 16 MB'])
+    expect(values).toEqual(['16 s', '1080 × 1920', 'MP4 ・ 60 fps', 'about 24 MB'])
   })
 
   it('starts when a route is ready', () => {
@@ -126,10 +130,48 @@ describe('ExportStep', () => {
     expect(button('Make video').disabled).toBe(true)
   })
 
-  it('disables 60 fps when only 30 works', () => {
-    renderStep({ supports60: false })
+  it('takes size and estimate from the ratio, quality and frame rate', () => {
+    renderStep({
+      aspect: '16:9',
+      quality: '720p',
+    })
+    const values = screen.getAllByRole('definition').map(item => item.textContent)
+
+    expect(values).toEqual(['16 s', '1280 × 720', 'MP4 ・ 30 fps', 'about 9 MB'])
+  })
+
+  it('reports the picked ratio, quality and frame rate', () => {
+    const props = renderStep()
+
+    fireEvent.click(screen.getByRole('radio', { name: '1:1' }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Quality' }), { target: { value: '720p' } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Frame rate' }), { target: { value: '60' } })
+
+    expect(props.onOutputChange).toHaveBeenNthCalledWith(1, { aspect: '1:1' })
+    expect(props.onOutputChange).toHaveBeenNthCalledWith(2, { quality: '720p' })
+    expect(props.onOutputChange).toHaveBeenNthCalledWith(3, { fps: 60 })
+  })
+
+  it('turns off only the frame rate that does not work', () => {
+    renderStep({ supports: ({ fps }) => fps === 30 })
 
     expect(screen.getByRole<HTMLOptionElement>('option', { name: '60 fps' }).disabled).toBe(true)
+    expect(screen.getByRole<HTMLOptionElement>('option', { name: '720p' }).disabled).toBe(false)
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: '16:9' }).disabled).toBe(false)
+    expect(button('Make video').disabled).toBe(false)
+  })
+
+  it('explains an unsupported combination and locks the button, leaving the other choices open', () => {
+    renderStep({
+      aspect: '16:9',
+      support: 'combo-unsupported',
+      supports: ({ aspect, quality }) => aspect !== '16:9' || quality === '720p',
+    })
+
+    expect(screen.getByRole('alert').textContent).toContain('16:9, 1080p, 30 fps')
+    expect(screen.getByRole<HTMLOptionElement>('option', { name: '720p' }).disabled).toBe(false)
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: '9:16' }).disabled).toBe(false)
+    expect(button('Make video').disabled).toBe(true)
   })
 
   it('moves the focus with the state: cancel, start again, download, retry', () => {

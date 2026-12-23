@@ -1,4 +1,6 @@
-import { FLYOVER_PITCH, FLYOVER_PRELOAD_POINT_TIMEOUT_MS, FLYOVER_PRELOAD_STEP_MS, MAP_VERTICAL_FOV_RAD } from './constants'
+import {
+  FLYOVER_LINE_REFERENCE_HEIGHT, FLYOVER_PITCH, FLYOVER_PRELOAD_POINT_TIMEOUT_MS, FLYOVER_PRELOAD_STEP_MS, FLYOVER_SKY, MAP_VERTICAL_FOV_RAD,
+} from './constants'
 import { type ElevationSampler, type LoadedElevation, loadElevationSampler } from './demSampler'
 import { computeFlatView, lngLatToViewPixel, loadSatelliteBackdrop } from './flatView'
 import { getStandardStyle, loadStandardStyle, type VectorBaseStyle } from './flyoverBaseMap'
@@ -8,6 +10,7 @@ import { createFlyoverMap, type FlyoverMapHandle, type FlyoverMapParams } from '
 import { createMapPool, type MapLease } from './flyoverMapPool'
 import type { FlyoverOverlayFactory } from './flyoverOverlay'
 import { withFrameWidth } from './flyoverOverlayKit'
+import type { FlyoverFramingRule } from './framing'
 import { drawMapAttribution } from './mapAttribution'
 import { toCameraPose } from './mapCamera'
 import { buildMapLabels, contourMarks, loadOsmFeatures, type OsmFeature } from './mapLabelData'
@@ -31,11 +34,8 @@ const ARROW_HEADING_STEP_RATIO = 0.05
 /** One map per activity, shared by the renderers that option changes keep rebuilding. */
 const flyoverMapPool = createMapPool<FlyoverMapHandle, ShareRenderData, FlyoverMapParams>(createFlyoverMap)
 
-/** Pixel size of the satellite thumbnail backdrop (half the video size is plenty for a carousel card). */
-const THUMBNAIL_VIEW = {
-  width: 540,
-  height: 960 
-}
+/** The satellite thumbnail backdrop is this much smaller than the video (plenty for a carousel card). */
+const THUMBNAIL_VIEW_SCALE = 0.5
 
 /**
  * Terrain by activity, so rebuilt renderers (option changes) do not fetch it again. Cached unstretched: every renderer
@@ -61,6 +61,8 @@ interface Params {
   size: { width: number; height: number; };
   /** Draws over the map (e.g. title and live stats); absent = the bare flyover. */
   createOverlay?: FlyoverOverlayFactory;
+  /** How the camera makes room for the overlay in frames other than 9:16; absent = no room. */
+  framing?: FlyoverFramingRule;
 }
 
 function toTrackPoints(data: ShareRenderData): FlyoverTrackPoint[] {
@@ -76,11 +78,18 @@ function toTrackPoints(data: ShareRenderData): FlyoverTrackPoint[] {
  * shows it is created lazily by the first `drawFrame` / `prepareFrame` and freed by `dispose`
  * (the renderer can be drawn again afterwards, which re-creates the map).
  */
-export function createFlyoverRenderer({ data, options, size, createOverlay }: Params): VideoFrameRenderer {
+export function createFlyoverRenderer({ data, options, size, createOverlay, framing }: Params): VideoFrameRenderer {
   const trackPoints = toTrackPoints(data)
   const pacing = createTravelPacing(data, options.travelPacing)
   const exaggeration = options.terrainExaggeration ?? TERRAIN_EXAGGERATION
   const baseMap = options.baseMap ?? 'satellite'
+  const { markerScreenY, safeArea } = framing?.(size, options) ?? {}
+  /** Line widths and the standard map are sized per video unit, so every frame shape and canvas size looks alike. */
+  const toLineHeight = (frameHeightPx: number) => frameHeightPx * (FLYOVER_LINE_REFERENCE_HEIGHT / size.height)
+  const thumbnailSize = {
+    width: size.width * THUMBNAIL_VIEW_SCALE,
+    height: size.height * THUMBNAIL_VIEW_SCALE,
+  }
   const buildCamera = (terrain: ElevationSampler | null) => createFlyoverCamera(trackPoints, {
     durationMs: options.durationMs,
     cameraDistance: options.cameraDistance,
@@ -89,6 +98,8 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
     parts: options.flyoverParts,
     travelProgressAt: pacing.progressAt,
     aspect: size.width / size.height,
+    markerScreenY,
+    safeArea,
     terrainExaggeration: exaggeration,
     terrain,
   })
@@ -121,6 +132,9 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
   // too, as a black band. Without that setting the picture is left as it was. A flat map has no mountains to hide its
   // far edge, so it gets the sky as well.
   const showSky = options.cameraMode !== 'overhead' && (options.cameraPitchDeg !== undefined || exaggeration <= 0)
+  // Seen through the map where it leaves pixels partly transparent: the row on the horizon, between sky and ground,
+  // which would otherwise show as a dark line.
+  const backdropColor = showSky ? FLYOVER_SKY['horizon-color'] : options.backgroundColors.dark
   const markerStyle = options.markerStyle ?? 'dot'
   const markerScale = options.markerScale ?? 1
 
@@ -185,6 +199,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
           exaggeration,
           options,
           size,
+          occupied: overlay?.occupied,
         }),
       }
     }
@@ -268,6 +283,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
         initial: camera.frameAt(0),
         width,
         height,
+        lineHeight: toLineHeight(height),
       })
       const mine = lease
       mine.promise.catch((error: unknown) => {
@@ -290,7 +306,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
       samples: camera.route.samples,
       background: options.backgroundColors.dark,
       routeColor: options.trackColor,
-      lineWidth: size.width * 0.012 * routeStyle.widthScale,
+      lineWidth: Math.min(size.width, size.height) * 0.012 * routeStyle.widthScale,
     })
   }
 
@@ -365,7 +381,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
     }
     map.setBaseMapErrorListener(options.onBaseMapError ?? null)
     map.setOverlayErrorListener(options.onOverlayError ?? null)
-    map.setSize(width, height, lineHeight)
+    map.setSize(width, height, toLineHeight(lineHeight))
     map.setVerticalFov(fovRad)
     map.render(frame)
   }
@@ -409,7 +425,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
   }
 
   let backdrop: HTMLCanvasElement | null = null
-  const thumbnailView = computeFlatView(camera.route.center.lat, camera.route.center.lng, camera.flatDistanceM, THUMBNAIL_VIEW.width, THUMBNAIL_VIEW.height)
+  const thumbnailView = computeFlatView(camera.route.center.lat, camera.route.center.lng, camera.flatDistanceM, thumbnailSize.width, thumbnailSize.height)
 
   /** The final top-down shot without WebGL: satellite tiles, the whole route and its end point. */
   function drawThumbnail(ctx: VideoContext2D) {
@@ -417,7 +433,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
       drawPlaceholder(ctx)
       return
     }
-    const toCanvas = size.width / THUMBNAIL_VIEW.width
+    const toCanvas = size.width / thumbnailSize.width
     ctx.drawImage(backdrop, 0, 0, size.width, size.height)
     ctx.save()
     ctx.lineWidth = THUMBNAIL_LINE_WIDTH * routeStyle.widthScale
@@ -495,7 +511,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
         height,
       })
       // The map canvas can have transparent gaps (tiles not loaded yet); never show the previous frame through them.
-      ctx.fillStyle = options.backgroundColors.dark
+      ctx.fillStyle = backdropColor
       ctx.fillRect(0, 0, size.width, size.height)
       ctx.drawImage(handle.canvas, 0, 0, handle.canvas.width, handle.canvas.height, 0, 0, size.width, size.height)
       // A held picture is from another camera or terrain: the names would not sit on their places.
@@ -513,7 +529,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
     drawStage(ctx, tMs, stage) {
       const { width, height, view } = stage
       const handle = requestMap(width, height)
-      ctx.fillStyle = options.backgroundColors.dark
+      ctx.fillStyle = backdropColor
       ctx.fillRect(0, 0, width, height)
       if (!handle) {
         inFrame(ctx, stage, () => {
@@ -617,6 +633,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
         initial: camera.frameAt(0),
         width: previewSize.width,
         height: previewSize.height,
+        lineHeight: toLineHeight(previewSize.height),
         withoutRoute: true,
       }, signal)
       const release = () => walker.dispose()

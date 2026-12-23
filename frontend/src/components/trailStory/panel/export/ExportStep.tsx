@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import type { TrailStorySupport } from '@/hooks/trailStory/useTrailStoryCapability'
+import type { TrailStoryOutput, TrailStorySupport, TrailStorySupports } from '@/hooks/trailStory/useTrailStoryCapability'
 import type { TrailStoryExportState } from '@/hooks/trailStory/useTrailStoryExport'
 import type { ShareVideoCapability } from '@/lib/shareVideo/types'
+import type { VideoAspect, VideoQuality } from '@/lib/shareVideo/videoSize'
 import type { TrailStoryFps } from '@/lib/trailStory/settings'
 import { ExportDone } from './ExportDone'
 import { ExportFailed } from './ExportFailed'
@@ -15,13 +16,15 @@ export interface ExportStepProps {
   state: TrailStoryExportState;
   support: TrailStorySupport;
   unsupportedReason: ShareVideoCapability | null;
-  supports60: boolean | null;
+  supports: TrailStorySupports;
   hasRoute: boolean;
   /** The renderer is up to date with the settings. */
   ready: boolean;
   durationMs: number;
+  aspect: VideoAspect;
+  quality: VideoQuality;
   fps: TrailStoryFps;
-  onFpsChange: (fps: TrailStoryFps) => void;
+  onOutputChange: (patch: Partial<TrailStoryOutput>) => void;
   onStart: () => void;
   onCancel: () => void;
   /** Back to the settings after done / failed. */

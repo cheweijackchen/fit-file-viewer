@@ -51,7 +51,7 @@ vi.mock('@/hooks/trailStory/useTrailStoryCapability', () => ({
   useTrailStoryCapability: () => ({
     support: 'supported',
     reason: null,
-    supports60: true,
+    supports: () => true,
   }),
 }))
 vi.mock('@/hooks/trailStory/useTrailStoryPlayer', () => ({

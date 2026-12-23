@@ -15,7 +15,7 @@ import { useTrailStoryLeaveGuard } from '@/hooks/trailStory/useTrailStoryLeaveGu
 import { useTrailStoryPlayer } from '@/hooks/trailStory/useTrailStoryPlayer'
 import { useTrailStoryRenderer } from '@/hooks/trailStory/useTrailStoryRenderer'
 import { useTrailStoryRouteLoader } from '@/hooks/trailStory/useTrailStoryRouteLoader'
-import { FLYOVER_VIDEO_SIZE } from '@/lib/shareVideo/templates/flyover'
+import { FRAME_SIZES } from '@/lib/shareVideo/videoSize'
 import type { StageLayout } from '@/lib/trailStory/stageLayout'
 import type { TrailStoryStep } from '@/store/trailStory/trailStorySlice'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
@@ -50,6 +50,8 @@ export function TrailStoryApp() {
   const activeStep = useTrailStoryStore.use.activeStep()
   const infoOpen = useTrailStoryStore.use.infoOpen()
   const durationMs = useTrailStoryStore.use.durationMs()
+  const aspect = useTrailStoryStore.use.aspect()
+  const quality = useTrailStoryStore.use.quality()
   const fps = useTrailStoryStore.use.fps()
   const timelineParts = useTrailStoryStore.use.timelineParts()
   const travelPacing = useTrailStoryStore.use.travelPacing()
@@ -62,7 +64,11 @@ export function TrailStoryApp() {
   const labels = useTrailStoryLabels()
   const labelLanguage = useLocale().startsWith('zh') ? 'zh' : 'en'
   const { data, template, renderer, isPending, baseMapFailed, overlayFailed, shownBaseMap } = useTrailStoryRenderer(labels, labelLanguage)
-  const capability = useTrailStoryCapability(fps)
+  const capability = useTrailStoryCapability({
+    aspect,
+    quality,
+    fps,
+  })
   const video = useTrailStoryExport({
     template,
     renderer,
@@ -73,14 +79,14 @@ export function TrailStoryApp() {
 
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null)
   const [layout, setLayout] = useState<StageLayout | null>(null)
-  const size = template?.size ?? FLYOVER_VIDEO_SIZE
+  const size = template?.size ?? FRAME_SIZES[aspect]
   const player = useTrailStoryPlayer({
     canvas,
     renderer,
     size: template?.size ?? null,
     layout,
     resetKey: data,
-    cameraKey: `${cameraMode} ${cameraDistance} ${cameraPitchDeg} ${travelPacing} ${JSON.stringify(timelineParts)}`,
+    cameraKey: `${aspect} ${cameraMode} ${cameraDistance} ${cameraPitchDeg} ${travelPacing} ${JSON.stringify(timelineParts)}`,
     disabled: making,
   })
 
@@ -236,12 +242,14 @@ export function TrailStoryApp() {
             state={video.state}
             support={capability.support}
             unsupportedReason={capability.reason}
-            supports60={capability.supports60}
+            supports={capability.supports}
             hasRoute={!!route}
             ready={!!renderer && !isPending && !loader.loading}
             durationMs={durationMs}
+            aspect={aspect}
+            quality={quality}
             fps={fps}
-            onFpsChange={value => updateSettings({ fps: value })}
+            onOutputChange={updateSettings}
             onStart={handleStart}
             onCancel={video.cancel}
             onAdjust={handleAdjust}

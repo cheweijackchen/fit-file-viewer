@@ -1,6 +1,7 @@
 import { applyTextShadow } from './flyoverOverlayKit'
 import { overlayShadeColor, overlayTextColor, setFont } from './flyoverStatsText'
 import type { FlyoverBaseMap, ShareVideoOptions, VideoContext2D } from '../types'
+import { frameUnit } from '../videoSize'
 
 /**
  * Credits burned into every frame that shows a map. The wording follows each provider:
@@ -25,7 +26,7 @@ export function mapAttributionLines(baseMap: FlyoverBaseMap, hasTerrain: boolean
   return extra.length ? [IMAGERY_CREDITS[baseMap], extra.join(' · ')] : [IMAGERY_CREDITS[baseMap]]
 }
 
-/** Lengths are for a 1080 wide frame and scale with it. */
+/** Lengths are for a frame with a 1080 short side and scale with it. */
 const DESIGN_WIDTH = 1080
 const FONT_SIZE = 21
 const LINE_HEIGHT = 24
@@ -36,12 +37,12 @@ const ALPHA = 0.9
 const BACKDROP_ALPHA = 0.62
 const BACKDROP_PAD = 10
 
-/** Height kept clear of other overlays at the bottom of a 1080 x 1920 frame. */
+/** Height kept clear of other overlays at the bottom of a frame with a 1080 short side. */
 export const MAP_ATTRIBUTION_RESERVE = 56
 
 /** Where the credit lines go in a frame of `size`: the very bottom, centered. */
 export function planMapAttribution(size: { width: number; height: number; }, lineCount: number) {
-  const unit = size.width / DESIGN_WIDTH
+  const unit = frameUnit(size, DESIGN_WIDTH)
   const bottom = size.height - (BOTTOM * unit)
   return {
     fontSize: FONT_SIZE * unit,
@@ -65,7 +66,7 @@ export function drawMapAttribution(
   ctx.save()
   if (baseMap === 'standard') {
     setFont(ctx, 500, plan.fontSize, options.fonts.text)
-    const width = Math.min(plan.maxWidth, Math.max(...lines.map(line => ctx.measureText(line).width))) + (2 * BACKDROP_PAD * size.width / DESIGN_WIDTH)
+    const width = Math.min(plan.maxWidth, Math.max(...lines.map(line => ctx.measureText(line).width))) + (2 * BACKDROP_PAD * frameUnit(size, DESIGN_WIDTH))
     ctx.fillStyle = overlayShadeColor(options, BACKDROP_ALPHA)
     ctx.fillRect(plan.x - (width / 2), plan.top, width, size.height - plan.top)
   }

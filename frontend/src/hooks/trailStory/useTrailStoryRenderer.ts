@@ -11,6 +11,7 @@ import { limitStatKeys } from '@/lib/shareVideo/statSelection'
 import { resolveStatsPlacement, STATS_LAYOUTS } from '@/lib/shareVideo/statsPosition'
 import { VIDEO_TEMPLATES } from '@/lib/shareVideo/templates'
 import type { MapLabelLanguage, VideoFrameRenderer, VideoTemplate } from '@/lib/shareVideo/types'
+import { FRAME_SIZES, getOutputSize } from '@/lib/shareVideo/videoSize'
 import {
   MARKER_SCALES,
   resolvePartSeconds,
@@ -52,6 +53,8 @@ export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLab
     cameraMode: s.cameraMode,
     cameraDistance: s.cameraDistance,
     cameraPitchDeg: s.cameraPitchDeg,
+    aspect: s.aspect,
+    quality: s.quality,
     fps: s.fps,
     baseMap: s.baseMap,
     terrainEnabled: s.terrainEnabled,
@@ -61,8 +64,8 @@ export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLab
     contourLines: s.contourLines,
   })))
   const [settled] = useDebouncedValue(input, RENDERER_DEBOUNCE_MS)
-  // Picking a route applies at once; only later tweaks wait.
-  const current = settled.route === input.route ? settled : input
+  // Picking a route or a frame shape applies at once (the preview frame follows it); only later tweaks wait.
+  const current = settled.route === input.route && settled.aspect === input.aspect ? settled : input
   const data = current.route?.data ?? null
   const terrainExaggeration = resolveTerrainExaggeration(current)
 
@@ -106,10 +109,12 @@ export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLab
     templateId
       ? {
         ...VIDEO_TEMPLATES[templateId],
+        size: FRAME_SIZES[current.aspect],
+        outputSize: getOutputSize(current.aspect, current.quality),
         fps: current.fps,
       }
       : null
-  ), [templateId, current.fps])
+  ), [templateId, current.aspect, current.quality, current.fps])
 
   const renderer = useMemo<VideoFrameRenderer | null>(() => {
     if (!data || !template || !fonts || fontsKey === null) {
@@ -118,6 +123,7 @@ export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLab
     const placement = resolveStatsPlacement(STATS_LAYOUTS, current.statsArrangement, current.statsPosition)
     return template.createRenderer(data, {
       ...resolveVideoStyle(),
+      frameSize: template.size,
       fonts,
       trackColor: resolveShareColor(current.trackColor),
       textColor: resolvePresetColor('white'),

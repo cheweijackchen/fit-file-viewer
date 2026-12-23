@@ -1,17 +1,18 @@
 import type { ScrimPlan } from './flyoverOverlayKit'
 import type { FlyoverStatsState } from './flyoverStatsState'
+import type { Rect } from './labelLayout'
 import { MAP_ATTRIBUTION_RESERVE } from './mapAttribution'
 import { fitFontSize, fitSharedFontSize, truncateText } from '../../shareImage/format'
 import type { StatReservation } from '../liveStats'
 import { fitFixedStatWidth, setFont } from './flyoverStatsText'
 import type { ShareVideoOptions, StatsArrangement, StatsOffsetBounds, StatsPosition, VideoContext2D } from '../types'
+import { isPortrait, type VideoSize } from '../videoSize'
 
 export type FlyoverStatsLayout = StatsArrangement
 
 const MARGIN_X = 60
 const TITLE_SIZE = 60
 const TITLE_MIN_SIZE = 36
-const TITLE_BASELINE = 150
 const LABEL_SIZE = 28
 const LABEL_MIN_SIZE = 18
 const ROW_VALUE_SIZE = 72
@@ -21,11 +22,25 @@ const CELL_PADDING = 12
 const LABEL_GAP = 16
 /** Digit height relative to the font size, to place the value baseline under its label. */
 const DIGIT_HEIGHT = 0.85
-const STATS_TOP_WITH_TITLE = 215
-const STATS_TOP_WITHOUT_TITLE = 115
 const SIDE_COLUMN_WIDTH = 500
 const SIDE_ROW_GAP = 30
-const BOTTOM_MARGIN = 150
+/** Vertical placement in a 9:16 frame, whose top and bottom a phone's own interface covers. */
+const PORTRAIT_METRICS = {
+  titleBaseline: 150,
+  statsTopWithTitle: 215,
+  statsTopWithoutTitle: 115,
+  bottomMargin: 150,
+  maxRowWidth: Infinity,
+}
+/** Square and landscape frames are shorter, and a landscape one too wide to spread a row across. */
+const WIDE_METRICS = {
+  titleBaseline: 110,
+  statsTopWithTitle: 170,
+  statsTopWithoutTitle: 80,
+  bottomMargin: 100,
+  maxRowWidth: 1320,
+}
+const metricsFor = (size: VideoSize) => (isPortrait(size) ? PORTRAIT_METRICS : WIDE_METRICS)
 /** Closest the stats block may get to a frame edge when it is moved by hand. */
 export const FRAME_SAFE_PADDING = 24
 /** Share of the title font size that hangs below its baseline. */
@@ -115,7 +130,7 @@ function planTitle({ ctx, layout, position, options, size }: PlanInput): TitlePl
     text,
     size: fontSize,
     x: align === 'center' ? size.width / 2 : (align === 'left' ? MARGIN_X : size.width - MARGIN_X),
-    baseline: TITLE_BASELINE,
+    baseline: metricsFor(size).titleBaseline,
     align,
   }
 }
@@ -146,14 +161,16 @@ function planStatMetrics(input: PlanInput, maxWidth: number, baseValueSize: numb
 function planRowStats(input: PlanInput, labelBaseline: number | null, valueBaselineAt: number | null): StatPlan[] {
   const { size, state } = input
   const count = state.reservations.length
-  const cellWidth = (size.width - (MARGIN_X * 2)) / count
+  const rowWidth = Math.min(size.width - (MARGIN_X * 2), metricsFor(size).maxRowWidth)
+  const rowLeft = (size.width - rowWidth) / 2
+  const cellWidth = rowWidth / count
   const maxWidth = cellWidth - (CELL_PADDING * 2)
   const metrics = planStatMetrics(input, maxWidth, ROW_VALUE_SIZE)
   const valueDrop = LABEL_GAP + Math.round(metrics.valueSize * DIGIT_HEIGHT)
   const valueBaseline = valueBaselineAt ?? ((labelBaseline ?? 0) + valueDrop)
   const label = labelBaseline ?? (valueBaseline - valueDrop)
   return metrics.widths.map((width, i) => ({
-    x: MARGIN_X + (cellWidth * (i + 0.5)),
+    x: rowLeft + (cellWidth * (i + 0.5)),
     align: 'center',
     valueSize: metrics.valueSize,
     unitSize: metrics.unitSize,
@@ -290,11 +307,12 @@ export function planOverlay(input: PlanInput): OverlayPlan {
       bounds: NO_BOUNDS,
     }
   }
-  const statsTop = title ? STATS_TOP_WITH_TITLE : STATS_TOP_WITHOUT_TITLE
+  const metrics = metricsFor(size)
+  const statsTop = title ? metrics.statsTopWithTitle : metrics.statsTopWithoutTitle
   const titleBottom = title ? title.baseline + (title.size * TITLE_DESCENT) : null
   const anchored = layout === 'column'
-    ? planColumnStats(input, isBottom(position) ? { bottomValueBaseline: size.height - BOTTOM_MARGIN } : { top: statsTop })
-    : (position === 'bottom' ? planRowStats(input, null, size.height - BOTTOM_MARGIN) : planRowStats(input, statsTop + LABEL_SIZE, null))
+    ? planColumnStats(input, isBottom(position) ? { bottomValueBaseline: size.height - metrics.bottomMargin } : { top: statsTop })
+    : (position === 'bottom' ? planRowStats(input, null, size.height - metrics.bottomMargin) : planRowStats(input, statsTop + LABEL_SIZE, null))
   const bounds = statsOffsetBounds(statsBox(input, anchored), titleBottom, size, MAP_ATTRIBUTION_RESERVE)
   const stats = applyOffset(anchored, input.options.statsOffset, bounds)
   if (layout === 'column') {
@@ -340,4 +358,21 @@ export function planOverlay(input: PlanInput): OverlayPlan {
       alpha: SCRIM_ALPHA,
     }],
   }
+}
+
+/** The title and the stats block of a plan, as drawn. */
+export function overlayAreas(input: PlanInput, { title, stats }: OverlayPlan): Rect[] {
+  const areas: Rect[] = stats.length > 0 ? [statsBox(input, stats)] : []
+  if (!title) {
+    return areas
+  }
+  setFont(input.ctx, 700, title.size, input.options.fonts.text)
+  const width = input.ctx.measureText(title.text).width
+  const left = title.align === 'center' ? title.x - (width / 2) : (title.align === 'left' ? title.x : title.x - width)
+  return [{
+    left,
+    top: title.baseline - title.size,
+    right: left + width,
+    bottom: title.baseline + (title.size * TITLE_DESCENT),
+  }, ...areas]
 }

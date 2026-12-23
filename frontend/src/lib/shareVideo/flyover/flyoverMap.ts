@@ -1,5 +1,5 @@
 import type { JumpToOptions, LayerSpecification, Map as MapLibreMap, SkySpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl'
-import { FLYOVER_SKY, MAP_VERTICAL_FOV_RAD } from './constants'
+import { FLYOVER_LINE_REFERENCE_HEIGHT as REFERENCE_HEIGHT_PX, FLYOVER_SKY, MAP_VERTICAL_FOV_RAD } from './constants'
 import { BASE_PREFIX, type VectorBaseStyle } from './flyoverBaseMap'
 import type { FlyoverFrame } from './flyoverCamera'
 import {
@@ -19,8 +19,6 @@ const LAYER_SATELLITE = 'flyover-satellite'
 const LAYER_BASE = 'flyover-route-base'
 const LAYER_PROGRESS = 'flyover-route-progress'
 
-/** Line widths are designed for a 1920 px tall frame, scaled with the real canvas height and the camera's height above ground. */
-const REFERENCE_HEIGHT_PX = 1920
 const BASE_LINE_WIDTH = 8
 const PROGRESS_LINE_WIDTH = 14
 const BASE_LINE_OPACITY = 0.55
@@ -91,6 +89,8 @@ export interface FlyoverMapParams {
   hideBaseLabels?: boolean;
   width: number;
   height: number;
+  /** As in `setSize`, for the first render; absent = `height`. */
+  lineHeight?: number;
   /** Basemap + terrain only, no route source or layers (a map that only exists to warm the tile cache). */
   withoutRoute?: boolean;
 }
@@ -297,7 +297,7 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
   container.setAttribute('aria-hidden', 'true')
   container.style.cssText = 'position:fixed;left:-100000px;top:0;pointer-events:none;'
   let baseMap: FlyoverBaseMap = params.baseStyle ? 'standard' : 'satellite'
-  let pixelRatio = pixelRatioFor(baseMap, params.height)
+  let pixelRatio = pixelRatioFor(baseMap, params.lineHeight ?? params.height)
   container.style.width = `${params.width / pixelRatio}px`
   container.style.height = `${params.height / pixelRatio}px`
   document.body.appendChild(container)
@@ -346,7 +346,7 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
 
   let width = params.width
   let height = params.height
-  let lineHeight = params.height
+  let lineHeight = params.lineHeight ?? params.height
   let fovRad = MAP_VERTICAL_FOV_RAD
   let lastProgress = -1
   let altitudeScale = 1

@@ -1,3 +1,4 @@
+import type { Rect } from './labelLayout'
 import type { ShareRenderData } from '../../shareImage/types'
 import type { ShareVideoOptions, VideoContext2D } from '../types'
 
@@ -5,6 +6,8 @@ import type { ShareVideoOptions, VideoContext2D } from '../types'
 export interface FlyoverOverlay {
   /** Coordinates are the video's own units. */
   draw: (ctx: VideoContext2D, tMs: number, frame: FlyoverOverlayFrame) => void;
+  /** The areas it covers at `tMs` (video units), which map labels keep out of. `ctx` is only used to measure text. */
+  occupied?: (ctx: VideoContext2D, tMs: number) => Rect[];
 }
 
 /** What the renderer knows about the camera at the drawn instant. */

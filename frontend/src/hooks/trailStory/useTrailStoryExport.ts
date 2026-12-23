@@ -18,6 +18,11 @@ interface Params {
   activityName: string;
 }
 
+/** Tells apart videos of one route made with different output settings, e.g. `1920x1080-60fps`. */
+function formatVideoSpec({ size, outputSize = size, fps }: VideoTemplate): string {
+  return `${outputSize.width}x${outputSize.height}-${fps}fps`
+}
+
 /**
  * Makes the MP4. The state belongs to one template + renderer: any settings change aborts a running encode and
  * drops the result. Call it where it stays mounted while the panel is collapsed.
@@ -71,7 +76,7 @@ export function useTrailStoryExport({ template, renderer, activityName }: Params
       .then((blob) => {
         update({
           status: 'done',
-          file: new File([blob], getShareVideoFileName(activityName, template.id), { type: blob.type }),
+          file: new File([blob], getShareVideoFileName(activityName, template.id, formatVideoSpec(template)), { type: blob.type }),
         })
       })
       .catch((error: unknown) => {

@@ -3,6 +3,7 @@ import { FLYOVER_DEFAULT_CAMERA_DISTANCE } from '../flyover/constants'
 import { createElevationRibbonOverlay } from '../flyover/elevationRibbonOverlay'
 import { createFlyoverRenderer } from '../flyover/flyoverRenderer'
 import { getFlyoverDefaultDurationMs } from '../flyover/flyoverTimeline'
+import { elevationFraming } from '../flyover/framing'
 import type { VideoTemplate } from '../types'
 
 const createOverlay = createElevationRibbonOverlay()
@@ -26,7 +27,8 @@ export const flyoverElevationTemplate: VideoTemplate = {
       durationMs: Math.min(FLYOVER_DURATION.maxMs, Math.max(FLYOVER_DURATION.minMs, options.durationMs)),
       cameraDistance: options.cameraDistance ?? FLYOVER_DEFAULT_CAMERA_DISTANCE,
     },
-    size: FLYOVER_VIDEO_SIZE,
+    size: options.frameSize ?? FLYOVER_VIDEO_SIZE,
+    framing: elevationFraming,
     createOverlay,
   }),
 }

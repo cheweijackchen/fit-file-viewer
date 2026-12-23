@@ -1,34 +1,50 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { checkShareVideoCapability } from '@/lib/shareVideo/encode'
-import { FLYOVER_VIDEO_SIZE } from '@/lib/shareVideo/templates/flyover'
 import type { ShareVideoCapability } from '@/lib/shareVideo/types'
-import type { TrailStoryFps } from '@/lib/trailStory/settings'
+import { getOutputSize, VIDEO_ASPECTS, VIDEO_QUALITIES, type VideoAspect, type VideoQuality } from '@/lib/shareVideo/videoSize'
+import { TRAIL_STORY_FPS_OPTIONS, type TrailStoryFps } from '@/lib/trailStory/settings'
 
-/** `fps-unsupported`: 30 fps works but 60 does not; `unsupported`: this browser cannot make the video at all. */
-export type TrailStorySupport = 'checking' | 'supported' | 'fps-unsupported' | 'unsupported'
+/** `combo-unsupported`: other output settings work, the picked ones do not; `unsupported`: none does. */
+export type TrailStorySupport = 'checking' | 'supported' | 'combo-unsupported' | 'unsupported'
 
-async function check(fps: TrailStoryFps): Promise<ShareVideoCapability> {
+export interface TrailStoryOutput {
+  aspect: VideoAspect;
+  quality: VideoQuality;
+  fps: TrailStoryFps;
+}
+
+/** Whether these output settings can be encoded here; true while still checking. */
+export type TrailStorySupports = (output: TrailStoryOutput) => boolean
+
+const OUTPUTS: TrailStoryOutput[] = VIDEO_ASPECTS.flatMap(aspect => VIDEO_QUALITIES.flatMap(quality => (
+  TRAIL_STORY_FPS_OPTIONS.map(fps => ({
+    aspect,
+    quality,
+    fps,
+  }))
+)))
+
+const keyOf = ({ aspect, quality, fps }: TrailStoryOutput) => `${aspect} ${quality} ${fps}`
+
+async function check({ aspect, quality, fps }: TrailStoryOutput): Promise<ShareVideoCapability> {
   try {
-    return await checkShareVideoCapability(FLYOVER_VIDEO_SIZE, fps)
+    return await checkShareVideoCapability(getOutputSize(aspect, quality), fps)
   } catch (error) {
     console.error(error)
     return 'config-unsupported'
   }
 }
 
-export function useTrailStoryCapability(fps: TrailStoryFps) {
-  const [result, setResult] = useState<{ base: ShareVideoCapability; high: ShareVideoCapability; } | null>(null)
+export function useTrailStoryCapability(output: TrailStoryOutput) {
+  const [results, setResults] = useState<ReadonlyMap<string, ShareVideoCapability> | null>(null)
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([check(30), check(60)]).then(([base, high]) => {
+    Promise.all(OUTPUTS.map(async option => [keyOf(option), await check(option)] as const)).then((entries) => {
       if (!cancelled) {
-        setResult({
-          base,
-          high,
-        })
+        setResults(new Map(entries))
       }
     })
     return () => {
@@ -36,20 +52,21 @@ export function useTrailStoryCapability(fps: TrailStoryFps) {
     }
   }, [])
 
+  const supports = useCallback<TrailStorySupports>(
+    option => !results || results.get(keyOf(option)) === 'supported',
+    [results],
+  )
+
+  const none = results !== null && [...results.values()].every(result => result !== 'supported')
   let support: TrailStorySupport = 'checking'
-  if (result) {
-    if (result.base !== 'supported') {
-      support = 'unsupported'
-    } else {
-      support = fps === 60 && result.high !== 'supported' ? 'fps-unsupported' : 'supported'
-    }
+  if (results) {
+    support = none ? 'unsupported' : (supports(output) ? 'supported' : 'combo-unsupported')
   }
 
   return {
     support,
     /** Why the browser cannot encode at all (when `support` is `unsupported`). */
-    reason: result && result.base !== 'supported' ? result.base : null,
-    /** Null while checking. */
-    supports60: result ? result.high === 'supported' : null,
+    reason: none ? results.get(keyOf(output)) ?? null : null,
+    supports,
   }
 }

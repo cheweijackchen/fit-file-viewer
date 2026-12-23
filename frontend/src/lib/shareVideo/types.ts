@@ -1,3 +1,4 @@
+import type { VideoSize } from './videoSize'
 import type { ShareFonts, ShareLabels, ShareRenderData } from '../shareImage/types'
 
 export const SHARE_VIDEO_TEMPLATE_IDS = ['routeReveal', 'routeRevealIcons', 'routeOnly', 'flyover', 'flyoverStats', 'flyoverElevation', 'flyoverHud', 'flyoverPulse', 'flyoverBroadcast'] as const
@@ -93,6 +94,8 @@ export type FlyoverTravelPacing = 'distance' | 'time'
 
 /** Resolved (concrete) colors and fonts, same idea as ShareDrawOptions. */
 export interface ShareVideoOptions {
+  /** Flyover templates only: logical size of the frame (see `FRAME_SIZES`); absent = 9:16. */
+  frameSize?: VideoSize;
   /** Travelled route, start dot and marker ring/glow. */
   trackColor: string;
   textColor: string;
@@ -226,7 +229,10 @@ export interface VideoFrameRenderer {
 
 export interface VideoTemplate {
   id: ShareVideoTemplateId;
-  size: { width: number; height: number; };
+  /** Logical size: what the renderer draws in. */
+  size: VideoSize;
+  /** Pixel size of the encoded video, same shape as `size`; absent = `size`. */
+  outputSize?: VideoSize;
   fps: number;
   duration: VideoDurationRange;
   /** Default length for this activity (e.g. longer for longer routes); absent = `duration.defaultMs`. */

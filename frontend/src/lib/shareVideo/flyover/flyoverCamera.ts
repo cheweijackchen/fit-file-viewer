@@ -34,6 +34,7 @@ import {
 } from './constants'
 import type { ElevationSampler } from './demSampler'
 import { computeFlyoverSegments } from './flyoverTimeline'
+import type { FrameInsets } from './framing'
 import { lerp, lerpLog, normalizeDegrees, smoothGaussian } from './geo'
 import { toCameraPose } from './mapCamera'
 import { buildFlyoverRoute, type FlyoverGeoPoint, type FlyoverRoute, type FlyoverTrackPoint } from './route'
@@ -76,6 +77,10 @@ export interface FlyoverCameraParams {
   travelProgressAt?: (tau: number) => number;
   /** Frame width / height (9 / 16 for the share video); decides how far the panorama must pull back. */
   aspect: number;
+  /** Where the moving point is kept while following (share of the frame height); absent = FLYOVER_MARKER_SCREEN_Y. */
+  markerScreenY?: number;
+  /** The part of the frame the whole-route shots put the route in; absent = all of it. */
+  safeArea?: FrameInsets;
   /** Vertical stretch of the map's terrain (0 = flat), for GPS altitudes used without `terrain`; absent = 1.5. */
   terrainExaggeration?: number;
   /** Terrain heights for occlusion avoidance and aiming; absent = no avoidance (e.g. while the terrain is loading). */
@@ -98,8 +103,45 @@ export interface FlyoverCamera {
 
 const TAN_HALF_V = Math.tan(MAP_VERTICAL_FOV_RAD / 2)
 const DEG = Math.PI / 180
-/** Tilt (degrees) that puts the target at FLYOVER_MARKER_SCREEN_Y of the frame height. */
-export const FLYOVER_AIM_OFFSET_DEG = Math.atan((FLYOVER_MARKER_SCREEN_Y - 0.5) * 2 * TAN_HALF_V) / DEG
+const METERS_PER_DEG = DEG * 6_371_008.8
+/** Tilt (degrees) that puts the target at `screenY` (share of the frame height, from the top). */
+function aimOffsetFor(screenY: number): number {
+  return Math.atan((screenY - 0.5) * 2 * TAN_HALF_V) / DEG
+}
+
+export const FLYOVER_AIM_OFFSET_DEG = aimOffsetFor(FLYOVER_MARKER_SCREEN_Y)
+
+const WHOLE_FRAME: FrameInsets = {
+  top: 0,
+  right: 0,
+  bottom: 0,
+  left: 0,
+}
+
+/**
+ * The target that shows `point` in the middle of `safeArea` instead of the middle of the frame, seen from `distanceM`.
+ * Exact for a top-down view, close enough for the tilted panorama.
+ */
+function centerInSafeArea(
+  point: FlyoverGeoPoint,
+  safeArea: FrameInsets,
+  { distanceM, bearingDeg, pitchDeg, aspect }: { distanceM: number; bearingDeg: number; pitchDeg: number; aspect: number; },
+): FlyoverGeoPoint {
+  const heightM = 2 * distanceM * TAN_HALF_V
+  // How far the safe area's middle is from the frame's, to the right and up.
+  const rightM = ((safeArea.left - safeArea.right) / 2) * heightM * aspect
+  const upM = (((safeArea.bottom - safeArea.top) / 2) * heightM) / Math.cos(pitchDeg * DEG)
+  const sin = Math.sin(bearingDeg * DEG)
+  const cos = Math.cos(bearingDeg * DEG)
+  // The target moves the opposite way.
+  const eastM = -((rightM * cos) + (upM * sin))
+  const northM = -((upM * cos) - (rightM * sin))
+  return {
+    lng: point.lng + (eastM / (METERS_PER_DEG * Math.cos(point.lat * DEG))),
+    lat: point.lat + (northM / METERS_PER_DEG),
+    altM: point.altM,
+  }
+}
 
 export function getFollowDistanceM(totalM: number, cameraDistance: FlyoverCameraDistance): number {
   const { ratio, minM, maxM } = FLYOVER_FOLLOW_DISTANCE
@@ -107,8 +149,63 @@ export function getFollowDistanceM(totalM: number, cameraDistance: FlyoverCamera
   return Math.max(standard * FLYOVER_DISTANCE_FACTORS[cameraDistance], FLYOVER_DISTANCE_MINIMUMS[cameraDistance] ?? 0)
 }
 
+/**
+ * Camera distance that keeps the whole route inside `safeArea`, with the target where `centerInSafeArea` puts it.
+ * Unlike `distanceToFitRoute` this follows the perspective and the climb (`riseM`, per route sample, above the
+ * target): in a square or landscape frame the depth is the limiting side, where both matter.
+ */
+function distanceToFitSafeArea(
+  route: FlyoverRoute,
+  riseM: number[],
+  { bearingDeg, pitchDeg, aspect, margin }: { bearingDeg: number; pitchDeg: number; aspect: number; margin: number; },
+  safeArea: FrameInsets,
+): number {
+  const sin = Math.sin(bearingDeg * DEG)
+  const cos = Math.cos(bearingDeg * DEG)
+  const pitchSin = Math.sin(pitchDeg * DEG)
+  const pitchCos = Math.cos(pitchDeg * DEG)
+  // The safe area as shares of the frame: its middle from the frame's (right, up) and its half size.
+  const middleX = (safeArea.left - safeArea.right) / 2
+  const middleY = (safeArea.bottom - safeArea.top) / 2
+  const halfW = (1 - safeArea.left - safeArea.right) / 2 / margin
+  const halfH = (1 - safeArea.top - safeArea.bottom) / 2 / margin
+
+  const fits = (distanceM: number): boolean => route.samples.every((p, k) => {
+    const heightM = 2 * distanceM * TAN_HALF_V
+    const across = (p.x * cos) - (p.y * sin) + (middleX * heightM * aspect)
+    const along = (p.x * sin) + (p.y * cos) + ((middleY * heightM) / pitchCos)
+    const depth = distanceM + (along * pitchSin) - (riseM[k] * pitchCos)
+    const up = (along * pitchCos) + (riseM[k] * pitchSin)
+    return depth > 0
+      && Math.abs((across / (depth * 2 * TAN_HALF_V * aspect)) - middleX) <= halfW
+      && Math.abs((up / (depth * 2 * TAN_HALF_V)) - middleY) <= halfH
+  })
+
+  let near = 0
+  let far = 100
+  while (!fits(far) && far < 1e7) {
+    near = far
+    far *= 2
+  }
+  for (let i = 0; i < 30; i++) {
+    const middle = (near + far) / 2
+    if (fits(middle)) {
+      far = middle
+    } else {
+      near = middle
+    }
+  }
+  return far
+}
+
 /** Camera distance that frames the whole route (width is normally the limiting side in a portrait frame). */
-function distanceToFitRoute(route: FlyoverRoute, bearingDeg: number, pitchDeg: number, aspect: number, margin = FLYOVER_PANORAMA_MARGIN): number {
+function distanceToFitRoute(
+  route: FlyoverRoute,
+  bearingDeg: number,
+  pitchDeg: number,
+  aspect: number,
+  margin: number,
+): number {
   const sin = Math.sin(bearingDeg * DEG)
   const cos = Math.cos(bearingDeg * DEG)
   let halfAcross = 0
@@ -206,7 +303,8 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
   const followPitchDeg = overhead ? FLYOVER_PITCH.flat : (params.followPitchDeg ?? FLYOVER_PITCH.follow)
   // Avoidance only ever looks further down than the picked pitch, never flatter.
   const minPitchDeg = Math.min(followPitchDeg, FLYOVER_PITCH_MIN)
-  const aimOffsetDeg = overhead ? 0 : FLYOVER_AIM_OFFSET_DEG
+  const aimOffsetDeg = overhead ? 0 : aimOffsetFor(params.markerScreenY ?? FLYOVER_MARKER_SCREEN_Y)
+  const safeArea = params.safeArea ?? WHOLE_FRAME
   const route = buildFlyoverRoute(points)
   const { totalM } = route
 
@@ -251,14 +349,24 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
   const endHeading = overhead ? 0 : route.headingAt(totalM)
   const endBearing = endHeading + FLYOVER_OUTRO_ORBIT_DEG
 
+  /** A 9:16 frame (no safe area) keeps the fit it has always had. */
+  const fitDistance = (bearingDeg: number, pitchDeg: number, margin = FLYOVER_PANORAMA_MARGIN): number => (params.safeArea
+    ? distanceToFitSafeArea(route, ground.map(g => g - centerGround), {
+      bearingDeg,
+      pitchDeg,
+      aspect,
+      margin,
+    }, safeArea)
+    : distanceToFitRoute(route, bearingDeg, pitchDeg, aspect, margin))
+
   const panoramaDistanceM = Math.max(
     followDistanceM * FLYOVER_PANORAMA_MIN_FOLLOW_RATIO,
-    distanceToFitRoute(route, startHeading, FLYOVER_PITCH.introStart, aspect),
-    distanceToFitRoute(route, endBearing, FLYOVER_PITCH.outroEnd, aspect),
+    fitDistance(startHeading, FLYOVER_PITCH.introStart),
+    fitDistance(endBearing, FLYOVER_PITCH.outroEnd),
   )
 
   // The top-down shot faces north; its distance frames the whole route with a margin.
-  const flatDistanceM = distanceToFitRoute(route, 0, FLYOVER_PITCH.flat, aspect, FLYOVER_FLAT_MARGIN)
+  const flatDistanceM = fitDistance(0, FLYOVER_PITCH.flat, FLYOVER_FLAT_MARGIN)
 
   /** Where the bearing wants to be (unlimited turn rate, unwrapped degrees). */
   function desiredBearing(tMs: number): number {
@@ -303,6 +411,19 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
     const next = Math.min(i + 1, stepCount)
     return normalizeDegrees(lerp(bearingTable[i], bearingTable[next], position - i))
   }
+
+  /** Where the whole-route shots aim, so that the route sits in the safe area. */
+  const framedCenter = (distanceM: number, bearingDeg: number, pitchDeg: number): FlyoverGeoPoint => (params.safeArea
+    ? centerInSafeArea(center, safeArea, {
+      distanceM,
+      bearingDeg,
+      pitchDeg,
+      aspect,
+    })
+    : center)
+  const introCenter = framedCenter(panoramaDistanceM, startHeading, FLYOVER_PITCH.introStart)
+  const outroCenter = framedCenter(panoramaDistanceM, normalizeDegrees(bearingAtOutroEnd), FLYOVER_PITCH.outroEnd)
+  const flatCenter = framedCenter(flatDistanceM, 0, FLYOVER_PITCH.flat)
 
   function lerpGeo(a: FlyoverGeoPoint, b: FlyoverGeoPoint, t: number): FlyoverGeoPoint {
     return {
@@ -389,7 +510,7 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
         ...base,
         progress: 0,
         camera: {
-          target: lerpGeo(center, startPoint, e),
+          target: lerpGeo(introCenter, startPoint, e),
           distanceM: lerpLog(panoramaDistanceM, followDistanceM, e),
           bearingDeg,
           pitchDeg: lerp(FLYOVER_PITCH.introStart, followPitchAt(introEnd), e),
@@ -417,7 +538,7 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
         ...base,
         progress: 1,
         camera: {
-          target: lerpGeo(endPoint, center, e),
+          target: lerpGeo(endPoint, outroCenter, e),
           distanceM: lerpLog(followDistanceM, panoramaDistanceM, e),
           bearingDeg,
           pitchDeg: lerp(followPitchAt(travelEnd), FLYOVER_PITCH.outroEnd, e),
@@ -428,7 +549,7 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
     // Flat transition, then hold. It starts from wherever the camera was left: the panorama, or the end of the travel.
     const from = hasOutro
       ? {
-        target: center,
+        target: outroCenter,
         distanceM: panoramaDistanceM,
         pitchDeg: FLYOVER_PITCH.outroEnd,
         aimOffsetDeg: 0,
@@ -445,7 +566,7 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
       ...base,
       progress: 1,
       camera: {
-        target: lerpGeo(from.target, center, e),
+        target: lerpGeo(from.target, flatCenter, e),
         distanceM: lerpLog(from.distanceM, flatDistanceM, e),
         bearingDeg,
         pitchDeg: lerp(from.pitchDeg, FLYOVER_PITCH.flat, e),

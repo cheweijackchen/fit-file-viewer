@@ -1,4 +1,5 @@
 import { BEAT_PEAK, BEAT_TROUGH } from './pulseWave'
+import { frameUnit, isPortrait } from '../videoSize'
 
 /** The design is drawn on a 405-wide frame; everything scales by `frame width / 405`. */
 export const PULSE_DESIGN_WIDTH = 405
@@ -6,12 +7,28 @@ const MARGIN = 22
 const ZONE_GAP = 4
 const ZONE_HEIGHT = 6
 const ZONE_HEIGHT_ACTIVE = 10
-const ZONE_BOTTOM = 112
 const ROW_GAP = 14
-const ECG_BOTTOM = 26
-const ECG_HEIGHT = 70
-const ECG_END = 376
-const SCRIM_HEIGHT = 300
+/** Space between the end of the trace and the right edge of the block. */
+const ECG_END_GAP = 29
+/** Vertical sizes of the bottom block; square and landscape frames are too short for the 9:16 ones. */
+const PORTRAIT_BLOCK = {
+  zoneBottom: 112,
+  ecgBottom: 26,
+  ecgHeight: 70,
+  scrimHeight: 300,
+  valueSize: 64,
+  heartSize: 30,
+}
+const WIDE_BLOCK = {
+  zoneBottom: 74,
+  ecgBottom: 22,
+  ecgHeight: 40,
+  scrimHeight: 200,
+  valueSize: 48,
+  heartSize: 24,
+}
+/** Width of the block in a landscape frame, where it sits in the bottom left corner. */
+const LANDSCAPE_BLOCK_WIDTH = 320
 
 /** Scroll speed of the strip in design units per second. */
 export const PULSE_SCROLL_SPEED = 190
@@ -29,19 +46,23 @@ export interface PulseLayout {
   pill: { right: number; top: number; height: number; padX: number; size: number; };
   caption: { right: number; baseline: number; size: number; maxWidth: number; };
   zones: { x: number; bottom: number; cellWidth: number; gap: number; height: number; activeHeight: number; radius: number; };
-  ecg: { baselineY: number; endX: number; peak: number; trough: number; lineWidth: number; dotRadius: number; glowRadius: number; step: number; speed: number; };
+  ecg: { baselineY: number; endX: number; peak: number; trough: number; lineWidth: number; dotRadius: number; glowRadius: number; step: number; speed: number; gain: number; };
 }
 
 /** Positions of every overlay element, bottom-anchored like the design; pure in the frame size. */
 export function planPulseLayout(size: { width: number; height: number; }): PulseLayout {
-  const s = size.width / PULSE_DESIGN_WIDTH
+  const s = frameUnit(size, PULSE_DESIGN_WIDTH)
   const H = size.height / s
-  const rowBottom = H - ZONE_BOTTOM - ZONE_HEIGHT_ACTIVE - ROW_GAP
-  const ecgTop = H - ECG_BOTTOM - ECG_HEIGHT
-  const rightEdge = PULSE_DESIGN_WIDTH - MARGIN
+  const block = isPortrait(size) ? PORTRAIT_BLOCK : WIDE_BLOCK
+  const width = size.width > size.height ? LANDSCAPE_BLOCK_WIDTH : PULSE_DESIGN_WIDTH
+  const rowBottom = H - block.zoneBottom - ZONE_HEIGHT_ACTIVE - ROW_GAP
+  const ecgTop = H - block.ecgBottom - block.ecgHeight
+  const rightEdge = width - MARGIN
+  // The trace keeps the shape of its beats in a lower strip.
+  const gain = block.ecgHeight / PORTRAIT_BLOCK.ecgHeight
   return {
     scale: s,
-    scrimTop: (H - SCRIM_HEIGHT) * s,
+    scrimTop: (H - block.scrimHeight) * s,
     title: {
       x: MARGIN * s,
       baseline: (MARGIN + 21) * s,
@@ -54,14 +75,14 @@ export function planPulseLayout(size: { width: number; height: number; }): Pulse
     },
     heart: {
       x: MARGIN * s,
-      y: (rowBottom - 44) * s,
-      size: 30 * s 
+      y: (rowBottom - 14 - block.heartSize) * s,
+      size: block.heartSize * s 
     },
     value: {
-      x: (MARGIN + 30 + 10) * s,
+      x: (MARGIN + block.heartSize + 10) * s,
       plainX: MARGIN * s,
       baseline: (rowBottom - 9) * s,
-      size: 64 * s,
+      size: block.valueSize * s,
       unitSize: 14 * s,
       unitGap: 10 * s,
     },
@@ -80,23 +101,24 @@ export function planPulseLayout(size: { width: number; height: number; }): Pulse
     },
     zones: {
       x: MARGIN * s,
-      bottom: (H - ZONE_BOTTOM) * s,
-      cellWidth: ((PULSE_DESIGN_WIDTH - (2 * MARGIN) - (4 * ZONE_GAP)) / 5) * s,
+      bottom: (H - block.zoneBottom) * s,
+      cellWidth: ((width - (2 * MARGIN) - (4 * ZONE_GAP)) / 5) * s,
       gap: ZONE_GAP * s,
       height: ZONE_HEIGHT * s,
       activeHeight: ZONE_HEIGHT_ACTIVE * s,
       radius: 2 * s,
     },
     ecg: {
-      baselineY: (ecgTop + (ECG_HEIGHT / 2)) * s,
-      endX: ECG_END * s,
-      peak: BEAT_PEAK * s,
-      trough: BEAT_TROUGH * s,
+      baselineY: (ecgTop + (block.ecgHeight / 2)) * s,
+      endX: (width - ECG_END_GAP) * s,
+      peak: BEAT_PEAK * gain * s,
+      trough: BEAT_TROUGH * gain * s,
       lineWidth: 2.2 * s,
       dotRadius: 4 * s,
       glowRadius: 9 * s,
       step: PULSE_TRACE_STEP * s,
       speed: PULSE_SCROLL_SPEED * s,
+      gain,
     },
   }
 }

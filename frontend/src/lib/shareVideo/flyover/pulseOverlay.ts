@@ -1,6 +1,7 @@
 import type { FlyoverOverlay, FlyoverOverlayFactory } from './flyoverOverlay'
 import { applyTextShadow, createOverlaySampler, drawScrim } from './flyoverOverlayKit'
 import { overlayShadeColor, overlayTextColor, setFont } from './flyoverStatsText'
+import type { Rect } from './labelLayout'
 import { createPulseBeatClock } from './pulseClock'
 import { type PulseLayout, planPulseLayout } from './pulseLayout'
 import { buildPulseReadout, hasHeartRate, type PulseReadout } from './pulseReadout'
@@ -124,7 +125,7 @@ function drawTrace(ctx: VideoContext2D, layout: PulseLayout, options: ShareVideo
   ctx.beginPath()
   points.forEach(({ x, y }, i) => {
     const px = x * layout.scale
-    const py = ecg.baselineY - (y * layout.scale)
+    const py = ecg.baselineY - (y * layout.scale * ecg.gain)
     if (i === 0) {
       ctx.moveTo(px, py)
     } else {
@@ -132,7 +133,7 @@ function drawTrace(ctx: VideoContext2D, layout: PulseLayout, options: ShareVideo
     }
   })
   ctx.stroke()
-  const endY = ecg.baselineY - ((points.at(-1)?.y ?? 0) * layout.scale)
+  const endY = ecg.baselineY - ((points.at(-1)?.y ?? 0) * layout.scale * ecg.gain)
   ctx.fillStyle = colors.pulseDot
   ctx.globalAlpha = 0.3
   ctx.beginPath()
@@ -159,7 +160,31 @@ export function createFlyoverPulseOverlay(): FlyoverOverlayFactory {
     // Built on the first draw (Path2D is a browser API), then reused by every frame.
     let heartPath: Path2D | null = null
     const clock = heartView ? createPulseBeatClock(data, sampler, durationMs) : null
+    /** The title block at the top and the readings at the bottom. */
+    function occupied(ctx: VideoContext2D): Rect[] {
+      const { title, subtitle, value, zones, ecg, pill } = layout
+      const zoneRight = zones.x + (zones.cellWidth * PULSE_ZONE_COUNT) + (zones.gap * (PULSE_ZONE_COUNT - 1))
+      const time = `${formatShareDuration(data.stats.durationSec)} · ${formatShareDistanceKm(data.stats.distanceKm)} km`
+      setFont(ctx, 500, subtitle.size, options.fonts.numeric)
+      let width = ctx.measureText(time).width
+      if (options.title) {
+        setFont(ctx, 700, title.size, options.fonts.text)
+        width = Math.max(width, ctx.measureText(truncateText(options.title, zoneRight - zones.x, v => ctx.measureText(v).width)).width)
+      }
+      return [{
+        left: title.x,
+        top: options.title ? title.baseline - title.size : subtitle.baseline - subtitle.size,
+        right: title.x + width,
+        bottom: subtitle.baseline,
+      }, {
+        left: zones.x,
+        top: Math.min(pill.top, value.baseline - value.size),
+        right: Math.max(zoneRight, clock ? ecg.endX + ecg.dotRadius : 0),
+        bottom: clock ? ecg.baselineY + ecg.trough + ecg.dotRadius : value.baseline,
+      }]
+    }
     return {
+      occupied,
       draw(ctx, tMs, { progress }) {
         const finished = tMs >= closing.startMs
         const sample = sampler.sampleAt(progress, tMs)

@@ -12,6 +12,7 @@ import {
 import type { RibbonReading } from './elevationRibbonState'
 import { applyTextShadow, drawScrim, interpolateElevation, roundedRectPath } from './flyoverOverlayKit'
 import { overlayShadeColor, overlayTextColor, setFont } from './flyoverStatsText'
+import type { Rect } from './labelLayout'
 import { formatShareDistanceKm, formatShareDuration, formatShareMeters, truncateText } from '../../shareImage/format'
 import type { ElevationSample, ShareRenderData } from '../../shareImage/types'
 import { fillFixedTextRight, measureFixedText } from '../templates/fixedWidthText'
@@ -49,6 +50,25 @@ function areaPath(ctx: VideoContext2D, points: ProfilePoint[], bottom: number) {
   ctx.closePath()
 }
 
+/** Text of the header block, for fitting and for the area it covers. */
+export function ribbonHeaderArea(ctx: VideoContext2D, layout: RibbonLayout, elapsedText: string, options: ShareVideoOptions): Rect {
+  const u = layout.unit
+  const { x, baseline, subBaseline } = layout.title
+  setFont(ctx, 500, 12 * u, options.fonts.numeric)
+  let textWidth = ctx.measureText(elapsedText).width
+  if (options.title) {
+    setFont(ctx, 700, 22 * u, options.fonts.text)
+    const title = truncateText(options.title, layout.title.maxWidth, v => ctx.measureText(v).width)
+    textWidth = Math.max(textWidth, ctx.measureText(title).width)
+  }
+  return {
+    left: x,
+    top: options.title ? baseline - (22 * u) : subBaseline - (12 * u),
+    right: x + textWidth,
+    bottom: subBaseline + (3 * u),
+  }
+}
+
 /** Title (top left) with the elapsed time at the flown point under it, over a scrim fading from the top edge. */
 export function drawRibbonHeader(
   ctx: VideoContext2D,
@@ -70,10 +90,9 @@ export function drawRibbonHeader(
   ctx.textBaseline = 'alphabetic'
   ctx.textAlign = 'left'
   applyTextShadow(ctx, options, width)
-  const maxWidth = width - (layout.title.x * 2)
   if (options.title) {
     setFont(ctx, 700, 22 * u, options.fonts.text)
-    ctx.fillText(truncateText(options.title, maxWidth, v => ctx.measureText(v).width), layout.title.x, layout.title.baseline)
+    ctx.fillText(truncateText(options.title, layout.title.maxWidth, v => ctx.measureText(v).width), layout.title.x, layout.title.baseline)
   }
   if (elapsedSec !== null) {
     ctx.globalAlpha = SUBTITLE_ALPHA

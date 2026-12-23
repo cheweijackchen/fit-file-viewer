@@ -24,6 +24,7 @@ import type {
   StatsArrangement,
   StatsPosition,
 } from '@/lib/shareVideo/types'
+import type { VideoAspect, VideoQuality } from '@/lib/shareVideo/videoSize'
 
 export const TRAIL_STORY_TEMPLATE_IDS = [
   'flyover',
@@ -38,6 +39,7 @@ export type TrailStoryTemplateId = typeof TRAIL_STORY_TEMPLATE_IDS[number]
 export type TrailStoryFontFamily = 'default' | 'serif' | 'mono'
 export type TrailStoryLevel = 1 | 2 | 3 | 4 | 5
 export type TrailStoryFps = 30 | 60
+export const TRAIL_STORY_FPS_OPTIONS: readonly TrailStoryFps[] = [30, 60]
 /** A part switched off keeps its length, so switching it back on restores it. */
 export type TrailStoryTimelineParts = Record<FlyoverPartId, { enabled: boolean; seconds: number; }>
 
@@ -63,6 +65,8 @@ export interface TrailStorySettings {
   cameraDistance: FlyoverCameraDistance;
   /** Follow pitch in degrees from straight down; kept but unused while `cameraMode` is 'overhead'. */
   cameraPitchDeg: number;
+  aspect: VideoAspect;
+  quality: VideoQuality;
   fps: TrailStoryFps;
   baseMap: FlyoverBaseMap;
   terrainEnabled: boolean;
@@ -116,6 +120,8 @@ export const DEFAULT_TRAIL_STORY_SETTINGS: TrailStorySettings = {
   cameraMode: 'auto',
   cameraDistance: FLYOVER_DEFAULT_CAMERA_DISTANCE,
   cameraPitchDeg: FLYOVER_PITCH.follow,
+  aspect: '9:16',
+  quality: '1080p',
   fps: 30,
   baseMap: 'satellite',
   terrainEnabled: true,

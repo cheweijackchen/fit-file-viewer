@@ -1,18 +1,21 @@
 import { useTranslations } from 'next-intl'
 import { useId } from 'react'
-import { SHARE_VIDEO_BITRATE } from '@/lib/shareVideo/encode'
-import { FLYOVER_VIDEO_SIZE } from '@/lib/shareVideo/templates/flyover'
+import { getShareVideoBitrate } from '@/lib/shareVideo/encode'
+import { getOutputSize, type VideoAspect, type VideoQuality } from '@/lib/shareVideo/videoSize'
 
 interface Props {
   durationMs: number;
+  aspect: VideoAspect;
+  quality: VideoQuality;
   fps: number;
 }
 
-export function ExportSummary({ durationMs, fps }: Props) {
+export function ExportSummary({ durationMs, aspect, quality, fps }: Props) {
   const t = useTranslations('trail-story.export')
   const units = useTranslations('trail-story')
   const titleId = useId()
-  const estimatedMegabytes = (SHARE_VIDEO_BITRATE * (durationMs / 1000)) / 8 / 1_000_000
+  const size = getOutputSize(aspect, quality)
+  const estimatedMegabytes = (getShareVideoBitrate(size, fps) * (durationMs / 1000)) / 8 / 1_000_000
 
   const items = [
     {
@@ -21,7 +24,7 @@ export function ExportSummary({ durationMs, fps }: Props) {
     },
     {
       label: t('summary.size'),
-      value: `${FLYOVER_VIDEO_SIZE.width} × ${FLYOVER_VIDEO_SIZE.height}`,
+      value: `${size.width} × ${size.height}`,
     },
     {
       label: t('summary.format'),

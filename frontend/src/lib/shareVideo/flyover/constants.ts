@@ -201,3 +201,9 @@ export const FLYOVER_PRELOAD_POINT_TIMEOUT_MS = 2000
 
 /** Stats the broadcast stats bar fits (it is a single row); the template's stats picker is limited to this. */
 export const FLYOVER_BROADCAST_MAX_STATS = 3
+
+/**
+ * Route line widths are designed for a 1920 px tall 9:16 frame, then scaled with the real canvas height and the camera's
+ * height above ground. Other frame shapes pass the height a 9:16 frame of the same pixels per unit would have.
+ */
+export const FLYOVER_LINE_REFERENCE_HEIGHT = 1920

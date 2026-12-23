@@ -7,6 +7,7 @@ import { MAP_ATTRIBUTION_RESERVE } from './mapAttribution'
 import { toCameraPose } from './mapCamera'
 import type { MapLabel } from './mapLabelData'
 import type { ShareVideoOptions, VideoContext2D } from '../types'
+import { frameUnit } from '../videoSize'
 
 /** Sizes in video units (1080 wide), readable on a phone. */
 const PEAK_FONT = 34
@@ -29,6 +30,8 @@ interface Params {
   exaggeration: number;
   options: ShareVideoOptions;
   size: { width: number; height: number; };
+  /** What the overlay covers at a time, in video units. */
+  occupied?: (ctx: VideoContext2D, tMs: number) => Rect[];
 }
 
 export interface MapLabelLayer {
@@ -59,7 +62,7 @@ function lines(label: MapLabel): { text: string; size: number; }[] {
   ]
 }
 
-export function createMapLabelLayer({ labels, camera, terrain, exaggeration, options, size }: Params): MapLabelLayer {
+export function createMapLabelLayer({ labels, camera, terrain, exaggeration, options, size, occupied }: Params): MapLabelLayer {
   const items: LabelItem[] = []
   let runs: LabelRun[][] | null = null
 
@@ -108,7 +111,7 @@ export function createMapLabelLayer({ labels, camera, terrain, exaggeration, opt
       reserved: [{
         left: 0,
         right: size.width,
-        top: size.height - (MAP_ATTRIBUTION_RESERVE * size.width / 1080),
+        top: size.height - (MAP_ATTRIBUTION_RESERVE * frameUnit(size, 1080)),
         bottom: size.height,
       }],
       terrain: exaggeration > 0 ? terrain : null,
@@ -190,10 +193,21 @@ export function createMapLabelLayer({ labels, camera, terrain, exaggeration, opt
     ctx.restore()
   }
 
+  /** The video's view at `t`, without the areas the overlay covers then. */
+  function videoViewAt(ctx: VideoContext2D, t: number): LabelView {
+    const view = viewOf(camera.frameAt(t), frameBounds)
+    if (occupied) {
+      ctx.save()
+      view.reserved.push(...occupied(ctx, t))
+      ctx.restore()
+    }
+    return view
+  }
+
   return {
     draw(ctx, tMs) {
       measure(ctx)
-      runs ??= planLabels(items, t => viewOf(camera.frameAt(t), frameBounds), camera.durationMs)
+      runs ??= planLabels(items, t => videoViewAt(ctx, t), camera.durationMs)
       const view = viewOf(camera.frameAt(tMs), frameBounds)
       items.forEach((item, i) => {
         const alpha = runAlpha(runs![i], tMs, camera.durationMs)

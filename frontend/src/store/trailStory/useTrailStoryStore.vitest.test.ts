@@ -156,3 +156,25 @@ describe('map overlay switches', () => {
     })
   })
 })
+
+describe('output settings', () => {
+  it('start as a 9:16 1080p 30 fps video and are kept when the route changes', () => {
+    get().actions.reset()
+    expect(get()).toMatchObject({
+      aspect: '9:16',
+      quality: '1080p',
+      fps: 30,
+    })
+    get().actions.updateSettings({
+      aspect: '16:9',
+      quality: '720p',
+      fps: 60,
+    })
+    get().actions.setRoute(createDemoTrailRoute('Demo'))
+    expect(get()).toMatchObject({
+      aspect: '16:9',
+      quality: '720p',
+      fps: 60,
+    })
+  })
+})
