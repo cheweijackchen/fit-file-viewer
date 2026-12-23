@@ -87,6 +87,13 @@ describe('ExportStep', () => {
     expect(props.onGoToRoute).toHaveBeenCalledOnce()
   })
 
+  it('summarises the output with an estimated size', () => {
+    renderStep({ fps: 60 })
+    const values = screen.getAllByRole('definition').map(item => item.textContent)
+
+    expect(values).toEqual(['16 s', '1080 × 1920', 'MP4 ・ 60 fps', 'about 16 MB'])
+  })
+
   it('starts when a route is ready', () => {
     const props = renderStep()
 

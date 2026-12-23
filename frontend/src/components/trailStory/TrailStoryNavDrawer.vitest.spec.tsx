@@ -1,4 +1,4 @@
-import { cleanup, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
 import type * as NextNavigation from 'next/navigation'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from './testUtils'
@@ -38,9 +38,30 @@ describe('TrailStoryNavDrawer', () => {
       '/en-US/peaks',
       '/en-US/hiking-trail-planner',
       '/en-US/map',
+      '/en-US/trail-story',
       'https://github.com/cheweijackchen/trail-kit',
     ])
     expect(screen.queryByRole('radiogroup')).toBeNull()
+  })
+
+  it('marks the current page and only closes on it', () => {
+    const onClose = vi.fn()
+    const onNavigate = vi.fn()
+    renderWithProviders(
+      <TrailStoryNavDrawer
+        opened
+        locked
+        isDesktop
+        onClose={onClose}
+        onNavigate={onNavigate}
+      />,
+    )
+    const current = screen.getByRole('link', { name: 'Trail Story' })
+
+    expect(current.getAttribute('aria-current')).toBe('page')
+    fireEvent.click(current)
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(onNavigate).not.toHaveBeenCalled()
   })
 
   it('adds language and appearance switches on narrow screens', () => {

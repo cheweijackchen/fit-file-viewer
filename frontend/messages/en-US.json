@@ -613,7 +613,7 @@
       "info": "Instructions and info"
     },
     "drawer": {
-      "tools": "Other tools",
+      "tools": "Tools",
       "home": "Home",
       "project": "Project",
       "close": "Close menu"
@@ -819,6 +819,13 @@
         "making": "Drawing the video frame by frame",
         "done": "Your video is ready",
         "failed": "Video making was interrupted"
+      },
+      "summary": {
+        "title": "Output summary",
+        "length": "Length",
+        "size": "Dimensions",
+        "format": "Format",
+        "estimate": "Estimated size"
       }
     },
     "preview": {

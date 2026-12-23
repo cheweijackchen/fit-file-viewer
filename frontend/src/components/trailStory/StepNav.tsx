@@ -43,6 +43,7 @@ export function StepNav({ className, activeStep, locked, onSelect }: Props) {
           >
             <StepIcon
               aria-hidden
+              className={active ? 'text-white' : undefined}
               size={22}
               stroke={1.8}
             />

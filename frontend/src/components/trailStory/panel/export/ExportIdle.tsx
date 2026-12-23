@@ -2,31 +2,31 @@
 
 import { Button, NativeSelect } from '@mantine/core'
 import { useTranslations } from 'next-intl'
-import { FLYOVER_VIDEO_SIZE } from '@/lib/shareVideo/templates/flyover'
 import { Field } from '../Field'
 import type { ExportStepProps } from './ExportStep'
+import { ExportSummary } from './ExportSummary'
 
 export function ExportIdle({
   support, supports60, hasRoute, ready, durationMs, fps, onFpsChange, onStart, onGoToRoute,
 }: ExportStepProps) {
   const t = useTranslations('trail-story.export')
-  const units = useTranslations('trail-story')
-  const size = `${FLYOVER_VIDEO_SIZE.width} × ${FLYOVER_VIDEO_SIZE.height}`
 
   return (
     <div className="flex flex-col gap-6">
-      <Field label={t('ratio')}>
-        <div className="flex items-center gap-3 rounded-md bg-(--ts-inset) p-3">
-          <span
-            aria-hidden
-            className="h-10 w-6 rounded-xs border-2 border-solid border-current"
-          />
-          <span className="font-mono text-[13px] font-medium">9:16</span>
-        </div>
-      </Field>
-      <Field label={t('quality')}>
-        <div className="rounded-md bg-(--ts-inset) p-3 font-mono text-[13px] font-medium">1080p</div>
-      </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label={t('ratio')}>
+          <div className="flex h-13 items-center gap-3 rounded-md bg-(--ts-inset) px-3">
+            <span
+              aria-hidden
+              className="h-8 w-4.5 rounded-xs border-2 border-solid border-current"
+            />
+            <span className="font-mono text-[13px] font-medium">9:16</span>
+          </div>
+        </Field>
+        <Field label={t('quality')}>
+          <div className="flex h-13 items-center rounded-md bg-(--ts-inset) px-3 font-mono text-[13px] font-medium">1080p</div>
+        </Field>
+      </div>
       <div className="flex flex-col gap-2">
         <NativeSelect
           label={t('fps')}
@@ -46,11 +46,11 @@ export function ExportIdle({
         />
         {supports60 === false && <div className="text-xs text-(--ts-muted)">{t('only30')}</div>}
       </div>
-      <div className="font-mono text-[13px] text-(--ts-muted)">
-        {`MP4 ・ ${units('seconds', { value: Math.round(durationMs / 1000) })} ・ ${size}`}
-      </div>
-
       <div className="flex flex-col gap-2">
+        <ExportSummary
+          durationMs={durationMs}
+          fps={fps}
+        />
         <Button
           data-export-focus
           autoContrast

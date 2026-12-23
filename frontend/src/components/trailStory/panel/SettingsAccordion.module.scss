@@ -1,0 +1,26 @@
+.item {
+  border-color: var(--ts-border);
+  background-color: var(--ts-surface);
+
+  &[data-active] {
+    border-color: var(--ts-border);
+    background-color: var(--ts-surface);
+  }
+
+  & + & {
+    margin-top: var(--mantine-spacing-2xs);
+  }
+}
+
+.control {
+  border-radius: var(--mantine-radius-md);
+}
+
+.chevron {
+  margin-inline-start: var(--mantine-spacing-sm);
+}
+
+.content {
+  padding-top: var(--mantine-spacing-md);
+  border-top: 1px solid var(--ts-border);
+}

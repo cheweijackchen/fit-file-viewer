@@ -16,11 +16,14 @@ import {
   IconMap,
   IconMountain,
   IconRoute,
+  IconVideo,
 } from '@tabler/icons-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useSwitchLocale } from '@/hooks/useSwitchLocale'
 import { Link } from '@/i18n/navigation'
 import type { Locale } from '@/i18n/routing'
+
+const CURRENT_HREF = '/trail-story'
 
 const TOOLS = [
   {
@@ -42,6 +45,11 @@ const TOOLS = [
     key: 'trailMap',
     href: '/map',
     icon: IconMap,
+  },
+  {
+    key: 'trailStory',
+    href: CURRENT_HREF,
+    icon: IconVideo,
   },
 ] as const
 
@@ -65,7 +73,12 @@ export function TrailStoryNavDrawer({ opened, isDesktop, locked, onClose, onNavi
   const colorScheme = useComputedColorScheme('light')
 
   function handleLinkClick(event: React.MouseEvent, href: string) {
-    onNavigate(event, href)
+    // Already on this page: only close, so a video being made is not at risk.
+    if (href === CURRENT_HREF) {
+      event.preventDefault()
+    } else {
+      onNavigate(event, href)
+    }
     onClose()
   }
 
@@ -99,10 +112,14 @@ export function TrailStoryNavDrawer({ opened, isDesktop, locked, onClose, onNavi
       {TOOLS.map(tool => (
         <NavLink
           key={tool.key}
+          // Yellow text on the light yellow active background is not readable.
+          c="bright"
           component={Link}
           href={tool.href}
           label={landing(`header.toolsDropdown.${tool.key}.title`)}
           leftSection={<tool.icon size={18} />}
+          active={tool.href === CURRENT_HREF}
+          aria-current={tool.href === CURRENT_HREF ? 'page' : undefined}
           onClick={(event: React.MouseEvent) => handleLinkClick(event, tool.href)}
         />
       ))}

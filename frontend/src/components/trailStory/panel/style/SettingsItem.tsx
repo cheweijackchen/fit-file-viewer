@@ -21,7 +21,7 @@ export function SettingsItem({ value, title, summary, disabled, children }: Prop
         </span>
       </Accordion.Control>
       <Accordion.Panel>
-        <div className="flex flex-col gap-5 pt-1 pb-2">{children}</div>
+        <div className="flex flex-col gap-5">{children}</div>
       </Accordion.Panel>
     </Accordion.Item>
   )

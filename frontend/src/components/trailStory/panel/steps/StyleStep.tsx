@@ -1,10 +1,10 @@
 'use client'
 
-import { Accordion } from '@mantine/core'
 import { useTranslations } from 'next-intl'
 import { VIDEO_TEMPLATES } from '@/lib/shareVideo/templates'
 import { resolveTrailTemplateId } from '@/lib/trailStory/settings'
 import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
+import { SettingsAccordion } from '../SettingsAccordion'
 import { FontSettings } from '../style/FontSettings'
 import { MarkerSettings } from '../style/MarkerSettings'
 import { SettingsItem } from '../style/SettingsItem'
@@ -26,13 +26,7 @@ export function StyleStep() {
   return (
     <div className="flex flex-col gap-6">
       <TemplatePicker selected={template.id} />
-      <Accordion
-        multiple
-        classNames={{
-          control: 'px-0!',
-          content: 'px-0!',
-        }}
-      >
+      <SettingsAccordion multiple>
         <SettingsItem
           value="track"
           title={t('track')}
@@ -62,7 +56,7 @@ export function StyleStep() {
         >
           {usesStats && <StatsSettings template={template} />}
         </SettingsItem>
-      </Accordion>
+      </SettingsAccordion>
     </div>
   )
 }

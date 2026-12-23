@@ -1,11 +1,12 @@
 'use client'
 
-import { Accordion, SegmentedControl } from '@mantine/core'
+import { SegmentedControl } from '@mantine/core'
 import { useTranslations } from 'next-intl'
 import type { FlyoverCameraDistance, FlyoverCameraMode } from '@/lib/shareVideo/types'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { Field } from '../Field'
 import { LevelSlider } from '../LevelSlider'
+import { SettingsAccordion } from '../SettingsAccordion'
 import { SettingsItem } from '../style/SettingsItem'
 
 const MODES: FlyoverCameraMode[] = ['auto', 'overhead']
@@ -32,12 +33,7 @@ export function CameraStep() {
         />
         <div className="text-xs leading-relaxed text-(--ts-muted)">{t(`notes.${cameraMode}`)}</div>
       </Field>
-      <Accordion
-        classNames={{
-          control: 'px-0!',
-          content: 'px-0!',
-        }}
-      >
+      <SettingsAccordion>
         <SettingsItem
           value="distance"
           title={t('distance')}
@@ -52,7 +48,7 @@ export function CameraStep() {
             onChange={index => updateSettings({ cameraDistance: DISTANCES[index] })}
           />
         </SettingsItem>
-      </Accordion>
+      </SettingsAccordion>
     </div>
   )
 }

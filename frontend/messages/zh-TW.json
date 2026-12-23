@@ -613,7 +613,7 @@
       "info": "操作說明與資訊"
     },
     "drawer": {
-      "tools": "其他工具",
+      "tools": "工具",
       "home": "首頁",
       "project": "專案連結",
       "close": "關閉選單"
@@ -819,6 +819,13 @@
         "making": "正在逐格繪製影片",
         "done": "影片做好了",
         "failed": "製作過程中斷了"
+      },
+      "summary": {
+        "title": "輸出摘要",
+        "length": "長度",
+        "size": "尺寸",
+        "format": "格式",
+        "estimate": "預估大小"
       }
     },
     "preview": {

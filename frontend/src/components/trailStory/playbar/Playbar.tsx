@@ -67,7 +67,6 @@ export function Playbar({
   return (
     <div className={clsx('flex shrink-0 items-center gap-3 border-0 border-t border-solid border-(--ts-border) bg-(--ts-surface) px-3 lg:h-22 lg:gap-4 lg:px-4 max-lg:h-18', className)}>
       <ActionIcon
-        autoContrast
         size={44}
         radius="xl"
         disabled={disabled}
