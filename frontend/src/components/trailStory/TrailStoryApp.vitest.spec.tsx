@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => ({
   },
 }))
 
+vi.mock('@/components/trailStory/preview/IdleMap', () => ({ IdleMap: () => null }))
 vi.mock('next/navigation', async importOriginal => ({
   ...await importOriginal<typeof NextNavigation>(),
   useRouter: () => ({ push: mocks.push }),
@@ -53,7 +54,10 @@ vi.mock('@/hooks/trailStory/useTrailStoryCapability', () => ({
   }),
 }))
 vi.mock('@/hooks/trailStory/useTrailStoryPlayer', () => ({
-  useTrailStoryPlayer: () => ({ exitView: mocks.exitView }),
+  useTrailStoryPlayer: () => ({
+    exitView: mocks.exitView,
+    subscribeOrientation: () => () => {},
+  }),
 }))
 
 const MAKING: TrailStoryExportState = {
@@ -210,6 +214,41 @@ describe('TrailStoryApp', () => {
 
     expect(whileMaking.defaultPrevented).toBe(true)
     expect(afterwards.defaultPrevented).toBe(false)
+  })
+
+  it('switches the preview and playbar to fullscreen and back, also on Esc', async () => {
+    let element: Element | null = null
+    const change = (next: Element | null, target: Element) => {
+      element = next
+      act(() => {
+        target.dispatchEvent(new Event('fullscreenchange', { bubbles: true }))
+      })
+    }
+    Object.defineProperty(document, 'fullscreenEnabled', {
+      configurable: true,
+      value: true,
+    })
+    Object.defineProperty(document, 'fullscreenElement', {
+      configurable: true,
+      get: () => element,
+    })
+    renderApp()
+    const main = screen.getByRole('main')
+    main.requestFullscreen = vi.fn(async () => change(main, main))
+    useTrailStoryStore.getState().actions.setActiveStep(null)
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Full screen' }))
+    })
+    expect(main.requestFullscreen).toHaveBeenCalledOnce()
+    expect(screen.getByRole('button', { name: 'Exit full screen' })).toBeTruthy()
+
+    // The browser leaving by itself.
+    change(null, main)
+    expect(screen.getByRole('button', { name: 'Full screen' })).toBeTruthy()
+
+    Reflect.deleteProperty(document, 'fullscreenEnabled')
+    Reflect.deleteProperty(document, 'fullscreenElement')
   })
 
   it('announces the start without the per-frame progress', () => {

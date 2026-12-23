@@ -615,7 +615,6 @@
     "drawer": {
       "tools": "Tools",
       "home": "Home",
-      "project": "Project",
       "close": "Close menu"
     },
     "leave": {
@@ -623,10 +622,6 @@
       "text": "The video is still being made. Leaving now loses the progress.",
       "stay": "Keep making",
       "confirm": "Leave"
-    },
-    "sheet": {
-      "grow": "Make the panel taller",
-      "shrink": "Make the panel shorter"
     },
     "steps": {
       "route": {
@@ -842,7 +837,13 @@
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
       "resetNorth": "Point north up",
-      "exitFreeView": "Back to video view"
+      "exitFreeView": "Back to video view",
+      "fullscreen": "Full screen",
+      "exitFullscreen": "Exit full screen",
+      "idleMapLabel": "Map of Taiwan",
+      "attributionImagery": "Imagery © Esri",
+      "attributionShort": "© Esri",
+      "attributionToggle": "Show or hide map data sources"
     },
     "playbar": {
       "play": "Play",

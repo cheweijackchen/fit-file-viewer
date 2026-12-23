@@ -4,30 +4,38 @@ import { Button } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
 import { IconVideo } from '@tabler/icons-react'
 import clsx from 'clsx'
+import type { Map as MapLibreMap } from 'maplibre-gl'
+import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
-import { useFreeViewGestures } from '@/hooks/trailStory/useFreeViewGestures'
+import { useFreeViewGestures, ZOOM_STEP } from '@/hooks/trailStory/useFreeViewGestures'
 import type { TrailStoryRouteLoader } from '@/hooks/trailStory/useTrailStoryRouteLoader'
 import type { GeoPoint } from '@/lib/shareImage/types'
 import type { StageView } from '@/lib/shareVideo/types'
-import { computeViewLimits } from '@/lib/trailStory/freeView'
+import { computeViewLimits, rotateView, zoomView } from '@/lib/trailStory/freeView'
+import type { OrientationListener } from '@/lib/trailStory/playerController'
 import { computeStageLayout, type StageLayout } from '@/lib/trailStory/stageLayout'
 import { EmptyRouteCard } from './EmptyRouteCard'
+import { MapAttribution } from './MapAttribution'
 import { PreviewControls } from './PreviewControls'
 import classes from './PreviewStage.module.scss'
 
-/** Room around the frame; on narrow screens the playbar lies over the bottom of the map. */
+/** Only needed while there is no route. */
+const IdleMap = dynamic(() => import('./IdleMap').then(mod => mod.IdleMap), { ssr: false })
+
+/** Room around the frame; on narrow screens the playbar and the attribution lie over the bottom of the map. */
 const DESKTOP_INSETS = {
   top: 16,
   right: 16,
   bottom: 16,
   left: 16,
 }
+/** On narrow screens the right side also keeps the frame's title and stats clear of the map controls (8 + 46 + 6). */
 const COMPACT_INSETS = {
-  top: 12,
-  right: 12,
-  bottom: 88,
-  left: 12,
+  top: 8,
+  right: 60,
+  bottom: 108,
+  left: 8,
 }
 const NO_POINTS: readonly GeoPoint[] = []
 
@@ -51,13 +59,18 @@ interface Props {
   isFreeView: boolean;
   /** No room for the map controls (a sheet covers the lower half). */
   controlsHidden: boolean;
+  /** Follows the camera on screen while there is a route. */
+  subscribeOrientation: (listener: OrientationListener) => () => void;
+  isFullscreen: boolean;
+  /** Absent where the browser has no fullscreen mode. */
+  onToggleFullscreen?: () => void;
   onMoveView: (update: (view: StageView) => StageView) => void;
   onExitView: () => void;
 }
 
 export function PreviewStage({
   className, hasRoute, aspect, compact, routePoints = NO_POINTS, loader, guideDismissed, onDismissGuide, onCanvas,
-  onLayout, canExplore, isFreeView, controlsHidden, onMoveView, onExitView,
+  onLayout, canExplore, isFreeView, controlsHidden, subscribeOrientation, isFullscreen, onToggleFullscreen, onMoveView, onExitView,
 }: Props) {
   const t = useTranslations('trail-story.preview')
   const { ref, width, height } = useElementSize()
@@ -68,6 +81,21 @@ export function PreviewStage({
     height,
   }, compact ? COMPACT_INSETS : DESKTOP_INSETS, aspect), [width, height, compact, aspect])
   const limits = useMemo(() => computeViewLimits(routePoints), [routePoints])
+  const [idleMap, setIdleMap] = useState<MapLibreMap | null>(null)
+
+  const subscribeIdleOrientation = useCallback((listener: OrientationListener) => {
+    if (!idleMap) {
+      return () => {}
+    }
+    const emit = () => listener(idleMap.getBearing(), idleMap.getPitch())
+    idleMap.on('rotate', emit)
+    idleMap.on('pitch', emit)
+    emit()
+    return () => {
+      idleMap.off('rotate', emit)
+      idleMap.off('pitch', emit)
+    }
+  }, [idleMap])
 
   useEffect(() => {
     onLayout(layout)
@@ -139,33 +167,52 @@ export function PreviewStage({
                   size={16}
                 />
               )}
-              className="absolute! top-8 left-1/2 h-11! -translate-x-1/2 shadow-md lg:h-9!"
+              className="absolute! top-2 left-1/2 h-11! -translate-x-1/2 shadow-md lg:h-9!"
               onClick={handleExit}
             >
               {t('exitFreeView')}
             </Button>
           )}
-          {!controlsHidden && (
-            <PreviewControls
-              className={clsx('absolute right-3', classes.controls)}
-              disabled={!canExplore && !isFreeView}
-              limits={limits}
-              onMove={onMoveView}
-            />
-          )}
-          <span className="pointer-events-none absolute top-1 right-2 rounded-sm bg-(--ts-surface) px-1.5 py-0.5 text-[10px] text-(--ts-muted)">
-            {t('attribution')}
-          </span>
         </>
       )}
+      {!hasRoute && <IdleMap onMap={setIdleMap} />}
       {!hasRoute && !guideDismissed && (
-        <div className="absolute inset-3 flex items-center justify-center lg:inset-4">
+        // Only the card takes the pointer; the map around it stays usable.
+        <div
+          className={clsx(
+            'pointer-events-none absolute inset-2 flex items-center justify-center *:pointer-events-auto lg:inset-4',
+            // Keeps the card below the map controls, which narrow screens have no room for beside it.
+            !controlsHidden && (onToggleFullscreen ? 'max-lg:pt-52' : 'max-lg:pt-36'),
+          )}
+        >
           <EmptyRouteCard
             compact={compact}
             loader={loader}
             onClose={onDismissGuide}
           />
         </div>
+      )}
+      {!controlsHidden && (
+        <PreviewControls
+          className="absolute top-2 right-2"
+          disabled={hasRoute ? !canExplore && !isFreeView : !idleMap}
+          subscribeOrientation={hasRoute ? subscribeOrientation : subscribeIdleOrientation}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={onToggleFullscreen}
+          onZoomIn={() => (hasRoute ? onMoveView(view => zoomView(view, ZOOM_STEP, limits)) : idleMap?.zoomIn())}
+          onZoomOut={() => (hasRoute ? onMoveView(view => zoomView(view, 1 / ZOOM_STEP, limits)) : idleMap?.zoomOut())}
+          onResetNorth={() => (hasRoute ? onMoveView(view => rotateView(view, -view.bearingDeg)) : idleMap?.resetNorthPitch())}
+        />
+      )}
+      {(hasRoute || idleMap) && (
+        // Above the sheet, and above the playbar where it lies over the bottom of the map.
+        <MapAttribution
+          text={t(hasRoute ? 'attribution' : 'attributionImagery')}
+          className={clsx(
+            'absolute! right-2 lg:bottom-2',
+            hasRoute ? 'max-lg:bottom-[calc(var(--sheet-h,0px)+5.25rem)]' : 'max-lg:bottom-[calc(var(--sheet-h,0px)+0.5rem)]',
+          )}
+        />
       )}
     </div>
   )

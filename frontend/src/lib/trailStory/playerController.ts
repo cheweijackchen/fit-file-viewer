@@ -22,6 +22,8 @@ export interface PlayerTarget {
   viewAt?: (tMs: number) => StageView;
 }
 
+export type OrientationListener = (bearingDeg: number, pitchDeg: number) => void
+
 export interface PlayerSnapshot {
   isPlaying: boolean;
   /** Throttled time for text / slider labels; use `subscribeTime` for per-frame updates. */
@@ -54,6 +56,7 @@ export function createPlayerController() {
   }
   const listeners = new Set<() => void>()
   const timeListeners = new Set<(tMs: number) => void>()
+  const orientationListeners = new Set<OrientationListener>()
 
   function canExplore() {
     return !!target?.viewAt && mapShown && !playing && !disabled
@@ -76,6 +79,17 @@ export function createPlayerController() {
     timeListeners.forEach(listener => listener(timeMs))
   }
 
+  /** The camera on screen: the free view, else the video's own. */
+  function emitOrientation() {
+    if (!orientationListeners.size) {
+      return
+    }
+    const camera = view ?? target?.viewAt?.(timeMs)
+    if (camera) {
+      orientationListeners.forEach(listener => listener(camera.bearingDeg, camera.pitchDeg))
+    }
+  }
+
   function draw() {
     if (!target || disabled || hidden) {
       return
@@ -84,6 +98,7 @@ export function createPlayerController() {
       playing,
       view,
     }) !== false
+    emitOrientation()
     if (drawn && !mapShown) {
       mapShown = true
       // Its tiles still need the full settle time from here.
@@ -238,6 +253,14 @@ export function createPlayerController() {
       listener(timeMs)
       return () => {
         timeListeners.delete(listener)
+      }
+    },
+    /** Called on every draw with the bearing and pitch on screen; no React re-render involved. */
+    subscribeOrientation(listener: OrientationListener) {
+      orientationListeners.add(listener)
+      emitOrientation()
+      return () => {
+        orientationListeners.delete(listener)
       }
     },
     /** Sets (or removes) what is being drawn; the position is kept and limited to the new length. */

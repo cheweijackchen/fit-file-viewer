@@ -1,0 +1,35 @@
+/* Looks like the MapLibre control groups of the /map page. No `overflow` or `position`, so tooltips can stick out. */
+.group {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-default);
+}
+
+.group button.button.button {
+  border: 0;
+  border-radius: 0;
+}
+
+.group button.button.button ~ button {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.group button.button.button:first-of-type {
+  border-top-left-radius: calc(var(--mantine-radius-sm) - 1px);
+  border-top-right-radius: calc(var(--mantine-radius-sm) - 1px);
+}
+
+.group button.button.button:last-of-type {
+  border-bottom-right-radius: calc(var(--mantine-radius-sm) - 1px);
+  border-bottom-left-radius: calc(var(--mantine-radius-sm) - 1px);
+}
+
+.north {
+  fill: light-dark(var(--mantine-color-gray-7), var(--mantine-color-red-9));
+}
+
+.south {
+  fill: light-dark(color-mix(in srgb, var(--mantine-color-indigo-9) 35%, transparent), var(--mantine-color-gray-4));
+}

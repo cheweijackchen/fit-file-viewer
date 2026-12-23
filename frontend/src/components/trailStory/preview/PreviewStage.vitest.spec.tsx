@@ -1,9 +1,40 @@
-import { act, cleanup, fireEvent, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { StageView } from '@/lib/shareVideo/types'
+import type { OrientationListener } from '@/lib/trailStory/playerController'
 import { renderWithProviders } from '../testUtils'
 import { PreviewStage } from './PreviewStage'
 
+const maps = vi.hoisted(() => ({
+  created: [] as { options: Record<string, unknown>; map: Record<string, ReturnType<typeof vi.fn>>; }[],
+  fail: false,
+}))
+
+vi.mock('maplibre-gl', () => ({
+  default: {
+    Map: function (options: Record<string, unknown>) {
+      if (maps.fail) {
+        throw new Error('Failed to initialize WebGL')
+      }
+      const map = {
+        on: vi.fn(),
+        off: vi.fn(),
+        remove: vi.fn(),
+        resize: vi.fn(),
+        zoomIn: vi.fn(),
+        zoomOut: vi.fn(),
+        resetNorthPitch: vi.fn(),
+        getBearing: vi.fn(() => 30),
+        getPitch: vi.fn(() => 0),
+      }
+      maps.created.push({
+        options,
+        map,
+      })
+      return map
+    },
+  },
+}))
 vi.mock('@mantine/hooks', async importOriginal => ({
   ...await importOriginal<object>(),
   useElementSize: () => ({
@@ -36,7 +67,12 @@ function setup(props: Partial<React.ComponentProps<typeof PreviewStage>> = {}) {
     moved.push(update(view))
   })
   const onExitView = vi.fn()
-  renderWithProviders((
+  const unsubscribe = vi.fn()
+  const subscribeOrientation = vi.fn((listener: OrientationListener) => {
+    listener(90, 60)
+    return unsubscribe
+  })
+  const rendered = renderWithProviders((
     <PreviewStage
       hasRoute
       canExplore
@@ -47,6 +83,8 @@ function setup(props: Partial<React.ComponentProps<typeof PreviewStage>> = {}) {
       guideDismissed={false}
       isFreeView={false}
       controlsHidden={false}
+      subscribeOrientation={subscribeOrientation}
+      isFullscreen={false}
       onDismissGuide={vi.fn()}
       onCanvas={vi.fn()}
       onLayout={vi.fn()}
@@ -56,6 +94,7 @@ function setup(props: Partial<React.ComponentProps<typeof PreviewStage>> = {}) {
     />
   ))
   return {
+    ...rendered,
     moved,
     onMoveView,
     onExitView,
@@ -69,6 +108,9 @@ describe('PreviewStage', () => {
   afterEach(() => {
     act(() => cleanup())
     vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    maps.created.length = 0
+    maps.fail = false
   })
 
   it('masks everything outside the frame', () => {
@@ -78,15 +120,92 @@ describe('PreviewStage', () => {
     expect(mask.style.width).toBe('488px')
     expect(mask.className).toContain('pointer-events-none')
     expect(screen.queryByRole('button', { name: 'Back to video view' })).toBeNull()
-    expect(screen.getByText(/Imagery © Esri/)).toBeTruthy()
+    const sources = screen.getByRole('button', { name: '© Esri' })
+    expect(sources.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(sources)
+    expect(sources.getAttribute('aria-expanded')).toBe('true')
+    expect(sources.textContent).toMatch(/Imagery © Esri.*Terrain/)
   })
 
-  it('has no mask or controls without a route', () => {
+  it('shows a map of Taiwan without a route, with the controls and no mask', async () => {
     setup({ hasRoute: false })
 
+    await waitFor(() => expect(button('Zoom in').disabled).toBe(false))
+    expect(maps.created).toHaveLength(1)
+    expect(maps.created[0].options).toMatchObject({
+      center: [121, 24],
+      zoom: 7,
+      attributionControl: false,
+    })
     expect(screen.queryByTestId('frame-mask')).toBeNull()
-    expect(screen.queryByRole('group', { name: 'Map controls' })).toBeNull()
+    expect(screen.queryByRole('application')).toBeNull()
     expect(screen.getByText('Drop a FIT or GPX file here')).toBeTruthy()
+    fireEvent.click(button('© Esri'))
+    expect(screen.getByText('Imagery © Esri')).toBeTruthy()
+
+    const { map } = maps.created[0]
+    fireEvent.click(button('Zoom in'))
+    fireEvent.click(button('Zoom out'))
+    fireEvent.click(button('Point north up'))
+    expect(map.zoomIn).toHaveBeenCalledOnce()
+    expect(map.zoomOut).toHaveBeenCalledOnce()
+    expect(map.resetNorthPitch).toHaveBeenCalledOnce()
+    expect(screen.getByTestId('compass').style.transform).toContain('rotateZ(-30deg)')
+  })
+
+  it('removes that map once it is unmounted', async () => {
+    const { unmount } = setup({ hasRoute: false })
+    await waitFor(() => expect(maps.created).toHaveLength(1))
+
+    act(() => unmount())
+
+    expect(maps.created[0].map.remove).toHaveBeenCalledOnce()
+  })
+
+  it('creates no such map with a route', () => {
+    setup()
+
+    expect(maps.created).toHaveLength(0)
+  })
+
+  it('keeps the page working when the map cannot be created', async () => {
+    maps.fail = true
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    setup({ hasRoute: false })
+
+    await waitFor(() => expect(log).toHaveBeenCalledWith('Could not create the map', expect.any(Error)))
+    expect(button('Zoom in').disabled).toBe(true)
+    expect(screen.queryByText('© Esri')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Choose file' })).toBeTruthy()
+  })
+
+  it('turns the compass with the camera on screen', () => {
+    setup()
+
+    expect(screen.getByTestId('compass').style.transform).toContain('rotateX(60deg) rotateZ(-90deg)')
+  })
+
+  it('offers fullscreen only where the browser has it, even while the view cannot move', () => {
+    setup({ canExplore: false })
+    expect(screen.queryByRole('button', { name: 'Full screen' })).toBeNull()
+    act(() => cleanup())
+
+    const onToggleFullscreen = vi.fn()
+    setup({
+      canExplore: false,
+      onToggleFullscreen,
+    })
+    fireEvent.click(button('Full screen'))
+    expect(onToggleFullscreen).toHaveBeenCalledOnce()
+  })
+
+  it('keeps room for the controls beside the frame on narrow screens', () => {
+    setup({ compact: true })
+
+    const { left, width } = screen.getByTestId('frame-mask').style
+    // 800px wide area: 12px on the left, at least 64px on the right.
+    expect(parseFloat(left) + parseFloat(width)).toBeLessThanOrEqual(800 - 64)
+    expect(parseFloat(left) + (parseFloat(width) / 2)).toBe(12 + ((800 - 76) / 2))
   })
 
   it('tells narrow screens to choose a file', () => {

@@ -1,6 +1,6 @@
 'use client'
 
-import { Center, Loader, UnstyledButton } from '@mantine/core'
+import { Center, Loader } from '@mantine/core'
 import { Dropzone } from '@mantine/dropzone'
 import { useDisclosure, useMediaQuery } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useTrailStoryCapability } from '@/hooks/trailStory/useTrailStoryCapability'
 import { useTrailStoryExport } from '@/hooks/trailStory/useTrailStoryExport'
+import { useTrailStoryFullscreen } from '@/hooks/trailStory/useTrailStoryFullscreen'
 import { useTrailStoryLabels } from '@/hooks/trailStory/useTrailStoryLabels'
 import { useTrailStoryLeaveGuard } from '@/hooks/trailStory/useTrailStoryLeaveGuard'
 import { useTrailStoryPlayer } from '@/hooks/trailStory/useTrailStoryPlayer'
@@ -42,7 +43,6 @@ export function TrailStoryApp() {
   const t = useTranslations('trail-story')
   const isDesktop = useMediaQuery(DESKTOP_QUERY, true, { getInitialValueInEffect: false })
   const [menuOpened, menu] = useDisclosure(false)
-  const [sheetTall, sheet] = useDisclosure(false)
   const [guideDismissed, setGuideDismissed] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
 
@@ -65,6 +65,7 @@ export function TrailStoryApp() {
     activityName: route?.name ?? '',
   })
   const making = video.state.status === 'making'
+  const { ref: fullscreenRef, active: isFullscreen, toggle: toggleFullscreen } = useTrailStoryFullscreen()
 
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null)
   const [layout, setLayout] = useState<StageLayout | null>(null)
@@ -162,7 +163,7 @@ export function TrailStoryApp() {
     }
   }
 
-  const sheetClass = 'max-lg:absolute max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-20 max-lg:h-(--sheet-h) max-lg:pt-6'
+  const sheetClass = 'max-lg:absolute max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-20 max-lg:h-(--sheet-h) max-lg:overflow-hidden max-lg:rounded-t-2xl max-lg:shadow-lg'
 
   function renderStep(step: TrailStoryStep) {
     switch (step) {
@@ -262,21 +263,10 @@ export function TrailStoryApp() {
         <div
           className={clsx(
             'relative flex min-h-0 min-w-0 flex-1',
-            !sheetOpen && '[--sheet-h:0px]',
-            sheetOpen && (sheetTall ? '[--sheet-h:min(520px,85%,100%_-_72px)]' : '[--sheet-h:min(380px,60%,100%_-_72px)]'),
+            // Leaves room for the floating playbar (72px and an 8px gap on both sides).
+            sheetOpen ? '[--sheet-h:min(380px,60%,100%_-_88px)]' : '[--sheet-h:0px]',
           )}
         >
-          {/* The sheet stops 72px short of the top: the playbar sits on it and must not cover the header. */}
-          {sheetOpen && (
-            <UnstyledButton
-              aria-label={sheetTall ? t('sheet.shrink') : t('sheet.grow')}
-              className="absolute! inset-x-0 bottom-[calc(var(--sheet-h)-24px)] z-30 flex! h-6 items-center justify-center"
-              onClick={sheet.toggle}
-            >
-              <span className="h-1 w-10 rounded-full bg-(--mantine-color-stone-5)" />
-            </UnstyledButton>
-          )}
-
           {panelStep && (
             <SettingsPanel
               className={clsx('lg:w-80 lg:shrink-0 lg:border-0 lg:border-r lg:border-solid lg:border-(--ts-border)', sheetClass)}
@@ -289,7 +279,11 @@ export function TrailStoryApp() {
             </SettingsPanel>
           )}
 
-          <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {/* Also what goes fullscreen, so it needs its own background, and no sheet is in sight there. */}
+          <main
+            ref={fullscreenRef}
+            className={clsx('flex min-h-0 min-w-0 flex-1 flex-col bg-(--ts-canvas)', isFullscreen && '[--sheet-h:0px]')}
+          >
             <PreviewStage
               className="flex-1"
               hasRoute={!!route}
@@ -300,7 +294,10 @@ export function TrailStoryApp() {
               guideDismissed={guideDismissed}
               canExplore={!!player.canExplore && !making}
               isFreeView={!!player.isFreeView}
-              controlsHidden={sheetOpen}
+              controlsHidden={sheetOpen && !isFullscreen}
+              subscribeOrientation={player.subscribeOrientation}
+              isFullscreen={isFullscreen}
+              onToggleFullscreen={toggleFullscreen}
               onDismissGuide={handleDismissGuide}
               onCanvas={setCanvas}
               onLayout={setLayout}
@@ -309,7 +306,7 @@ export function TrailStoryApp() {
             />
             {data && (
               <Playbar
-                className="max-lg:absolute max-lg:inset-x-0 max-lg:bottom-(--sheet-h) max-lg:z-10"
+                className="max-lg:absolute max-lg:inset-x-2 max-lg:bottom-[calc(var(--sheet-h)+0.5rem)] max-lg:z-10"
                 data={data}
                 durationMs={durationMs}
                 compact={!isDesktop}

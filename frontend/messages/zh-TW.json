@@ -615,7 +615,6 @@
     "drawer": {
       "tools": "工具",
       "home": "首頁",
-      "project": "專案連結",
       "close": "關閉選單"
     },
     "leave": {
@@ -623,10 +622,6 @@
       "text": "影片還在製作中，現在離開會失去目前的進度。",
       "stay": "繼續製作",
       "confirm": "離開"
-    },
-    "sheet": {
-      "grow": "拉高面板",
-      "shrink": "縮小面板"
     },
     "steps": {
       "route": {
@@ -842,7 +837,13 @@
       "zoomIn": "放大",
       "zoomOut": "縮小",
       "resetNorth": "回正北",
-      "exitFreeView": "回到影片視角"
+      "exitFreeView": "回到影片視角",
+      "fullscreen": "全螢幕",
+      "exitFullscreen": "結束全螢幕",
+      "idleMapLabel": "台灣地圖",
+      "attributionImagery": "影像 © Esri",
+      "attributionShort": "© Esri",
+      "attributionToggle": "顯示或收合圖資來源"
     },
     "playbar": {
       "play": "播放",

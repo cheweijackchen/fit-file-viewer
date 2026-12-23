@@ -109,5 +109,6 @@ export function useTrailStoryPlayer({ canvas, renderer, size, layout, resetKey, 
     exitView: controller.exitView,
     getTime: controller.getTime,
     subscribeTime: controller.subscribeTime,
+    subscribeOrientation: controller.subscribeOrientation,
   }
 }

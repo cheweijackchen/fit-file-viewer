@@ -203,6 +203,27 @@ describe('useTrailStoryPlayer', () => {
     expect(lastStage().frame.width).toBe(648)
   })
 
+  it('reports the bearing and pitch of the camera on screen', () => {
+    const { result, advance, explore } = setup()
+    const listener = vi.fn()
+    const unsubscribe = result.current.subscribeOrientation(listener)
+    expect(listener).toHaveBeenLastCalledWith(0, 45)
+
+    advance(100)
+    explore()
+    act(() => result.current.moveView(view => ({
+      ...view,
+      bearingDeg: 90,
+    })))
+    advance(100)
+    expect(listener).toHaveBeenLastCalledWith(90, 45)
+
+    unsubscribe()
+    listener.mockClear()
+    advance(200)
+    expect(listener).not.toHaveBeenCalled()
+  })
+
   it('starts a free view from the video camera and draws it once per frame', () => {
     const { result, advance, explore, lastStage, drawStage } = setup()
     expect(result.current.canExplore).toBe(true)

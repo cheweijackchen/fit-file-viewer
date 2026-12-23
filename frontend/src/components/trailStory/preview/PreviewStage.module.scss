@@ -3,15 +3,3 @@
   box-shadow: 0 0 0 200vmax color-mix(in srgb, var(--mantine-color-black) 50%, transparent);
   outline: 1px solid color-mix(in srgb, var(--mantine-color-white) 80%, transparent);
 }
-
-/* Halfway up, clear of the title and stats that templates put at the top and bottom of the frame. */
-.controls {
-  top: calc(50% - 36px); /* narrow screens: the 72px playbar covers the bottom */
-  transform: translateY(-50%);
-}
-
-@media (min-width: 64em) {
-  .controls {
-    top: 50%;
-  }
-}
