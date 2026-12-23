@@ -39,7 +39,7 @@ import { toCameraPose } from './mapCamera'
 import { buildFlyoverRoute, type FlyoverGeoPoint, type FlyoverRoute, type FlyoverTrackPoint } from './route'
 import { TERRAIN_EXAGGERATION } from '../../mapTiles'
 import { clamp01, easeInOutCubic } from '../timeline'
-import type { FlyoverCameraDistance } from '../types'
+import type { FlyoverCameraDistance, FlyoverCameraMode } from '../types'
 
 /** The camera orbits `target` at `distanceM`, looking at it from `pitchDeg` off vertical, facing `bearingDeg`. */
 export interface FlyoverCameraState {
@@ -66,6 +66,8 @@ export interface FlyoverFrame {
 export interface FlyoverCameraParams {
   durationMs: number;
   cameraDistance?: FlyoverCameraDistance;
+  /** Absent = 'auto'. 'overhead' looks straight down on the moving point, north up, while travelling. */
+  cameraMode?: FlyoverCameraMode;
   /** Frame width / height (9 / 16 for the share video); decides how far the panorama must pull back. */
   aspect: number;
   /** Terrain heights for occlusion avoidance and aiming; absent = no avoidance (e.g. while the terrain is loading). */
@@ -191,6 +193,9 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
   const { durationMs, aspect } = params
   const terrain = params.terrain ?? null
   const cameraDistance = params.cameraDistance ?? FLYOVER_DEFAULT_CAMERA_DISTANCE
+  const overhead = params.cameraMode === 'overhead'
+  const followPitchDeg = overhead ? FLYOVER_PITCH.flat : FLYOVER_PITCH.follow
+  const aimOffsetDeg = overhead ? 0 : FLYOVER_AIM_OFFSET_DEG
   const route = buildFlyoverRoute(points)
   const { totalM } = route
 
@@ -225,8 +230,9 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
   }
   const startPoint = pointOnRoute(0)
   const endPoint = pointOnRoute(totalM)
-  const startHeading = route.headingAt(0)
-  const endHeading = route.headingAt(totalM)
+  // Overhead stays north up, so the intro and the outro start from north too.
+  const startHeading = overhead ? 0 : route.headingAt(0)
+  const endHeading = overhead ? 0 : route.headingAt(totalM)
   const endBearing = endHeading + FLYOVER_OUTRO_ORBIT_DEG
 
   const panoramaDistanceM = Math.max(
@@ -245,7 +251,7 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
     }
     if (tMs < travelEnd) {
       const tau = (tMs - introEnd) / (travelEnd - introEnd)
-      return route.headingAt(travelProgress(tau) * totalM)
+      return overhead ? 0 : route.headingAt(travelProgress(tau) * totalM)
     }
     const u = (tMs - travelEnd) / (outroEnd - travelEnd)
     return endHeading + (FLYOVER_OUTRO_ORBIT_DEG * easeInOutCubic(Math.min(1, u)))
@@ -337,7 +343,8 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
   const pitchGridCount = Math.max(2, Math.ceil(travelMs / FLYOVER_OCCLUSION_GRID_MS) + 1)
   const pitchGridMs = travelMs / (pitchGridCount - 1)
   let pitchTable: number[] | null = null
-  if (terrain) {
+  // Straight down nothing can hide the route, so overhead needs no avoidance.
+  if (terrain && !overhead) {
     const required = Array.from({ length: pitchGridCount }, (_, i) => {
       const t = introEnd + (i * pitchGridMs)
       return requiredPitchAt(travelProgress((t - introEnd) / travelMs) * totalM, bearingAt(t))
@@ -349,7 +356,7 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
   }
 
   function followPitchAt(tMs: number): number {
-    return pitchTable ? sampleTable(pitchTable, (tMs - introEnd) / pitchGridMs) : FLYOVER_PITCH.follow
+    return pitchTable ? sampleTable(pitchTable, (tMs - introEnd) / pitchGridMs) : followPitchDeg
   }
 
   function rawFrameAt(tMs: number): Omit<FlyoverFrame, 'markerAlpha'> {
@@ -366,7 +373,7 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
           distanceM: lerpLog(panoramaDistanceM, followDistanceM, e),
           bearingDeg,
           pitchDeg: lerp(FLYOVER_PITCH.introStart, followPitchAt(introEnd), e),
-          aimOffsetDeg: FLYOVER_AIM_OFFSET_DEG * e,
+          aimOffsetDeg: aimOffsetDeg * e,
         },
       }
     }
@@ -380,7 +387,7 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
           distanceM: followDistanceM,
           bearingDeg,
           pitchDeg: followPitchAt(tMs),
-          aimOffsetDeg: FLYOVER_AIM_OFFSET_DEG,
+          aimOffsetDeg,
         },
       }
     }
@@ -394,7 +401,7 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
           distanceM: lerpLog(followDistanceM, panoramaDistanceM, e),
           bearingDeg,
           pitchDeg: lerp(followPitchAt(travelEnd), FLYOVER_PITCH.outroEnd, e),
-          aimOffsetDeg: FLYOVER_AIM_OFFSET_DEG * (1 - e),
+          aimOffsetDeg: aimOffsetDeg * (1 - e),
         },
       }
     }
@@ -453,6 +460,9 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
   if (terrain) {
     const blocked = Array.from({ length: fadeCount }, (_, i) => {
       const frame = baseFrameAt(i * fadeGridMs)
+      if (overhead && frame.camera.pitchDeg === FLYOVER_PITCH.flat) {
+        return 0
+      }
       const pose = toCameraPose(frame.camera, frame.camera.target.altM)
       return isClear(pose, sightPoint(frame.progress * totalM), FLYOVER_MARKER_CLEARANCE_M) ? 0 : 1
     })

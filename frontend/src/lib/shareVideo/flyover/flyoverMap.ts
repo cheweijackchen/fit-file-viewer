@@ -25,10 +25,24 @@ export interface FlyoverMapColors {
   base: string;
 }
 
+export interface FlyoverRouteStyle {
+  /** Multiplies both line widths. */
+  widthScale: number;
+  /** false hides the faint full route, leaving only the travelled part. */
+  showRemaining: boolean;
+}
+
+const DEFAULT_ROUTE_STYLE: FlyoverRouteStyle = {
+  widthScale: 1,
+  showRemaining: true,
+}
+
 export interface FlyoverMapParams {
   /** [lng, lat] of every track point, in order. */
   route: [number, number][];
   colors: FlyoverMapColors;
+  /** Absent = normal widths, whole route shown. */
+  routeStyle?: FlyoverRouteStyle;
   /** Where the camera starts (the first frame), to avoid loading tiles of the wrong place first. */
   initial: FlyoverFrame;
   width: number;
@@ -40,6 +54,8 @@ export interface FlyoverMapParams {
 export interface FlyoverMapHandle {
   /** Changes the route colors without rebuilding the map. */
   setColors: (colors: FlyoverMapColors) => void;
+  /** Changes line widths / visibility of the remaining route without rebuilding the map. */
+  setRouteStyle: (style: FlyoverRouteStyle) => void;
   /** Resizes the map (and thus its canvas, `pixelRatio` is 1) if needed. */
   setSize: (width: number, height: number) => void;
   /** Applies the frame (camera + travelled share) and renders synchronously. */
@@ -63,7 +79,7 @@ export function progressGradient(progress: number, color: string): unknown {
   return ['step', ['line-progress'], color, stop, TRANSPARENT]
 }
 
-export function buildStyle({ route, colors, withoutRoute }: Pick<FlyoverMapParams, 'route' | 'colors' | 'withoutRoute'>): StyleSpecification {
+export function buildStyle({ route, colors, withoutRoute, routeStyle = DEFAULT_ROUTE_STYLE }: Pick<FlyoverMapParams, 'route' | 'colors' | 'withoutRoute' | 'routeStyle'>): StyleSpecification {
   const routeSources = withoutRoute
     ? {}
     : {
@@ -91,7 +107,7 @@ export function buildStyle({ route, colors, withoutRoute }: Pick<FlyoverMapParam
       },
       paint: {
         'line-color': colors.base,
-        'line-opacity': BASE_LINE_OPACITY,
+        'line-opacity': routeStyle.showRemaining ? BASE_LINE_OPACITY : 0,
         'line-width': BASE_LINE_WIDTH,
       },
     },
@@ -209,6 +225,7 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
   let altitudeScale = 1
   const disposal = new AbortController()
   let colors = params.colors
+  let routeStyle = params.routeStyle ?? DEFAULT_ROUTE_STYLE
   const errors = watchMapErrors(map)
   /** Where the last render put the camera. */
   let appliedCamera: JumpToOptions = {}
@@ -217,7 +234,7 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
     if (params.withoutRoute) {
       return
     }
-    const scale = (height / REFERENCE_HEIGHT_PX) * altitudeScale
+    const scale = (height / REFERENCE_HEIGHT_PX) * altitudeScale * routeStyle.widthScale
     map.setPaintProperty(LAYER_BASE, 'line-width', BASE_LINE_WIDTH * scale)
     map.setPaintProperty(LAYER_PROGRESS, 'line-width', PROGRESS_LINE_WIDTH * scale)
   }
@@ -283,6 +300,20 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
         return
       }
       map.setPaintProperty(LAYER_BASE, 'line-color', colors.base)
+    },
+    setRouteStyle(next) {
+      const widthChanged = next.widthScale !== routeStyle.widthScale
+      const visibilityChanged = next.showRemaining !== routeStyle.showRemaining
+      routeStyle = next
+      if (params.withoutRoute) {
+        return
+      }
+      if (widthChanged) {
+        applyLineWidths()
+      }
+      if (visibilityChanged) {
+        map.setPaintProperty(LAYER_BASE, 'line-opacity', next.showRemaining ? BASE_LINE_OPACITY : 0)
+      }
     },
     setSize(nextWidth, nextHeight) {
       if (nextWidth === width && nextHeight === height) {

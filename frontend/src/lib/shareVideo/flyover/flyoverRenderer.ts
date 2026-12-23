@@ -1,10 +1,11 @@
 import { FLYOVER_PRELOAD_POINT_TIMEOUT_MS, FLYOVER_PRELOAD_STEP_MS } from './constants'
 import { type ElevationSampler, type LoadedElevation, loadElevationSampler } from './demSampler'
 import { computeFlatView, lngLatToViewPixel, loadSatelliteBackdrop } from './flatView'
-import { createFlyoverCamera } from './flyoverCamera'
+import { createFlyoverCamera, type FlyoverFrame } from './flyoverCamera'
 import { createFlyoverMap, type FlyoverMapHandle, type FlyoverMapParams } from './flyoverMap'
 import { createMapPool, type MapLease } from './flyoverMapPool'
 import type { FlyoverOverlayFactory } from './flyoverOverlay'
+import { drawMarkerShape, screenHeading } from './markerDraw'
 import type { FlyoverTrackPoint } from './route'
 import { drawRouteThumbnail } from './routeThumbnail'
 import type { ShareRenderData } from '../../shareImage/types'
@@ -13,9 +14,9 @@ import type { ShareVideoOptions, VideoContext2D, VideoFrameRenderer } from '../t
 /** Longest wait for tiles / terrain of one exported frame; after that the frame is drawn as it is. */
 export const FLYOVER_FRAME_SETTLE_TIMEOUT_MS = 5000
 
-const MARKER_RADIUS = 22
-const MARKER_RING_WIDTH = 8
 const THUMBNAIL_LINE_WIDTH = 10
+/** Distance on each side of the marker used to aim the arrow, as a share of the follow distance. */
+const ARROW_HEADING_STEP_RATIO = 0.05
 
 /** One map per activity, shared by the renderers that option changes keep rebuilding. */
 const flyoverMapPool = createMapPool<FlyoverMapHandle, ShareRenderData, FlyoverMapParams>(createFlyoverMap)
@@ -64,6 +65,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
   const buildCamera = (terrain: ElevationSampler | null) => createFlyoverCamera(trackPoints, {
     durationMs: options.durationMs,
     cameraDistance: options.cameraDistance,
+    cameraMode: options.cameraMode,
     aspect: size.width / size.height,
     terrain,
   })
@@ -82,6 +84,23 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
   const colors = {
     track: options.trackColor,
     base: options.baseRouteColors.image,
+  }
+  const routeStyle = {
+    widthScale: options.trackWidthScale ?? 1,
+    showRemaining: options.showRemainingRoute ?? true,
+  }
+  const markerStyle = options.markerStyle ?? 'dot'
+  const markerScale = options.markerScale ?? 1
+
+  /** Screen direction of travel at `distanceM`, for a `project` of the view being drawn. */
+  function arrowHeading(project: (lng: number, lat: number) => { x: number; y: number; }, distanceM: number, cameraBearingDeg: number): number {
+    return screenHeading({
+      route: camera.route,
+      project,
+      distanceM,
+      stepM: camera.followDistanceM * ARROW_HEADING_STEP_RATIO,
+      cameraBearingDeg,
+    })
   }
   /** Loads the terrain once per activity, then rebuilds the camera with it. The map is not touched. */
   function ensureTerrain(): Promise<void> {
@@ -110,6 +129,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
       lease = flyoverMapPool.acquire(data, {
         route: routeLngLat,
         colors,
+        routeStyle,
         initial: camera.frameAt(0),
         width,
         height,
@@ -135,25 +155,29 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
       samples: camera.route.samples,
       background: options.backgroundColors.dark,
       routeColor: options.trackColor,
-      lineWidth: size.width * 0.012,
+      lineWidth: size.width * 0.012 * routeStyle.widthScale,
     })
   }
 
-  function drawMarker(ctx: VideoContext2D, map: FlyoverMapHandle, progress: number, alpha: number, scale: number) {
+  function drawMarker(ctx: VideoContext2D, map: FlyoverMapHandle, frame: FlyoverFrame, scale: number) {
+    const alpha = frame.markerAlpha
     if (alpha <= 0.01) {
       return
     }
-    const at = camera.route.pointAt(progress * camera.totalM)
+    const distanceM = frame.progress * camera.totalM
+    const at = camera.route.pointAt(distanceM)
     const point = map.project(at.lng, at.lat)
     ctx.save()
     ctx.globalAlpha = alpha
-    ctx.beginPath()
-    ctx.arc(point.x * scale, point.y * scale, MARKER_RADIUS, 0, Math.PI * 2)
-    ctx.fillStyle = options.markerColor
-    ctx.fill()
-    ctx.lineWidth = MARKER_RING_WIDTH
-    ctx.strokeStyle = options.trackColor
-    ctx.stroke()
+    drawMarkerShape(ctx, {
+      x: point.x * scale,
+      y: point.y * scale,
+      style: markerStyle,
+      scale: markerScale,
+      headingRad: markerStyle === 'arrow' ? arrowHeading(map.project, distanceM, frame.camera.bearingDeg) : 0,
+      fill: options.markerColor,
+      ring: options.trackColor,
+    })
     ctx.restore()
   }
 
@@ -169,7 +193,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
     const toCanvas = size.width / THUMBNAIL_VIEW.width
     ctx.drawImage(backdrop, 0, 0, size.width, size.height)
     ctx.save()
-    ctx.lineWidth = THUMBNAIL_LINE_WIDTH
+    ctx.lineWidth = THUMBNAIL_LINE_WIDTH * routeStyle.widthScale
     ctx.lineCap = 'round'
     ctx.lineJoin = 'round'
     ctx.strokeStyle = options.trackColor
@@ -184,15 +208,26 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
     })
     ctx.stroke()
     ctx.restore()
+    const project = (lng: number, lat: number) => {
+      const p = lngLatToViewPixel(thumbnailView, lng, lat)
+      return {
+        x: p.x * toCanvas,
+        y: p.y * toCanvas,
+      }
+    }
     const end = routeLngLat[routeLngLat.length - 1]
-    const p = lngLatToViewPixel(thumbnailView, end[0], end[1])
+    const p = project(end[0], end[1])
     ctx.save()
-    ctx.beginPath()
-    ctx.arc(p.x * toCanvas, p.y * toCanvas, MARKER_RADIUS, 0, Math.PI * 2)
-    ctx.fillStyle = options.markerColor
-    ctx.fill()
-    ctx.lineWidth = MARKER_RING_WIDTH
-    ctx.stroke()
+    drawMarkerShape(ctx, {
+      x: p.x,
+      y: p.y,
+      style: markerStyle,
+      scale: markerScale,
+      headingRad: markerStyle === 'arrow' ? arrowHeading(project, camera.totalM, 0) : 0,
+      fill: options.markerColor,
+      // The dot keeps the context's stroke style, as this thumbnail always has.
+      ring: markerStyle === 'arrow' ? options.trackColor : undefined,
+    })
     ctx.restore()
   }
 
@@ -242,13 +277,14 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
       }
       const frame = camera.frameAt(tMs)
       handle.setColors(colors)
+      handle.setRouteStyle(routeStyle)
       handle.setSize(width, height)
       handle.render(frame)
       // The map canvas can have transparent gaps (tiles not loaded yet); never show the previous frame through them.
       ctx.fillStyle = options.backgroundColors.dark
       ctx.fillRect(0, 0, size.width, size.height)
       ctx.drawImage(handle.canvas, 0, 0, width, height, 0, 0, size.width, size.height)
-      drawMarker(ctx, handle, frame.progress, frame.markerAlpha, size.width / width)
+      drawMarker(ctx, handle, frame, size.width / width)
       overlay?.draw(ctx, tMs, {
         progress: frame.progress,
         bearingDeg: frame.camera.bearingDeg,
@@ -264,7 +300,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
       // Terrain failures only mean no occlusion avoidance; the walk (and the preview) still work.
       await ensureTerrain().catch(() => undefined)
       throwIfAborted()
-      const path = `${options.durationMs}|${options.cameraDistance}|${previewSize.width}x${previewSize.height}`
+      const path = `${options.durationMs}|${options.cameraDistance}|${options.cameraMode ?? 'auto'}|${previewSize.width}x${previewSize.height}`
       const walked = preloadedPaths.get(data) ?? new Set<string>()
       preloadedPaths.set(data, walked)
       if (walked.has(path)) {
@@ -304,6 +340,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay }: Pa
       await ensureTerrain()
       const map = await ensureMap(size.width, size.height)
       map.setColors(colors)
+      map.setRouteStyle(routeStyle)
       map.setSize(size.width, size.height)
       const frame = camera.frameAt(tMs)
       map.render(frame)

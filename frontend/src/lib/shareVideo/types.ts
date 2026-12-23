@@ -73,6 +73,12 @@ export interface StatsOffsetBounds {
 /** How far the flyover camera trails behind the moving point. */
 export type FlyoverCameraDistance = 'near' | 'standard' | 'far' | 'extraFar'
 
+/** 'auto' = the follow shot that avoids terrain; 'overhead' = straight down on the moving point while travelling. */
+export type FlyoverCameraMode = 'auto' | 'overhead'
+
+/** Shape of the flyover's moving point; the arrow points along the direction of travel. */
+export type FlyoverMarkerStyle = 'dot' | 'arrow'
+
 /** Resolved (concrete) colors and fonts, same idea as ShareDrawOptions. */
 export interface ShareVideoOptions {
   /** Travelled route, start dot and marker ring/glow. */
@@ -97,6 +103,16 @@ export interface ShareVideoOptions {
   trackPosition?: VideoTrackPosition;
   /** Only read by templates with `supportsCameraDistance`; absent = 'standard'. */
   cameraDistance?: FlyoverCameraDistance;
+  /** Flyover templates only; absent = 'auto'. */
+  cameraMode?: FlyoverCameraMode;
+  /** Flyover templates only: multiplies the route line widths; absent = 1. */
+  trackWidthScale?: number;
+  /** Flyover templates only: false hides the part of the route not travelled yet; absent = shown. */
+  showRemainingRoute?: boolean;
+  /** Flyover templates only; absent = 'dot'. */
+  markerStyle?: FlyoverMarkerStyle;
+  /** Flyover templates only: multiplies the marker size; absent = 1. */
+  markerScale?: number;
   /** Only read by templates with `statsLayouts`; absent or unknown = 'row'. */
   statsArrangement?: StatsArrangement;
   /** Only read by templates with `statsLayouts`; absent or not allowed for the arrangement = its first position. */
