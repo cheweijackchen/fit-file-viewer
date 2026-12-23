@@ -5,6 +5,8 @@ import { buildStyle, createFlyoverMap } from './flyoverMap'
 const setPaintProperty = vi.fn()
 const setVerticalFieldOfView = vi.fn()
 const resize = vi.fn()
+const queryTerrainElevation = vi.fn()
+const redraw = vi.fn()
 
 vi.mock('maplibre-gl', () => ({
   Map: class {
@@ -25,7 +27,8 @@ vi.mock('maplibre-gl', () => ({
     }
 
     jumpTo() {}
-    redraw() {}
+    redraw = redraw
+    queryTerrainElevation = queryTerrainElevation
     resize = resize
     remove() {}
   },
@@ -134,5 +137,26 @@ describe('flyover viewport', () => {
       ['flyover-route-progress', 'line-width', 7],
     ])
     map.dispose()
+  })
+})
+
+describe('flyover terrain height', () => {
+  it('still draws the frame when MapLibre cannot read the terrain', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const map = await createFlyoverMap(params)
+    queryTerrainElevation.mockImplementation(() => {
+      throw new RangeError('Out of range source coordinates for DEM data')
+    })
+    redraw.mockClear()
+
+    map.render({
+      ...params.initial,
+      groundFromTerrain: false,
+    })
+
+    expect(redraw).toHaveBeenCalledOnce()
+    expect(map.groundAt(121, 24)).toBeNull()
+    map.dispose()
+    warn.mockRestore()
   })
 })

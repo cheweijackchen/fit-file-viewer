@@ -249,13 +249,23 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
     map.setPaintProperty(LAYER_PROGRESS, 'line-width', PROGRESS_LINE_WIDTH * scale)
   }
 
+  /** MapLibre can throw a RangeError while tiles of another zoom level are loading; that must not cost the whole frame. */
+  function groundAt(lng: number, lat: number): number | null {
+    try {
+      return map.queryTerrainElevation([lng, lat])
+    } catch (error) {
+      console.warn('Could not read the terrain height', error)
+      return null
+    }
+  }
+
   function render(frame: FlyoverFrame) {
     // With sampled terrain the camera already knows the ground height (exact, same for preview and export).
     // Before that, aim at what the map draws now: GPS altitude can be off by tens of meters.
     const { target } = frame.camera
     const ground = frame.groundFromTerrain
       ? target.altM
-      : (map.queryTerrainElevation([target.lng, target.lat]) ?? target.altM)
+      : (groundAt(target.lng, target.lat) ?? target.altM)
     const pose = toCameraPose(frame.camera, ground)
     const options = map.calculateCameraOptionsFromCameraLngLatAltRotation(
       [pose.lng, pose.lat],
@@ -347,7 +357,7 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
       fovRad = next
       map.setVerticalFieldOfView((next * 180) / Math.PI)
     },
-    groundAt: (lng, lat) => map.queryTerrainElevation([lng, lat]),
+    groundAt,
     render,
     settle: timeoutMs => settleMap(map, timeoutMs, disposal.signal, reapplyAfterFailure),
     project(lng, lat) {
