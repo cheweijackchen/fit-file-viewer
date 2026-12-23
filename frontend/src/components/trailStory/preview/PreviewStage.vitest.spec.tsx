@@ -117,7 +117,7 @@ describe('PreviewStage', () => {
     setup()
 
     const mask = screen.getByTestId('frame-mask')
-    expect(mask.style.width).toBe('488px')
+    expect(mask.style.width).toBe('452px')
     expect(mask.className).toContain('pointer-events-none')
     expect(screen.queryByRole('button', { name: 'Back to video view' })).toBeNull()
     const sources = screen.getByRole('button', { name: '© Esri' })

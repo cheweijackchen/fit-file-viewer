@@ -134,6 +134,12 @@ export function TrailStoryApp() {
     toggleStep(step)
   }
 
+  function handleClosePanel() {
+    // The close button is about to unmount; the focus goes back to the step that opened the sheet.
+    rootRef.current?.querySelector<HTMLElement>(`[data-step="${panelStep}"]`)?.focus()
+    setActiveStep(null)
+  }
+
   function handleStart() {
     // Draws the video's view one last time, before the exporter takes the map over.
     player.exitView()
@@ -273,7 +279,9 @@ export function TrailStoryApp() {
               step={panelStep}
               description={exportDescription}
               locked={making}
+              compact={!isDesktop}
               onStepChange={setActiveStep}
+              onClose={handleClosePanel}
             >
               {renderStep(panelStep)}
             </SettingsPanel>
@@ -282,7 +290,7 @@ export function TrailStoryApp() {
           {/* Also what goes fullscreen, so it needs its own background, and no sheet is in sight there. */}
           <main
             ref={fullscreenRef}
-            className={clsx('flex min-h-0 min-w-0 flex-1 flex-col bg-(--ts-canvas)', isFullscreen && '[--sheet-h:0px]')}
+            className={clsx('relative flex min-h-0 min-w-0 flex-1 flex-col bg-(--ts-canvas)', isFullscreen && '[--sheet-h:0px]')}
           >
             <PreviewStage
               className="flex-1"
@@ -306,7 +314,7 @@ export function TrailStoryApp() {
             />
             {data && (
               <Playbar
-                className="max-lg:absolute max-lg:inset-x-2 max-lg:bottom-[calc(var(--sheet-h)+0.5rem)] max-lg:z-10"
+                className="absolute inset-x-2 bottom-2 z-10 max-lg:bottom-[calc(var(--sheet-h)+0.5rem)]"
                 data={data}
                 durationMs={durationMs}
                 compact={!isDesktop}
@@ -330,6 +338,7 @@ export function TrailStoryApp() {
               className={clsx('lg:w-80 lg:shrink-0 lg:border-l', sheetClass)}
               step={activeStep}
               route={route}
+              compact={!isDesktop}
               onClose={() => setInfoOpen(false)}
             />
           )}

@@ -2,20 +2,18 @@
   @return color-mix(in srgb, var(--mantine-color-white) $percent, transparent);
 }
 
-/* Narrow screens: dark glass over the map in both color schemes; light glass clear enough to see through is unreadable. */
-@media (max-width: 63.99em) {
-  .bar {
-    --ts-muted: #{white(80%)};
-    --ts-inset: #{white(18%)};
-    --ts-unplayed: #{white(40%)};
-    --ts-ridge: #{white(90%)};
-    --ts-soft: color-mix(in srgb, var(--mantine-color-yellow-6) 35%, transparent);
+/* Dark glass over the map in both color schemes; light glass clear enough to see through is unreadable. */
+.bar {
+  --ts-muted: #{white(80%)};
+  --ts-inset: #{white(18%)};
+  --ts-unplayed: #{white(40%)};
+  --ts-ridge: #{white(90%)};
+  --ts-soft: color-mix(in srgb, var(--mantine-color-yellow-6) 35%, transparent);
 
-    color: var(--mantine-color-white);
-    background: color-mix(in srgb, var(--mantine-color-black) 40%, transparent);
-    border: 1px solid #{white(20%)};
-    backdrop-filter: blur(2px);
-  }
+  color: var(--mantine-color-white);
+  background: color-mix(in srgb, var(--mantine-color-black) 40%, transparent);
+  border: 1px solid #{white(20%)};
+  backdrop-filter: blur(2px);
 }
 
 .block {

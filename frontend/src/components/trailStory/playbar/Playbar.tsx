@@ -65,7 +65,7 @@ export function Playbar({
   }
 
   return (
-    <div className={clsx('flex shrink-0 items-center gap-3 px-3 lg:h-22 lg:gap-4 lg:border-0 lg:border-t lg:border-solid lg:border-(--ts-border) lg:bg-(--ts-surface) lg:px-4', 'max-lg:h-18 max-lg:rounded-2xl', classes.bar, className)}>
+    <div className={clsx('flex h-18 shrink-0 items-center gap-3 rounded-2xl px-3 lg:gap-4 lg:px-4', classes.bar, className)}>
       <ActionIcon
         size={44}
         radius="xl"

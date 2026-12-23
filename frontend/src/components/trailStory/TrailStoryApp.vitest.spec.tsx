@@ -87,6 +87,50 @@ describe('TrailStoryApp', () => {
   const makeButton = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Make video' })
   const announcer = () => screen.getByTestId('export-announcer')
 
+  it('closes the sheet from its title bar on narrow screens and returns the focus to the step', () => {
+    useTrailStoryStore.getState().actions.setActiveStep('time')
+    renderWithProviders(<TrailStoryApp />)
+    // Narrow screens with a route keep the panel as it is.
+    expect(screen.getByRole('heading', { name: '2/7 Timeline' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close settings' }))
+
+    expect(useTrailStoryStore.getState().activeStep).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Settings' })).toBeNull()
+    expect(document.activeElement?.getAttribute('data-step')).toBe('time')
+  })
+
+  it('can close the sheet while a video is being made', () => {
+    mocks.video.state = MAKING
+    renderWithProviders(<TrailStoryApp />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close settings' }))
+
+    expect(useTrailStoryStore.getState().activeStep).toBeNull()
+    expect(document.activeElement?.getAttribute('data-step')).toBe('export')
+  })
+
+  it('has no close button on the desktop panel', () => {
+    renderApp()
+
+    expect(screen.queryByRole('button', { name: 'Close settings' })).toBeNull()
+  })
+
+  it.each([['desktop', true], ['narrow', false]])('scrolls back to the top on another step (%s)', (_, wide) => {
+    useTrailStoryStore.getState().actions.setActiveStep('time')
+    renderWithProviders(<TrailStoryApp />, { wide })
+    const scroller = screen.getByTestId('panel-scroll')
+    const next = screen.getByRole('button', { name: 'Next' })
+    scroller.scrollTop = 120
+    next.focus()
+
+    fireEvent.click(next)
+
+    expect(useTrailStoryStore.getState().activeStep).toBe('style')
+    expect(scroller.scrollTop).toBe(0)
+    expect(document.activeElement).toBe(next)
+  })
+
   it('allows making a video once the route is ready', () => {
     renderApp()
 

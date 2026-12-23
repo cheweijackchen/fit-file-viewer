@@ -49,7 +49,7 @@ export function PlaybarTimeline({ sections, profile, subscribeTime }: Props) {
     <div className="px-2.5">
       <div
         ref={ref}
-        className="flex h-10 gap-0.5 max-lg:h-7"
+        className="flex h-8 gap-0.5 max-lg:h-7"
       >
         {sections.map(section => (
           <div

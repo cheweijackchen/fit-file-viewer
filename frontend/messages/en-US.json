@@ -603,6 +603,7 @@
     "description": "Turn your hiking route into a 3D animated video and export it as MP4.",
     "stepsLabel": "Steps",
     "panelLabel": "Settings",
+    "closePanel": "Close settings",
     "next": "Next",
     "stepperItem": "Go to {step}",
     "seconds": "{value} s",

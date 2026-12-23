@@ -12,10 +12,12 @@ interface Props {
   className?: string;
   step: TrailStoryStep | null;
   route: TrailRoute | null;
+  /** Narrow screens: a low title bar. */
+  compact: boolean;
   onClose: () => void;
 }
 
-export function InfoPanel({ className, step, route, onClose }: Props) {
+export function InfoPanel({ className, step, route, compact, onClose }: Props) {
   const t = useTranslations('trail-story.info')
   const steps = useTranslations('trail-story.steps')
   const stats = route?.data.stats
@@ -25,10 +27,11 @@ export function InfoPanel({ className, step, route, onClose }: Props) {
       aria-label={t('title')}
       className={clsx('flex min-h-0 flex-col bg-(--ts-surface) border-0 border-solid border-(--ts-border)', className)}
     >
-      <div className="flex min-h-14 shrink-0 items-center gap-2 border-0 border-b border-solid border-(--ts-border) pr-2 pl-4">
-        <h2 className="m-0 flex-1 text-xl font-bold">{t('title')}</h2>
+      <div className={clsx('flex shrink-0 items-center gap-2 border-0 border-b border-solid border-(--ts-border) pl-4', compact ? 'h-10 pr-1' : 'min-h-14 pr-2')}>
+        <h2 className={clsx('m-0 flex-1 font-bold', compact ? 'text-sm' : 'text-xl')}>{t('title')}</h2>
         <CloseButton
-          size={44}
+          size={compact ? 36 : 44}
+          iconSize={compact ? 18 : undefined}
           aria-label={t('close')}
           onClick={onClose}
         />

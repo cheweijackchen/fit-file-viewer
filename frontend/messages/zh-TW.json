@@ -603,6 +603,7 @@
     "description": "把走過的路線做成 3D 動畫影片並輸出 MP4。",
     "stepsLabel": "製作步驟",
     "panelLabel": "設定面板",
+    "closePanel": "關閉設定面板",
     "next": "下一步",
     "stepperItem": "前往{step}",
     "seconds": "{value} 秒",

@@ -23,12 +23,12 @@ import classes from './PreviewStage.module.scss'
 /** Only needed while there is no route. */
 const IdleMap = dynamic(() => import('./IdleMap').then(mod => mod.IdleMap), { ssr: false })
 
-/** Room around the frame; on narrow screens the playbar lies over the bottom of the map (72px and 8px on both sides). */
+/** Room around the frame; the playbar lies over the bottom of the map (72px and 8px above and below it). */
 const DESKTOP_INSETS = {
-  top: 16,
-  right: 16,
-  bottom: 16,
-  left: 16,
+  top: 8,
+  right: 8,
+  bottom: 88,
+  left: 8,
 }
 /** On narrow screens the right side also keeps the frame's title and stats clear of the map controls (8 + 46 + 6). */
 const COMPACT_INSETS = {
@@ -205,12 +205,12 @@ export function PreviewStage({
         />
       )}
       {(hasRoute || idleMap) && (
-        // Above the sheet, and above the playbar where it lies over the bottom of the map.
+        // Above the sheet, and above the playbar once a route is loaded.
         <MapAttribution
           text={t(hasRoute ? 'attribution' : 'attributionImagery')}
           className={clsx(
-            'absolute! right-2 lg:bottom-2',
-            hasRoute ? 'max-lg:bottom-[calc(var(--sheet-h,0px)+5.25rem)]' : 'max-lg:bottom-[calc(var(--sheet-h,0px)+0.5rem)]',
+            'absolute! right-2',
+            hasRoute ? 'bottom-[calc(var(--sheet-h,0px)+5.25rem)]' : 'bottom-[calc(var(--sheet-h,0px)+0.5rem)]',
           )}
         />
       )}
