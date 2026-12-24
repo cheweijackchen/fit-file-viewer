@@ -1,15 +1,13 @@
 'use client'
 
-import { Alert, SegmentedControl, Switch } from '@mantine/core'
+import { Alert, Switch } from '@mantine/core'
 import { IconAlertTriangle } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
-import type { FlyoverBaseMap } from '@/lib/shareVideo/types'
 import { TERRAIN_EXAGGERATION_RANGE } from '@/lib/trailStory/settings'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { Field } from '../Field'
 import { LevelSlider } from '../LevelSlider'
-
-const BASE_MAPS: FlyoverBaseMap[] = ['satellite', 'standard']
+import { BaseMapPicker } from '../map/BaseMapPicker'
 
 interface Props {
   /** Part of the chosen basemap could not be loaded. */
@@ -34,15 +32,9 @@ export function MapStep({ loadFailed = false, overlayFailed = false }: Props) {
   return (
     <div className="flex flex-col gap-6">
       <Field label={t('baseMap')}>
-        <SegmentedControl
-          fullWidth
-          aria-label={t('baseMap')}
+        <BaseMapPicker
           value={baseMap}
-          data={BASE_MAPS.map(value => ({
-            value,
-            label: t(`baseMaps.${value}`),
-          }))}
-          onChange={value => updateSettings({ baseMap: value as FlyoverBaseMap })}
+          onChange={value => updateSettings({ baseMap: value })}
         />
         {loadFailed && (
           <Alert
