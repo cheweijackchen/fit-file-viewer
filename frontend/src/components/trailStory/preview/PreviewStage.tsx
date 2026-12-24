@@ -47,11 +47,6 @@ const COMPACT_CONTROLS_HEIGHT = {
   fullscreen: 208,
   plain: 144,
 }
-/** The settings sheet of narrow screens: `--sheet-h` in TrailStoryApp. */
-const SHEET_HEIGHT = {
-  max: 380,
-  share: 0.6,
-}
 
 interface Props {
   /** The basemap on screen. */
@@ -119,15 +114,7 @@ export function PreviewStage({
     if (!compact) {
       return computeStageLayout(area, DESKTOP_INSETS, aspect)
     }
-    // A square or landscape frame is short enough to stay in sight above an open sheet and its playbar.
-    if (controlsHidden && aspect >= 1) {
-      const sheetHeight = Math.max(0, Math.min(SHEET_HEIGHT.max, height * SHEET_HEIGHT.share, height - COMPACT_INSETS.bottom))
-      return computeStageLayout(area, {
-        ...COMPACT_INSETS,
-        right: COMPACT_INSETS.left,
-        bottom: sheetHeight + COMPACT_INSETS.bottom,
-      }, aspect)
-    }
+    // An open sheet covers the map and must never resize it, whatever the aspect: the layout ignores the sheet.
     // A landscape frame is short on a phone: it gets the full width, below the map controls instead of beside them.
     const insets = aspect > 1
       ? {
@@ -137,7 +124,7 @@ export function PreviewStage({
       }
       : COMPACT_INSETS
     return computeStageLayout(area, insets, aspect)
-  }, [width, height, hasRoute, compact, aspect, controlsHeight, controlsHidden])
+  }, [width, height, hasRoute, compact, aspect, controlsHeight])
   const limits = useMemo(() => (routePoints ? computeViewLimits(routePoints) : IDLE_VIEW_LIMITS), [routePoints])
 
   useEffect(() => {

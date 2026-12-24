@@ -158,6 +158,24 @@ describe('PreviewStage', () => {
     expect(parseFloat(left) + (parseFloat(width) / 2)).toBe(12 + ((800 - 76) / 2))
   })
 
+  it.each([9 / 16, 1, 16 / 9])('keeps the map as it is when a sheet opens over it on narrow screens (aspect %f)', (aspect) => {
+    const layoutWith = (controlsHidden: boolean) => {
+      const onLayout = vi.fn()
+      setup({
+        compact: true,
+        aspect,
+        controlsHidden,
+        onLayout,
+      })
+      act(() => cleanup())
+      return onLayout.mock.lastCall?.[0]
+    }
+
+    const closed = layoutWith(false)
+    expect(closed.frame.width).toBeGreaterThan(0)
+    expect(layoutWith(true)).toEqual(closed)
+  })
+
   it('tells narrow screens to choose a file', () => {
     setup({
       hasRoute: false,
