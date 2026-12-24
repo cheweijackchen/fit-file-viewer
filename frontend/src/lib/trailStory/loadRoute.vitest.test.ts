@@ -27,6 +27,13 @@ describe('loadTrailRoute', () => {
     expect(await code(file('x', 'a.kml'))).toBe('unsupported-format')
   })
 
+  it('accepts a file of exactly 20 MB', async () => {
+    expect(MAX_FILE_SIZE_IN_BYTES).toBe(20 * 1024 * 1024)
+    const track = gpx(point(24, 121) + point(24.01, 121))
+    const padded = track + ' '.repeat(MAX_FILE_SIZE_IN_BYTES - track.length)
+    expect(await code(file(padded, 'a.gpx'))).toBe('loaded')
+  })
+
   it('refuses oversized files', async () => {
     expect(await code(file(new Uint8Array(MAX_FILE_SIZE_IN_BYTES + 1), 'a.fit'))).toBe('too-large')
   })

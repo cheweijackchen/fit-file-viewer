@@ -369,12 +369,12 @@
     "upload": {
       "parsingError": "解析錯誤",
       "instruction": "上傳您的 .fit 或 .gpx 檔案",
-      "hint": "拖曳檔案至此或點擊選取，每個檔案不得超過 5MB。支援 Garmin FIT 與 GPX 檔案；沒有時間資料的 GPX（例如事先規劃的路線）只會顯示檔案內有的資料。",
+      "hint": "拖曳檔案至此或點擊選取，每個檔案不得超過 {maxSize}MB。支援 Garmin FIT 與 GPX 檔案；沒有時間資料的 GPX（例如事先規劃的路線）只會顯示檔案內有的資料。",
       "unsupportedFormat": "僅支援 .fit 與 .gpx 檔案。",
       "gpxNoPoints": "此 GPX 檔案中沒有軌跡點資料。",
       "gpxInvalid": "無法讀取此 GPX 檔案。",
       "rejectedTitle": "檔案不符合規定",
-      "rejectedMessage": "請選擇不超過 5MB 的 .fit 或 .gpx 檔案。"
+      "rejectedMessage": "請選擇不超過 {maxSize}MB 的 .fit 或 .gpx 檔案。"
     },
     "altitude": {
       "title": "海拔"
@@ -671,7 +671,7 @@
     },
     "route": {
       "upload": "上傳路線檔",
-      "uploadHint": "FIT / GPX，拖放或點擊選擇",
+      "uploadHint": "FIT / GPX，{maxSize}MB 以內，拖放或點擊選擇",
       "useDemo": "使用示範路線",
       "demoName": "合歡北峰（示範）",
       "privacy": "路線檔只在你的瀏覽器裡讀取，不會上傳到伺服器。",
@@ -681,7 +681,8 @@
       "profileLabel": "海拔剖面",
       "errors": {
         "unsupported-format": "不支援這種檔案格式，請選擇 FIT 或 GPX 檔。",
-        "too-large": "檔案太大。",
+        "too-large": "檔案太大，請選擇不超過 {maxSize}MB 的檔案。",
+        "too-many-points": "這個 GPX 的軌跡點太多，上限是 {maxPoints, number} 個點。",
         "parse-failed": "讀不到這個檔案，可能已經損毀。",
         "no-track": "這個檔案沒有可以做成動畫的 GPS 軌跡。"
       }

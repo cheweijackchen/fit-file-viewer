@@ -7,7 +7,7 @@ import { IconBike, IconUpload, IconX } from '@tabler/icons-react'
 import FitParser from 'fit-file-parser'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
-import { FIT_PARSER_LENGTH_UNIT, FIT_PARSER_SPEED_UNIT, MAX_FILE_SIZE_IN_BYTES } from '@/constants/fitData'
+import { FIT_PARSER_LENGTH_UNIT, FIT_PARSER_SPEED_UNIT, MAX_FILE_SIZE_IN_BYTES, MAX_FILE_SIZE_IN_MB } from '@/constants/fitData'
 import { extractFitFromZip, ZipEntryTooLargeError, ZipNoFitFileError, ZipUnreadableError } from '@/lib/extractFitFromZip'
 import { GpxMalformedError, GpxNoPointsError, gpxToParsedFit, parseGpxSource } from '@/lib/gpxToParsedFit'
 import { type ParsedFit } from '@/model/fitParser'
@@ -53,7 +53,7 @@ export function FitFileUploader({ className, onSuccess }: Props) {
       return t('upload.unsupportedFormat')
     }
     if (error instanceof ZipEntryTooLargeError) {
-      return t('upload.rejectedMessage')
+      return t('upload.rejectedMessage', { maxSize: MAX_FILE_SIZE_IN_MB })
     }
     if (error instanceof GpxNoPointsError) {
       return t('upload.gpxNoPoints')
@@ -120,7 +120,7 @@ export function FitFileUploader({ className, onSuccess }: Props) {
   function handleReject() {
     notifications.show({
       title: t('upload.rejectedTitle'),
-      message: t('upload.rejectedMessage'),
+      message: t('upload.rejectedMessage', { maxSize: MAX_FILE_SIZE_IN_MB }),
       color: 'red'
     })
   }
@@ -185,7 +185,7 @@ export function FitFileUploader({ className, onSuccess }: Props) {
             ff="mono"
             className="max-w-120"
           >
-            {t('upload.hint')}
+            {t('upload.hint', { maxSize: MAX_FILE_SIZE_IN_MB })}
           </Text>
         </Stack>
       </Stack>

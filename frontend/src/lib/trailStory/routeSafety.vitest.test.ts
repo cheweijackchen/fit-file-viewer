@@ -155,7 +155,7 @@ describe('GPX structure checks', () => {
   })
 
   it('refuses more points than the limit', () => {
-    expect(() => parseTrailGpx(gpx(trk(twoPoints + point(24.02, 121))), 2)).toThrow(expect.objectContaining({ code: 'too-large' }))
+    expect(() => parseTrailGpx(gpx(trk(twoPoints + point(24.02, 121))), 2)).toThrow(expect.objectContaining({ code: 'too-many-points' }))
     expect(parseTrailGpx(gpx(trk(twoPoints)), 2).tracks[0].points).toHaveLength(2)
   })
 

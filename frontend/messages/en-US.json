@@ -369,12 +369,12 @@
     "upload": {
       "parsingError": "Parsing Error",
       "instruction": "Upload your .fit or .gpx file",
-      "hint": "Drag file here or click to select files, each file should not exceed 5mb. Supports Garmin FIT and GPX files; GPX files without timestamps (e.g. planned routes) show only the data they contain.",
+      "hint": "Drag file here or click to select files, each file should not exceed {maxSize}MB. Supports Garmin FIT and GPX files; GPX files without timestamps (e.g. planned routes) show only the data they contain.",
       "unsupportedFormat": "Only .fit and .gpx files are supported.",
       "gpxNoPoints": "No track points were found in this GPX file.",
       "gpxInvalid": "Unable to read this GPX file.",
       "rejectedTitle": "File Rejected",
-      "rejectedMessage": "Please choose a .fit or .gpx file no larger than 5MB."
+      "rejectedMessage": "Please choose a .fit or .gpx file no larger than {maxSize}MB."
     },
     "altitude": {
       "title": "Altitude"
@@ -671,7 +671,7 @@
     },
     "route": {
       "upload": "Upload a route file",
-      "uploadHint": "FIT / GPX, drop or click to choose",
+      "uploadHint": "FIT / GPX up to {maxSize}MB, drop or click to choose",
       "useDemo": "Use the demo route",
       "demoName": "Hehuan North Peak (demo)",
       "privacy": "Your route file is read only in your browser and is never uploaded to a server.",
@@ -681,7 +681,8 @@
       "profileLabel": "Elevation profile",
       "errors": {
         "unsupported-format": "This file type is not supported. Choose a FIT or GPX file.",
-        "too-large": "This file is too large.",
+        "too-large": "This file is too large. Choose a file no larger than {maxSize}MB.",
+        "too-many-points": "This GPX has too many track points. The limit is {maxPoints, number}.",
         "parse-failed": "This file could not be read. It may be damaged.",
         "no-track": "This file has no GPS track to animate."
       }

@@ -2,8 +2,10 @@
 
 import { useTranslations } from 'next-intl'
 import { useCallback, useRef, useState } from 'react'
+import { MAX_FILE_SIZE_IN_MB } from '@/constants/fitData'
 import { createDemoTrailRoute } from '@/lib/trailStory/demoRoute'
 import { loadTrailRoute } from '@/lib/trailStory/loadRoute'
+import { MAX_GPX_POINTS } from '@/lib/trailStory/parseGpx'
 import { TrailRouteError, type TrailRouteErrorCode } from '@/lib/trailStory/routeError'
 import { useTrailStoryActions } from '@/store/trailStory/useTrailStoryStore'
 
@@ -45,7 +47,10 @@ export function useTrailStoryRouteLoader() {
 
   return {
     loading,
-    errorMessage: errorCode ? t(`errors.${errorCode}`) : null,
+    errorMessage: errorCode ? t(`errors.${errorCode}`, {
+      maxSize: MAX_FILE_SIZE_IN_MB,
+      maxPoints: MAX_GPX_POINTS,
+    }) : null,
     loadFile,
     loadDemo,
   }

@@ -3,7 +3,7 @@ import { GpxMalformedError } from '@/lib/gpxToParsedFit'
 import { TrailRouteError } from './routeError'
 import { isPlausibleTime } from './sanitizeRoute'
 
-/** More points than a real track of the maximum upload size would hold. */
+/** About 41 hours at one point per second. A file within the upload limit can hold more, so this is checked too. */
 export const MAX_GPX_POINTS = 150_000
 
 const POINT_PARENTS: Readonly<Record<string, string>> = {
@@ -37,7 +37,7 @@ function sanitizeDocument(doc: Document, maxPoints: number): void {
       }
       inner = name
       if (POINTS.has(name) && ++points > maxPoints) {
-        throw new TrailRouteError('too-large')
+        throw new TrailRouteError('too-many-points')
       }
     } else if (name === 'time' && !isPlausibleTime(new Date(element.textContent?.trim() ?? ''))) {
       badTimes.push(element)

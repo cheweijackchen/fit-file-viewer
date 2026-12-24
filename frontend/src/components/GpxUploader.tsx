@@ -1,10 +1,11 @@
 'use client'
 
 import { Stack, Text } from '@mantine/core'
-import { Dropzone, type FileWithPath } from '@mantine/dropzone'
+import { Dropzone, type FileRejection, type FileWithPath } from '@mantine/dropzone'
 import { notifications } from '@mantine/notifications'
 import { IconMap, IconUpload, IconX } from '@tabler/icons-react'
 import { useEffect } from 'react'
+import { MAX_FILE_SIZE_IN_BYTES, MAX_FILE_SIZE_IN_MB } from '@/constants/fitData'
 import { GPX_PARSE_STATUS, useGpxParser } from '@/hooks/useGpxParser'
 import { useMapActions } from '@/store/map/useMapStore'
 
@@ -36,21 +37,27 @@ export function GpxUploader({ className, onSuccess }: Props) {
     parseFile(files[0])
   }
 
+  function handleReject(rejections: FileRejection[]) {
+    const isTooLarge = rejections.some(rejection => rejection.errors.some(error => error.code === 'file-too-large'))
+    notifications.show({
+      title: isTooLarge ? 'File too large' : 'Invalid file',
+      message: isTooLarge
+        ? `Please upload a .gpx file no larger than ${MAX_FILE_SIZE_IN_MB}MB.`
+        : 'Please upload a .gpx file.',
+      color: 'red',
+    })
+  }
+
   return (
     <Dropzone
       bg="yellow.4"
       bd="3px dashed yellow.2"
       className={className}
       accept={['.gpx']}
+      maxSize={MAX_FILE_SIZE_IN_BYTES}
       loading={state.status === GPX_PARSE_STATUS.PARSING}
       onDrop={onFileDrop}
-      onReject={() => {
-        notifications.show({
-          title: 'Invalid file',
-          message: 'Please upload a .gpx file.',
-          color: 'red',
-        })
-      }}
+      onReject={handleReject}
     >
       <Stack
         align="center"
@@ -101,7 +108,7 @@ export function GpxUploader({ className, onSuccess }: Props) {
             ff="mono"
             className="max-w-120"
           >
-            Drag file here or click to select, each file should not exceed 5mb.
+            Drag file here or click to select, each file should not exceed {MAX_FILE_SIZE_IN_MB}MB.
           </Text>
         </Stack>
       </Stack>

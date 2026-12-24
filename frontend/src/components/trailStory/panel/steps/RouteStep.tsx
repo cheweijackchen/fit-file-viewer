@@ -4,6 +4,7 @@ import { Alert, FileButton, Loader, UnstyledButton, Button } from '@mantine/core
 import { IconUpload } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { useId, useRef } from 'react'
+import { MAX_FILE_SIZE_IN_MB } from '@/constants/fitData'
 import type { TrailStoryRouteLoader } from '@/hooks/trailStory/useTrailStoryRouteLoader'
 import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { RouteSummary } from './RouteSummary'
@@ -59,7 +60,7 @@ export function RouteStep({ loader, removeDisabled, onRemove }: Props) {
                 />
               )}
             <span className="text-sm font-bold">{t('upload')}</span>
-            <span className="text-xs text-(--ts-muted)">{t('uploadHint')}</span>
+            <span className="text-xs text-(--ts-muted)">{t('uploadHint', { maxSize: MAX_FILE_SIZE_IN_MB })}</span>
           </UnstyledButton>
         )}
       </FileButton>
