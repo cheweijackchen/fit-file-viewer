@@ -1,41 +1,10 @@
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { StageView } from '@/lib/shareVideo/types'
 import type { OrientationListener } from '@/lib/trailStory/playerController'
 import { renderWithProviders } from '../testUtils'
 import { PreviewStage } from './PreviewStage'
 
-const maps = vi.hoisted(() => ({
-  created: [] as { options: Record<string, unknown>; map: Record<string, ReturnType<typeof vi.fn>>; }[],
-  fail: false,
-}))
-
-vi.mock('maplibre-gl', () => ({
-  default: {
-    Map: function (options: Record<string, unknown>) {
-      if (maps.fail) {
-        throw new Error('Failed to initialize WebGL')
-      }
-      const map = {
-        on: vi.fn(),
-        off: vi.fn(),
-        remove: vi.fn(),
-        resize: vi.fn(),
-        zoomIn: vi.fn(),
-        zoomOut: vi.fn(),
-        resetNorthPitch: vi.fn(),
-        jumpTo: vi.fn(),
-        getBearing: vi.fn(() => 30),
-        getPitch: vi.fn(() => 0),
-      }
-      maps.created.push({
-        options,
-        map,
-      })
-      return map
-    },
-  },
-}))
 vi.mock('@mantine/hooks', async importOriginal => ({
   ...await importOriginal<object>(),
   useElementSize: () => ({
@@ -111,8 +80,6 @@ describe('PreviewStage', () => {
     act(() => cleanup())
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
-    maps.created.length = 0
-    maps.fail = false
   })
 
   it('masks everything outside the frame', () => {
@@ -129,53 +96,34 @@ describe('PreviewStage', () => {
     expect(sources.textContent).toMatch(/Imagery © Esri.*Terrain/)
   })
 
-  it('shows a map of Taiwan without a route, with the controls and no mask', async () => {
-    setup({ hasRoute: false })
-
-    await waitFor(() => expect(button('Zoom in').disabled).toBe(false))
-    expect(maps.created).toHaveLength(1)
-    expect(maps.created[0].options).toMatchObject({
-      center: [121, 24],
-      zoom: 7,
-      attributionControl: false,
+  it('shows the map of Taiwan without a route, with the controls and no video extras', () => {
+    const { moved } = setup({
+      hasRoute: false,
+      routePoints: undefined,
+      isFreeView: true,
     })
+
+    expect(screen.getByRole('application', { name: 'Map of Taiwan' })).toBeTruthy()
     expect(screen.queryByTestId('frame-mask')).toBeNull()
-    expect(screen.queryByRole('application')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Back to video view' })).toBeNull()
+    expect(screen.queryByText(/video/i, { selector: '.sr-only' })).toBeNull()
     expect(screen.getByText('Drop a FIT or GPX file here')).toBeTruthy()
     fireEvent.click(button('© Esri'))
-    expect(screen.getByText('Imagery © Esri')).toBeTruthy()
+    expect(screen.getByText(/Imagery © Esri.*Terrain/)).toBeTruthy()
 
-    const { map } = maps.created[0]
     fireEvent.click(button('Zoom in'))
     fireEvent.click(button('Zoom out'))
-    fireEvent.click(button('Drag to rotate, click to face north'))
-    expect(map.zoomIn).toHaveBeenCalledOnce()
-    expect(map.zoomOut).toHaveBeenCalledOnce()
-    expect(map.resetNorthPitch).toHaveBeenCalledOnce()
-    expect(screen.getByTestId('compass').style.transform).toContain('rotateZ(-30deg)')
+
+    expect(moved.map(v => v.distanceM)).toEqual([800, 1250])
   })
 
-  it('removes that map once it is unmounted', async () => {
-    const { unmount } = setup({ hasRoute: false })
-    await waitFor(() => expect(maps.created).toHaveLength(1))
+  it('credits nothing and locks the controls while there is no map', () => {
+    setup({
+      hasRoute: false,
+      routePoints: undefined,
+      canExplore: false,
+    })
 
-    act(() => unmount())
-
-    expect(maps.created[0].map.remove).toHaveBeenCalledOnce()
-  })
-
-  it('creates no such map with a route', () => {
-    setup()
-
-    expect(maps.created).toHaveLength(0)
-  })
-
-  it('keeps the page working when the map cannot be created', async () => {
-    maps.fail = true
-    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
-    setup({ hasRoute: false })
-
-    await waitFor(() => expect(log).toHaveBeenCalledWith('Could not create the map', expect.any(Error)))
     expect(button('Zoom in').disabled).toBe(true)
     expect(screen.queryByText('© Esri')).toBeNull()
     expect(screen.getByRole('button', { name: 'Choose file' })).toBeTruthy()
@@ -320,19 +268,5 @@ describe('PreviewStage', () => {
     expect(moved).toHaveLength(1)
     expect(moved[0].bearingDeg).toBeCloseTo(98)
     expect(moved[0].pitchDeg).toBeCloseTo(40)
-  })
-
-  it('turns the map of Taiwan with the compass too', async () => {
-    setup({ hasRoute: false })
-    await waitFor(() => expect(button('Zoom in').disabled).toBe(false))
-
-    dragCompass()
-
-    const { map } = maps.created[0]
-    expect(map.jumpTo).toHaveBeenCalledExactlyOnceWith({
-      bearing: 38,
-      pitch: 10,
-    })
-    expect(map.resetNorthPitch).not.toHaveBeenCalled()
   })
 })

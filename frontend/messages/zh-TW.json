@@ -791,8 +791,10 @@
       "peakLabelsNote": "顯示路線附近山峰的名稱與海拔。",
       "placeNames": "地名",
       "placeNamesBuiltIn": "標準地圖本身就有地名。",
+      "appliesWithRoute": "匯入路線後會套用",
       "contourLines": "等高線",
       "contourLinesNote": "每 100 m 一條線（鏡頭很遠時 200 m），在 200 m 的倍數標示高度。",
+      "contourLinesNoRouteNote": "每 100 m 一條線（鏡頭很遠時 200 m），匯入路線後會標示高度。",
       "overlayFailed": "部分地名或等高線沒有載入，畫面上會缺少或不完整。請檢查網路，再把開關關掉重開。"
     },
     "camera": {
@@ -874,6 +876,7 @@
       "fullscreen": "全螢幕",
       "exitFullscreen": "結束全螢幕",
       "idleMapLabel": "台灣地圖",
+      "idleCanvasHelp": "可用方向鍵平移地圖、加號與減號鍵縮放。",
       "attributionToggle": "顯示或收合圖資來源",
       "sources": {
         "satellite": "影像 © Esri, Vantor, Earthstar Geographics, GIS User Community",
@@ -886,8 +889,7 @@
         "standard": "© OpenStreetMap",
         "names": "© OpenStreetMap"
       },
-      "sourceSeparator": "・",
-      "attributionImagery": "影像 © Esri"
+      "sourceSeparator": "・"
     },
     "playbar": {
       "play": "播放",

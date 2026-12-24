@@ -16,6 +16,7 @@ import { useTrailStoryPlayer } from '@/hooks/trailStory/useTrailStoryPlayer'
 import { useTrailStoryRenderer } from '@/hooks/trailStory/useTrailStoryRenderer'
 import { useTrailStoryRouteLoader } from '@/hooks/trailStory/useTrailStoryRouteLoader'
 import { FRAME_SIZES } from '@/lib/shareVideo/videoSize'
+import { IDLE_FRAME_SIZE } from '@/lib/trailStory/idleStageRenderer'
 import type { StageLayout } from '@/lib/trailStory/stageLayout'
 import type { TrailStoryStep } from '@/store/trailStory/trailStorySlice'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
@@ -63,7 +64,7 @@ export function TrailStoryApp() {
   const loader = useTrailStoryRouteLoader()
   const labels = useTrailStoryLabels()
   const labelLanguage = useLocale().startsWith('zh') ? 'zh' : 'en'
-  const { data, template, renderer, isPending, baseMapFailed, overlayFailed, shownBaseMap } = useTrailStoryRenderer(labels, labelLanguage)
+  const { data, template, renderer, idleRenderer, isPending, baseMapFailed, overlayFailed, shownBaseMap } = useTrailStoryRenderer(labels, labelLanguage)
   const capability = useTrailStoryCapability({
     aspect,
     quality,
@@ -82,11 +83,12 @@ export function TrailStoryApp() {
   const size = template?.size ?? FRAME_SIZES[aspect]
   const player = useTrailStoryPlayer({
     canvas,
-    renderer,
-    size: template?.size ?? null,
+    renderer: data ? renderer : idleRenderer,
+    size: data ? template?.size ?? null : IDLE_FRAME_SIZE,
     layout,
     resetKey: data,
-    cameraKey: `${aspect} ${cameraMode} ${cameraDistance} ${cameraPitchDeg} ${travelPacing} ${JSON.stringify(timelineParts)}`,
+    // Without a route there is no video camera, so settings must not move the map back.
+    cameraKey: data ? `${aspect} ${cameraMode} ${cameraDistance} ${cameraPitchDeg} ${travelPacing} ${JSON.stringify(timelineParts)}` : '',
     disabled: making,
   })
 

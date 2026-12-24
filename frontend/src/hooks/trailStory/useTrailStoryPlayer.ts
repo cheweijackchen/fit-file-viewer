@@ -14,7 +14,7 @@ import {
 interface Params {
   /** The element itself (keep it in state via a callback ref), so a late-mounted canvas is picked up. */
   canvas: HTMLCanvasElement | null;
-  renderer: VideoFrameRenderer | null;
+  renderer: Pick<VideoFrameRenderer, 'durationMs' | 'drawStage' | 'viewAt'> | null;
   /** Template size in pixels. */
   size: { width: number; height: number; } | null;
   /** Where the frame and the map canvas sit on screen. */

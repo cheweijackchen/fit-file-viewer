@@ -12,6 +12,7 @@ import { resolveStatsPlacement, STATS_LAYOUTS } from '@/lib/shareVideo/statsPosi
 import { VIDEO_TEMPLATES } from '@/lib/shareVideo/templates'
 import type { MapLabelLanguage, VideoFrameRenderer, VideoTemplate } from '@/lib/shareVideo/types'
 import { FRAME_SIZES, getOutputSize } from '@/lib/shareVideo/videoSize'
+import { createIdleStageRenderer } from '@/lib/trailStory/idleStageRenderer'
 import {
   MARKER_SCALES,
   resolvePartSeconds,
@@ -30,7 +31,8 @@ export const RENDERER_DEBOUNCE_MS = 200
 
 /**
  * The template and renderer for the current route and settings. Both are null without a route (the renderer also
- * until the fonts are loaded). Call it once, at page level, and hand the result to the player and export hooks.
+ * until the fonts are loaded), where `idleRenderer` draws the preview instead. Call it once, at page level, and hand
+ * the result to the player and export hooks.
  */
 export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLabelLanguage = 'en') {
   const input = useTrailStoryStore(useShallow(s => ({
@@ -69,20 +71,24 @@ export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLab
   const data = current.route?.data ?? null
   const terrainExaggeration = resolveTerrainExaggeration(current)
 
-  // Belongs to the basemap it happened on: picking another one drops it.
+  // Belongs to the basemap and route it happened on: changing either drops it.
   const [failure, setFailure] = useState(false)
   const [failureBaseMap, setFailureBaseMap] = useState(current.baseMap)
-  if (failureBaseMap !== current.baseMap) {
+  const [failureData, setFailureData] = useState(data)
+  if (failureBaseMap !== current.baseMap || failureData !== data) {
     setFailureBaseMap(current.baseMap)
+    setFailureData(data)
     setFailure(false)
   }
   const handleBaseMapError = useCallback(() => setFailure(true), [])
-  // Likewise belongs to the names / contour switches it happened with.
+  // Likewise belongs to the route and the names / contour switches it happened with.
   const overlays = `${current.peakLabels}|${current.placeNames}|${current.contourLines}`
   const [overlayFailure, setOverlayFailure] = useState(false)
   const [failureOverlays, setFailureOverlays] = useState(overlays)
-  if (failureOverlays !== overlays) {
+  const [overlayFailureData, setOverlayFailureData] = useState(data)
+  if (failureOverlays !== overlays || overlayFailureData !== data) {
     setFailureOverlays(overlays)
+    setOverlayFailureData(data)
     setOverlayFailure(false)
   }
   const handleOverlayError = useCallback(() => setOverlayFailure(true), [])
@@ -166,10 +172,27 @@ export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLab
     renderer?.dispose?.()
   }, [renderer])
 
+  const idleRenderer = useMemo(() => (
+    data
+      ? null
+      : createIdleStageRenderer({
+        baseMap: current.baseMap,
+        terrainExaggeration,
+        contourLines: current.contourLines,
+        onBaseMapError: handleBaseMapError,
+        onOverlayError: handleOverlayError,
+      })
+  ), [data, current.baseMap, terrainExaggeration, current.contourLines, handleBaseMapError, handleOverlayError])
+
+  useEffect(() => () => {
+    idleRenderer?.dispose()
+  }, [idleRenderer])
+
   return {
     data,
     template,
     renderer,
+    idleRenderer,
     /** Part of the chosen basemap could not be loaded. */
     baseMapFailed: failure,
     /** Names or contour lines could not be loaded. */

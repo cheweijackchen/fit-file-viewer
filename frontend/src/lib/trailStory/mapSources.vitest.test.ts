@@ -28,11 +28,18 @@ describe('getMapSources', () => {
     })).toEqual(['standard'])
   })
 
-  it('is plain imagery without a route', () => {
+  it('credits no names without a route, where none are drawn', () => {
     expect(getMapSources({
       ...OFF,
       hasRoute: false,
       terrainEnabled: true,
-    })).toEqual(['satellite'])
+      peakLabels: true,
+      placeNames: true,
+    })).toEqual(['satellite', 'terrain'])
+    expect(getMapSources({
+      ...OFF,
+      baseMap: 'standard',
+      hasRoute: false,
+    })).toEqual(['standard'])
   })
 })

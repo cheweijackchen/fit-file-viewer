@@ -7,6 +7,14 @@ import { createDemoTrailRoute } from '@/lib/trailStory/demoRoute'
 import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { useTrailStoryRenderer } from './useTrailStoryRenderer'
 
+const created = vi.hoisted(() => ({ options: [] as { onBaseMapError?: () => void; onOverlayError?: () => void; }[] }))
+
+vi.mock('@/lib/trailStory/idleStageRenderer', () => ({
+  createIdleStageRenderer: (options: typeof created.options[number]) => {
+    created.options.push(options)
+    return { dispose: () => {} }
+  },
+}))
 vi.mock('@/lib/shareImage/resolveStyle', async importOriginal => ({
   ...await importOriginal<typeof ResolveStyle>(),
   loadShareFonts: vi.fn(),
@@ -20,7 +28,10 @@ vi.mock('@/lib/shareVideo/resolveVideoStyle', () => ({
   }),
 }))
 vi.mock('@/lib/shareVideo/templates', async () => {
-  const createRenderer = () => ({})
+  const createRenderer = (_: unknown, options: typeof created.options[number]) => {
+    created.options.push(options)
+    return {}
+  }
   return {
     VIDEO_TEMPLATES: new Proxy({}, {
       get: (_, id) => ({
@@ -74,5 +85,39 @@ describe('useTrailStoryRenderer pending state', () => {
 
     expect(result.current.isPending).toBe(false)
     expect(result.current.renderer).not.toBeNull()
+  })
+})
+
+describe('useTrailStoryRenderer load failures', () => {
+  beforeEach(() => {
+    vi.mocked(loadShareFonts).mockResolvedValue(undefined)
+    useTrailStoryStore.getState().actions.reset()
+    created.options.length = 0
+  })
+
+  afterEach(() => {
+    cleanup()
+  })
+
+  const fail = () => act(async () => {
+    created.options.at(-1)?.onBaseMapError?.()
+    created.options.at(-1)?.onOverlayError?.()
+  })
+
+  it('forgets them when a route is added or removed, and reports them again', async () => {
+    const { actions } = useTrailStoryStore.getState()
+    const { result } = renderHook(() => useTrailStoryRenderer(LABELS))
+    const failures = () => [result.current.baseMapFailed, result.current.overlayFailed]
+
+    await fail()
+    expect(failures()).toEqual([true, true])
+
+    await act(async () => actions.setRoute(createDemoTrailRoute('Demo')))
+    expect(failures()).toEqual([false, false])
+    await fail()
+    expect(failures()).toEqual([true, true])
+
+    await act(async () => actions.removeRoute())
+    expect(failures()).toEqual([false, false])
   })
 })

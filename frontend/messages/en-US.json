@@ -791,8 +791,10 @@
       "peakLabelsNote": "Names and elevations of the peaks around the route.",
       "placeNames": "Place names",
       "placeNamesBuiltIn": "The standard map already shows place names.",
+      "appliesWithRoute": "Applies once you add a route.",
       "contourLines": "Contour lines",
       "contourLinesNote": "A line every 100 m (200 m when zoomed far out), with elevations on the 200 m lines.",
+      "contourLinesNoRouteNote": "A line every 100 m (200 m when zoomed far out). Elevations appear once you add a route.",
       "overlayFailed": "Some map names or contour lines did not load, so they are missing or incomplete. Check your connection, then switch them off and on again."
     },
     "camera": {
@@ -874,6 +876,7 @@
       "fullscreen": "Full screen",
       "exitFullscreen": "Exit full screen",
       "idleMapLabel": "Map of Taiwan",
+      "idleCanvasHelp": "Arrow keys pan the map and the plus and minus keys zoom.",
       "attributionToggle": "Show or hide map data sources",
       "sources": {
         "satellite": "Imagery © Esri, Vantor, Earthstar Geographics, GIS User Community",
@@ -886,8 +889,7 @@
         "standard": "© OpenStreetMap",
         "names": "© OpenStreetMap"
       },
-      "sourceSeparator": " · ",
-      "attributionImagery": "Imagery © Esri"
+      "sourceSeparator": " · "
     },
     "playbar": {
       "play": "Play",

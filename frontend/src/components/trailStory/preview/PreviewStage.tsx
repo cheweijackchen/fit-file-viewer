@@ -4,8 +4,6 @@ import { Button } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
 import { IconVideo } from '@tabler/icons-react'
 import clsx from 'clsx'
-import type { Map as MapLibreMap } from 'maplibre-gl'
-import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { useFreeViewGestures, ZOOM_STEP } from '@/hooks/trailStory/useFreeViewGestures'
@@ -13,6 +11,7 @@ import type { TrailStoryRouteLoader } from '@/hooks/trailStory/useTrailStoryRout
 import type { GeoPoint } from '@/lib/shareImage/types'
 import type { FlyoverBaseMap, StageView } from '@/lib/shareVideo/types'
 import { computeViewLimits, rotateView, zoomView } from '@/lib/trailStory/freeView'
+import { IDLE_FRAME_SIZE, IDLE_VIEW_LIMITS } from '@/lib/trailStory/idleStageRenderer'
 import { getMapSources } from '@/lib/trailStory/mapSources'
 import type { OrientationListener } from '@/lib/trailStory/playerController'
 import { computeStageLayout, type StageLayout } from '@/lib/trailStory/stageLayout'
@@ -22,15 +21,19 @@ import { MapAttribution } from './MapAttribution'
 import { PreviewControls } from './PreviewControls'
 import classes from './PreviewStage.module.scss'
 
-/** Only needed while there is no route. */
-const IdleMap = dynamic(() => import('./IdleMap').then(mod => mod.IdleMap), { ssr: false })
-
 /** Room around the frame; the playbar lies over the bottom of the map (72px and 8px above and below it). */
 const DESKTOP_INSETS = {
   top: 8,
   right: 8,
   bottom: 88,
   left: 8,
+}
+/** Without a route there is no frame to keep in sight: the map is centered on the whole area. */
+const NO_INSETS = {
+  top: 0,
+  right: 0,
+  bottom: 0,
+  left: 0,
 }
 /** On narrow screens the right side also keeps the frame's title and stats clear of the map controls (8 + 46 + 6). */
 const COMPACT_INSETS = {
@@ -49,10 +52,9 @@ const SHEET_HEIGHT = {
   max: 380,
   share: 0.6,
 }
-const NO_POINTS: readonly GeoPoint[] = []
 
 interface Props {
-  /** The basemap on screen with a route. */
+  /** The basemap on screen. */
   shownBaseMap: FlyoverBaseMap;
   className?: string;
   hasRoute: boolean;
@@ -60,7 +62,7 @@ interface Props {
   aspect: number;
   /** Narrow screens. */
   compact: boolean;
-  /** The route, which limits how far the free view can go. */
+  /** The route, which limits how far the free view can go; absent = the limits of the map of Taiwan. */
   routePoints?: readonly GeoPoint[];
   loader: TrailStoryRouteLoader;
   /** The upload guide was closed; files can still be dropped on the page. */
@@ -73,7 +75,7 @@ interface Props {
   isFreeView: boolean;
   /** No room for the map controls (a sheet covers the lower half). */
   controlsHidden: boolean;
-  /** Follows the camera on screen while there is a route. */
+  /** Follows the camera on screen. */
   subscribeOrientation: (listener: OrientationListener) => () => void;
   isFullscreen: boolean;
   /** Absent where the browser has no fullscreen mode. */
@@ -84,7 +86,7 @@ interface Props {
 
 export function PreviewStage({
   shownBaseMap,
-  className, hasRoute, aspect, compact, routePoints = NO_POINTS, loader, guideDismissed, onDismissGuide, onCanvas,
+  className, hasRoute, aspect, compact, routePoints, loader, guideDismissed, onDismissGuide, onCanvas,
   onLayout, canExplore, isFreeView, controlsHidden, subscribeOrientation, isFullscreen, onToggleFullscreen, onMoveView, onExitView,
 }: Props) {
   const t = useTranslations('trail-story.preview')
@@ -111,6 +113,9 @@ export function PreviewStage({
       width,
       height,
     }
+    if (!hasRoute) {
+      return computeStageLayout(area, NO_INSETS, IDLE_FRAME_SIZE.width / IDLE_FRAME_SIZE.height)
+    }
     if (!compact) {
       return computeStageLayout(area, DESKTOP_INSETS, aspect)
     }
@@ -132,23 +137,8 @@ export function PreviewStage({
       }
       : COMPACT_INSETS
     return computeStageLayout(area, insets, aspect)
-  }, [width, height, compact, aspect, controlsHeight, controlsHidden])
-  const limits = useMemo(() => computeViewLimits(routePoints), [routePoints])
-  const [idleMap, setIdleMap] = useState<MapLibreMap | null>(null)
-
-  const subscribeIdleOrientation = useCallback((listener: OrientationListener) => {
-    if (!idleMap) {
-      return () => {}
-    }
-    const emit = () => listener(idleMap.getBearing(), idleMap.getPitch())
-    idleMap.on('rotate', emit)
-    idleMap.on('pitch', emit)
-    emit()
-    return () => {
-      idleMap.off('rotate', emit)
-      idleMap.off('pitch', emit)
-    }
-  }, [idleMap])
+  }, [width, height, hasRoute, compact, aspect, controlsHeight, controlsHidden])
+  const limits = useMemo(() => (routePoints ? computeViewLimits(routePoints) : IDLE_VIEW_LIMITS), [routePoints])
 
   useEffect(() => {
     onLayout(layout)
@@ -177,58 +167,53 @@ export function PreviewStage({
       ref={ref}
       className={clsx('relative min-h-0 overflow-hidden bg-(--ts-canvas)', className)}
     >
-      {hasRoute && (
-        <>
-          <canvas
-            // Stable, or React would detach and re-attach it on every render.
-            ref={handleCanvas}
-            tabIndex={0}
-            role="application"
-            aria-label={t('canvasLabel')}
-            aria-describedby={helpId}
-            width={0}
-            height={0}
-            className={clsx('peer absolute block touch-none select-none outline-none', (canExplore || isFreeView) && 'cursor-grab active:cursor-grabbing')}
-          />
-          <div className="pointer-events-none absolute inset-0 hidden border-2 border-solid border-(--mantine-color-yellow-5) peer-focus-visible:block" />
-          <span
-            id={helpId}
-            className="sr-only"
-          >
-            {t('canvasHelp')}
-          </span>
-          {!isFreeView && layout.frame.width > 0 && (
-            <div
+      <canvas
+        // Stable, or React would detach and re-attach it on every render.
+        ref={handleCanvas}
+        tabIndex={0}
+        role="application"
+        aria-label={t(hasRoute ? 'canvasLabel' : 'idleMapLabel')}
+        aria-describedby={helpId}
+        width={0}
+        height={0}
+        className={clsx('peer absolute block touch-none select-none outline-none', (canExplore || isFreeView) && 'cursor-grab active:cursor-grabbing')}
+      />
+      <div className="pointer-events-none absolute inset-0 hidden border-2 border-solid border-(--mantine-color-yellow-5) peer-focus-visible:block" />
+      <span
+        id={helpId}
+        className="sr-only"
+      >
+        {t(hasRoute ? 'canvasHelp' : 'idleCanvasHelp')}
+      </span>
+      {hasRoute && !isFreeView && layout.frame.width > 0 && (
+        <div
+          aria-hidden
+          data-testid="frame-mask"
+          className={clsx('pointer-events-none absolute', classes.mask)}
+          style={{
+            left: layout.frame.x,
+            top: layout.frame.y,
+            width: layout.frame.width,
+            height: layout.frame.height,
+          }}
+        />
+      )}
+      {hasRoute && isFreeView && (
+        <Button
+          variant="default"
+          size="sm"
+          leftSection={(
+            <IconVideo
               aria-hidden
-              data-testid="frame-mask"
-              className={clsx('pointer-events-none absolute', classes.mask)}
-              style={{
-                left: layout.frame.x,
-                top: layout.frame.y,
-                width: layout.frame.width,
-                height: layout.frame.height,
-              }}
+              size={16}
             />
           )}
-          {isFreeView && (
-            <Button
-              variant="default"
-              size="sm"
-              leftSection={(
-                <IconVideo
-                  aria-hidden
-                  size={16}
-                />
-              )}
-              className="absolute! top-2 left-1/2 h-11! -translate-x-1/2 shadow-md lg:h-9!"
-              onClick={handleExit}
-            >
-              {t('exitFreeView')}
-            </Button>
-          )}
-        </>
+          className="absolute! top-2 left-1/2 h-11! -translate-x-1/2 shadow-md lg:h-9!"
+          onClick={handleExit}
+        >
+          {t('exitFreeView')}
+        </Button>
       )}
-      {!hasRoute && <IdleMap onMap={setIdleMap} />}
       {!hasRoute && !guideDismissed && (
         // Only the card takes the pointer; the map around it stays usable.
         <div
@@ -248,26 +233,22 @@ export function PreviewStage({
       {!controlsHidden && (
         <PreviewControls
           className="absolute top-2 right-2"
-          disabled={hasRoute ? !canExplore && !isFreeView : !idleMap}
-          subscribeOrientation={hasRoute ? subscribeOrientation : subscribeIdleOrientation}
+          disabled={!canExplore && !isFreeView}
+          subscribeOrientation={subscribeOrientation}
           isFullscreen={isFullscreen}
           onToggleFullscreen={onToggleFullscreen}
-          onZoomIn={() => (hasRoute ? onMoveView(view => zoomView(view, ZOOM_STEP, limits)) : idleMap?.zoomIn())}
-          onZoomOut={() => (hasRoute ? onMoveView(view => zoomView(view, 1 / ZOOM_STEP, limits)) : idleMap?.zoomOut())}
-          onResetNorth={() => (hasRoute ? onMoveView(view => rotateView(view, -view.bearingDeg)) : idleMap?.resetNorthPitch())}
-          onTurn={(bearingDeltaDeg, pitchDeltaDeg) => (hasRoute
-            ? onMoveView(view => rotateView(view, bearingDeltaDeg, pitchDeltaDeg))
-            : idleMap?.jumpTo({
-              bearing: idleMap.getBearing() + bearingDeltaDeg,
-              pitch: idleMap.getPitch() + pitchDeltaDeg,
-            }))}
+          onZoomIn={() => onMoveView(view => zoomView(view, ZOOM_STEP, limits))}
+          onZoomOut={() => onMoveView(view => zoomView(view, 1 / ZOOM_STEP, limits))}
+          onResetNorth={() => onMoveView(view => rotateView(view, -view.bearingDeg))}
+          onTurn={(bearingDeltaDeg, pitchDeltaDeg) => onMoveView(view => rotateView(view, bearingDeltaDeg, pitchDeltaDeg))}
         />
       )}
-      {(hasRoute || idleMap) && (
+      {/* Without a route there is nothing to credit until the map is drawn (never without WebGL). */}
+      {(hasRoute || canExplore || isFreeView) && (
         // Above the sheet, and above the playbar once a route is loaded.
         <MapAttribution
           shortText={shortSources}
-          text={hasRoute ? sources.join(t('sourceSeparator')) : t('attributionImagery')}
+          text={sources.join(t('sourceSeparator'))}
           className={clsx(
             'absolute! right-2',
             hasRoute ? 'bottom-[calc(var(--sheet-h,0px)+5.25rem)]' : 'bottom-[calc(var(--sheet-h,0px)+0.5rem)]',

@@ -25,7 +25,6 @@ const mocks = vi.hoisted(() => ({
   },
 }))
 
-vi.mock('@/components/trailStory/preview/IdleMap', () => ({ IdleMap: () => null }))
 vi.mock('next/navigation', async importOriginal => ({
   ...await importOriginal<typeof NextNavigation>(),
   useRouter: () => ({ push: mocks.push }),

@@ -24,6 +24,8 @@ export function MapStep({ loadFailed = false, overlayFailed = false }: Props) {
   const peakLabels = useTrailStoryStore.use.peakLabels()
   const placeNames = useTrailStoryStore.use.placeNames()
   const contourLines = useTrailStoryStore.use.contourLines()
+  // Names and contour figures are only drawn around a route.
+  const hasRoute = useTrailStoryStore(s => !!s.route)
   const { updateSettings } = useTrailStoryActions()
   // The standard map always names places.
   const namesBuiltIn = baseMap === 'standard'
@@ -74,20 +76,20 @@ export function MapStep({ loadFailed = false, overlayFailed = false }: Props) {
       <div className="flex flex-col gap-4">
         <Switch
           label={t('peakLabels')}
-          description={t('peakLabelsNote')}
+          description={t(hasRoute ? 'peakLabelsNote' : 'appliesWithRoute')}
           checked={peakLabels}
           onChange={event => updateSettings({ peakLabels: event.currentTarget.checked })}
         />
         <Switch
           label={t('placeNames')}
-          description={namesBuiltIn ? t('placeNamesBuiltIn') : undefined}
+          description={namesBuiltIn ? t('placeNamesBuiltIn') : (!hasRoute && t('appliesWithRoute'))}
           disabled={namesBuiltIn}
           checked={namesBuiltIn || placeNames}
           onChange={event => updateSettings({ placeNames: event.currentTarget.checked })}
         />
         <Switch
           label={t('contourLines')}
-          description={t('contourLinesNote')}
+          description={t(hasRoute ? 'contourLinesNote' : 'contourLinesNoRouteNote')}
           checked={contourLines}
           onChange={event => updateSettings({ contourLines: event.currentTarget.checked })}
         />
