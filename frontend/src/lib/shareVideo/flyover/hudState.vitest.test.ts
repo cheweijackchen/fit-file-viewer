@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { resolveHudReadings } from './hudState'
+import { createOverlaySampler } from './flyoverOverlayKit'
+import { computeFlyoverSegments } from './flyoverTimeline'
+import { createHudReadings } from './hudState'
+import { makeOverlayTestData, OVERLAY_TEST_OPTIONS } from './overlayTestContext'
 import type { ShareLabels, ShareRenderData } from '../../shareImage/types'
-import type { ActivitySample } from '../activitySeries'
+import type { ShareVideoOptions } from '../types'
 
 const LABELS: ShareLabels = {
   distance: 'Distance',
@@ -50,61 +53,109 @@ function makeData(avgHeartRate: number | null): ShareRenderData {
   }
 }
 
-const SAMPLE: ActivitySample = {
-  elapsedSec: 3725,
-  distanceKm: 1.5,
-  ascentM: 120,
-  maxElevationM: 1100,
-  paceSecPerKm: 2148,
-  speedKmh: 1.7,
-  altitudeM: 1080,
-  heartRate: 142,
+const DURATION_MS = 30000
+const OPTIONS: ShareVideoOptions = {
+  ...OVERLAY_TEST_OPTIONS,
+  labels: LABELS,
 }
 
-describe('resolveHudReadings with a timeline', () => {
-  it('shows time, pace and heart rate from the sample', () => {
-    const readings = resolveHudReadings(makeData(120), LABELS, 0.4, SAMPLE)
-    expect(readings.altitudeM).toBe(1080)
-    expect(readings.distanceKm).toBe(1.5)
-    expect(readings.ascentM).toBe(120)
-    expect(readings.cells.map(c => [c.label, c.value, c.unit])).toEqual([
-      ['Time', '1:02:05', ''],
-      ['Pace', '35:48', '/km'],
-      ['HR', '142', 'bpm'],
+function readingsAt(data: ShareRenderData, progress: number, tMs = 0, options = OPTIONS) {
+  const sampler = createOverlaySampler(data, options.durationMs, options)
+  return createHudReadings(data, options, sampler)(tMs, progress)
+}
+
+/** `[label, value, unit, alpha]` of every layer of every cell. */
+function cellsOf(readings: ReturnType<typeof readingsAt>) {
+  return readings.cells.map(layers => layers.map(({ item, alpha }) => [item.label, item.value, item.unit ?? '', alpha]))
+}
+
+describe('createHudReadings with a timeline', () => {
+  const data = makeOverlayTestData({
+    timeline: true,
+    heartRate: true,
+  })
+  const segments = computeFlyoverSegments(DURATION_MS)
+  const midTravel = (segments.introEnd + segments.travelEnd) / 2
+
+  it('shows the live time, pace and heart rate while travelling', () => {
+    const readings = readingsAt(data, 0.5, midTravel)
+    expect(readings.distanceKm).toBeCloseTo(2)
+    expect(cellsOf(readings).map(layers => layers.map(([label]) => label))).toEqual([['Time'], ['Pace'], ['HR']])
+    // Pacing lands a fraction of a second short of the halfway point.
+    expect(cellsOf(readings)[0][0][1]).toMatch(/^0:(19:59|20:00)$/)
+    expect(cellsOf(readings)[2][0]).toEqual(['HR', '140', 'bpm', 1])
+  })
+
+  it('shows the values of the first sample, not --, during the intro', () => {
+    expect(cellsOf(readingsAt(data, 0, 0))[2]).toEqual([['HR', '110', 'bpm', 1]])
+  })
+
+  it('ends on the averages', () => {
+    expect(cellsOf(readingsAt(data, 1, segments.holdEnd))).toEqual([
+      [['Time', '0:40:00', '', 1]],
+      [['Avg pace', '10:00', '/km', 1]],
+      [['Avg HR', '138', 'bpm', 1]],
     ])
   })
 
-  it('swaps the heart rate for the speed when the activity has none', () => {
-    const cells = resolveHudReadings(makeData(null), LABELS, 0.4, SAMPLE).cells
-    expect(cells[2]).toMatchObject({
-      label: 'Speed',
-      value: '01.7',
-      unit: 'km/h' 
+  it('shows the average speed at the end when the activity has no heart rate', () => {
+    const noHeartRate = makeOverlayTestData({
+      timeline: true,
+      heartRate: false,
     })
+    expect(cellsOf(readingsAt(noHeartRate, 0.5, midTravel))[2][0][0]).toBe('Speed')
+    expect(cellsOf(readingsAt(noHeartRate, 1, segments.holdEnd))[2]).toEqual([['Avg speed', '06.0', 'km/h', 1]])
   })
 
-  it('shows -- before the first heart rate reading', () => {
-    const cells = resolveHudReadings(makeData(120), LABELS, 0, {
-      ...SAMPLE,
-      heartRate: null 
-    }).cells
-    expect(cells[2].value).toBe('--')
+  it('cross-fades from the live value to the average during the outro', () => {
+    const at = (share: number) => cellsOf(readingsAt(data, 1, segments.travelEnd + ((segments.outroEnd - segments.travelEnd) * share)))
+    expect(at(0.25)[2]).toEqual([['HR', '170', 'bpm', expect.closeTo(0.5)]])
+    expect(at(0.75)[2]).toEqual([['Avg HR', '138', 'bpm', expect.closeTo(0.5)]])
+  })
+
+  it('ends on the averages without an outro, flat view or hold', () => {
+    const options = {
+      ...OPTIONS,
+      flyoverParts: {
+        outro: 0,
+        flat: 0,
+        hold: 0,
+      },
+    }
+    expect(cellsOf(readingsAt(data, 1, DURATION_MS, options)).map(layers => layers.map(([label]) => label)))
+      .toEqual([['Time'], ['Avg pace'], ['Avg HR']])
+  })
+
+  it('keeps the clock running until the point arrives when the averages come in early', () => {
+    const options = {
+      ...OPTIONS,
+      flyoverParts: {
+        outro: 0,
+        flat: 0,
+        hold: 0,
+      },
+    }
+    const { closing, progressAt } = createOverlaySampler(data, DURATION_MS, options)
+    const clockAt = (tMs: number) => cellsOf(readingsAt(data, progressAt(tMs), tMs, options))[0][0][1]
+    expect(clockAt(closing.startMs)).toMatch(/^0:3\d:\d\d$/)
+    expect(clockAt(closing.startMs)).not.toBe(clockAt(closing.endMs))
+    expect(clockAt(DURATION_MS)).toBe('0:40:00')
   })
 })
 
-describe('resolveHudReadings without a timeline', () => {
+describe('createHudReadings without a timeline', () => {
   it('interpolates altitude and distance from the profile and totals', () => {
-    const readings = resolveHudReadings(makeData(null), LABELS, 0.25, null)
+    const readings = readingsAt(makeData(null), 0.25)
     expect(readings.altitudeM).toBe(1100)
     expect(readings.distanceKm).toBe(1)
     expect(readings.ascentM).toBe(100)
   })
 
   it('shows only what it can know: distance and ascent', () => {
-    const readings = resolveHudReadings(makeData(null), LABELS, 0.5, null)
-    expect(readings.cells.map(c => [c.label, c.value, c.unit])).toEqual([
-      ['Distance', '2.00', 'km'],
-      ['Ascent', '100', 'm'],
+    const readings = readingsAt(makeData(null), 0.5)
+    expect(cellsOf(readings)).toEqual([
+      [['Distance', '2.00', 'km', 1]],
+      [['Ascent', '100', 'm', 1]],
     ])
   })
 
@@ -113,10 +164,10 @@ describe('resolveHudReadings without a timeline', () => {
       ...makeData(null),
       elevationSamples: [] 
     }
-    const readings = resolveHudReadings(data, LABELS, 0.5, null)
+    const readings = readingsAt(data, 0.5)
     expect(readings.altitudeM).toBeNull()
     expect(readings.ascentM).toBeNull()
-    expect(readings.cells.map(c => c.label)).toEqual(['Distance'])
+    expect(cellsOf(readings)).toEqual([[['Distance', '2.00', 'km', 1]]])
   })
 
   it('scales the climb to the official ascent when the raw profile is noisy', () => {
@@ -131,9 +182,9 @@ describe('resolveHudReadings without a timeline', () => {
         elevationM 
       })),
     }
-    const end = resolveHudReadings(noisy, LABELS, 1, null).ascentM
+    const end = readingsAt(noisy, 1).ascentM
     expect(end).toBeCloseTo(600, 5)
-    const half = resolveHudReadings(noisy, LABELS, 0.5, null).ascentM ?? 0
+    const half = readingsAt(noisy, 0.5).ascentM ?? 0
     expect(half).toBeGreaterThan(0)
     expect(half).toBeLessThan(600)
   })
@@ -146,11 +197,11 @@ describe('resolveHudReadings without a timeline', () => {
         elevationM: 1000 
       })),
     }
-    expect(resolveHudReadings(flat, LABELS, 0.5, null).ascentM).toBeCloseTo(150)
+    expect(readingsAt(flat, 0.5).ascentM).toBeCloseTo(150)
   })
 
   it('ends on the totals at progress 1', () => {
-    const readings = resolveHudReadings(makeData(null), LABELS, 1, null)
+    const readings = readingsAt(makeData(null), 1)
     expect(readings.distanceKm).toBe(4)
     expect(readings.altitudeM).toBe(1250)
     expect(readings.ascentM).toBe(300)

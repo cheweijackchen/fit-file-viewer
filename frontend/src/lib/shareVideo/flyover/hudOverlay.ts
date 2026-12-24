@@ -4,18 +4,20 @@ import { hudFraming } from './framing'
 import { drawHud } from './hudDraw'
 import { computeHudLayout, hudAreas } from './hudLayout'
 import { hudVisibility } from './hudMath'
-import { resolveHudReadings } from './hudState'
+import { createHudReadings } from './hudState'
 
 /**
  * Flight-instrument HUD over the flyover: altitude tape, compass band, distance bar, a frame around the moving point and
- * three readouts. Everything follows the flight; the compass leaves with the top-down view and the marker frame is only there while the point is at its fixed spot (the travel), the rest
- * stays and shows the final values (the carousel thumbnail is the last frame).
+ * three readouts. Everything follows the flight; the compass leaves with the top-down view and the marker frame is only
+ * there while the point is at its fixed spot (the travel), the rest stays. At the end the live readouts turn into the
+ * activity averages (the carousel thumbnail is the last frame).
  */
 export function createFlyoverHudOverlay(): FlyoverOverlayFactory {
   return ({ data, options, size, durationMs }): FlyoverOverlay => {
     const sampler = createOverlaySampler(data, durationMs, options)
     // The overhead camera has no aim offset, so the point sits in the middle of the frame.
     const layout = computeHudLayout(size, options.cameraMode === 'overhead' ? 0.5 : hudFraming(size, options).markerScreenY)
+    const readingsAt = createHudReadings(data, options, sampler)
     return {
       occupied: (_ctx, tMs) => hudAreas(layout, hudVisibility(tMs, sampler.segments), data.elevationSamples.length > 0),
       draw(ctx, tMs, { progress, bearingDeg, markerAlpha }) {
@@ -26,7 +28,7 @@ export function createFlyoverHudOverlay(): FlyoverOverlayFactory {
         drawHud({
           ctx,
           layout,
-          readings: resolveHudReadings(data, options.labels, progress, sampler.sampleAt(progress, tMs)),
+          readings: readingsAt(tMs, progress),
           bearingDeg,
           markerAlpha,
           visibility,

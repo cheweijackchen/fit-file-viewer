@@ -276,26 +276,31 @@ function drawReadouts({ ctx, layout, readings, options, frameWidth }: HudDrawPar
   ctx.save()
   applyTextShadow(ctx, options, frameWidth)
   ctx.textAlign = 'left'
-  readings.cells.forEach((cell, i) => {
+  readings.cells.forEach((layers, i) => {
     const rect = cells[i]
     const left = rect.x + (10 * unit)
-    ctx.fillStyle = accent
-    setFont(ctx, 500, AUX_FONT * unit, options.fonts.text)
-    ctx.fillText(truncateText(cell.label, rect.width - (20 * unit), value => ctx.measureText(value).width), left, rect.y + (18 * unit))
-    ctx.fillStyle = white
-    setFont(ctx, 700, 15 * unit, options.fonts.numeric)
-    const baseline = rect.y + (40 * unit)
-    const valueWidth = measureFixedText(ctx, cell.value)
-    if (/\d/.test(cell.value)) {
-      fillFixedTextRight(ctx, cell.value, left + valueWidth, baseline)
-    } else {
-      ctx.fillText(cell.value, left, baseline)
-    }
-    if (cell.unit) {
-      setFont(ctx, 500, AUX_FONT * unit, options.fonts.numeric)
+    for (const { item, alpha: layerAlpha } of layers) {
       ctx.save()
-      ctx.globalAlpha *= DIM_TEXT_ALPHA
-      ctx.fillText(` ${cell.unit}`, left + valueWidth, baseline)
+      ctx.globalAlpha *= layerAlpha
+      ctx.fillStyle = accent
+      setFont(ctx, 500, AUX_FONT * unit, options.fonts.text)
+      ctx.fillText(truncateText(item.label, rect.width - (20 * unit), value => ctx.measureText(value).width), left, rect.y + (18 * unit))
+      ctx.fillStyle = white
+      setFont(ctx, 700, 15 * unit, options.fonts.numeric)
+      const baseline = rect.y + (40 * unit)
+      const valueWidth = measureFixedText(ctx, item.value)
+      if (/\d/.test(item.value)) {
+        fillFixedTextRight(ctx, item.value, left + valueWidth, baseline)
+      } else {
+        ctx.fillText(item.value, left, baseline)
+      }
+      if (item.unit) {
+        setFont(ctx, 500, AUX_FONT * unit, options.fonts.numeric)
+        ctx.save()
+        ctx.globalAlpha *= DIM_TEXT_ALPHA
+        ctx.fillText(` ${item.unit}`, left + valueWidth, baseline)
+        ctx.restore()
+      }
       ctx.restore()
     }
   })

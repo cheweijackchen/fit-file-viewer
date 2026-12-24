@@ -4,7 +4,7 @@ exports[`9:16 drawing > is unchanged for broadcast > broadcast 1`] = `"16b30c96"
 
 exports[`9:16 drawing > is unchanged for elevation > elevation 1`] = `"7c043381"`;
 
-exports[`9:16 drawing > is unchanged for hud > hud 1`] = `"8c1200e6"`;
+exports[`9:16 drawing > is unchanged for hud > hud 1`] = `"c512f825"`;
 
 exports[`9:16 drawing > is unchanged for pulse > pulse 1`] = `"122d8713"`;
 
