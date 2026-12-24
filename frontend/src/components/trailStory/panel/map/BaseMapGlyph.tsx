@@ -22,24 +22,6 @@ const CONTOUR_TOP = 'M108 103C130 100 160 102 176 108C188 112 178 124 160 134C14
 const HYBRID_ROADS_CASING = 'M3.3 187.5L292.5 130L301.5 162L8 219Q-5 214 1 196ZM101 50H131L156 221H125Z'
 const MOON = 'M149 8C112 14 96 48 108 78C122 112 172 122 208 78C176 84 150 62 148 40C147 26 150 16 149 8Z'
 
-/** Land seen from above, in large patches. */
-const IMAGERY = (
-  <>
-    <path
-      d={SHEET}
-      className="fill-(--glyph-night)"
-    />
-    <path
-      d="M29 97Q66 114 80 110L158 87L202 115L192 158L148 182V221H115L94 168Q90 154 78 151L18 137Z"
-      className="fill-(--glyph-night-road)"
-    />
-    <path
-      d="M178 50H255Q270 50 274 64L289 118L202 115L158 87ZM148 182L214 172Q230 172 235 187L244 221H148Z"
-      className="fill-(--glyph-block)"
-    />
-  </>
-)
-
 const SATELLITE_SYMBOL = (
   <g transform="translate(165 87) rotate(50)">
     <path
@@ -63,7 +45,14 @@ const SATELLITE_SYMBOL = (
 const GLYPHS: Record<BaseMapGlyphId, React.ReactNode> = {
   satellite: (
     <>
-      {IMAGERY}
+      <path
+        d={SHEET}
+        className="fill-(--glyph-sheet)"
+      />
+      <path
+        d={ROADS}
+        className="fill-(--glyph-block)"
+      />
       {SATELLITE_SYMBOL}
     </>
   ),
@@ -147,7 +136,18 @@ const GLYPHS: Record<BaseMapGlyphId, React.ReactNode> = {
   ),
   hybrid: (
     <>
-      {IMAGERY}
+      <path
+        d={SHEET}
+        className="fill-(--glyph-night)"
+      />
+      <path
+        d="M29 97Q66 114 80 110L158 87L202 115L192 158L148 182V221H115L94 168Q90 154 78 151L18 137Z"
+        className="fill-(--glyph-night-road)"
+      />
+      <path
+        d="M178 50H255Q270 50 274 64L289 118L202 115L158 87ZM148 182L214 172Q230 172 235 187L244 221H148Z"
+        className="fill-(--glyph-block)"
+      />
       <path
         d={HYBRID_ROADS_CASING}
         className="fill-(--glyph-halo)"
