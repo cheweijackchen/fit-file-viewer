@@ -793,8 +793,8 @@
       "placeNamesBuiltIn": "The standard map already shows place names.",
       "appliesWithRoute": "Applies once you add a route.",
       "contourLines": "Contour lines",
-      "contourLinesNote": "A line every 100 m (200 m when zoomed far out), with elevations on the 200 m lines.",
-      "contourLinesNoRouteNote": "A line every 100 m (200 m when zoomed far out). Elevations appear once you add a route.",
+      "contourLinesNote": "A line every 100 m (250 m when zoomed far out), with elevations at every 500 m.",
+      "contourLinesNoRouteNote": "A line every 100 m (250 m when zoomed far out). Elevations appear once you add a route.",
       "overlayFailed": "Some map names or contour lines did not load, so they are missing or incomplete. Check your connection, then switch them off and on again."
     },
     "camera": {

@@ -7,15 +7,16 @@ export const SOURCE_CONTOUR = 'flyover-contour'
 export const LAYER_CONTOUR_LINE = 'flyover-contour-line'
 const CONTOUR_SOURCE_LAYER = 'contours'
 /** [interval, index interval] in meters from each zoom on. Preview and export differ by a zoom level, so few steps. */
-const THRESHOLDS: Record<number, [number, number]> = {
-  9: [200, 1000],
-  11: [100, 200],
+export const THRESHOLDS: Record<number, [number, number]> = {
+  9: [250, 1000],
+  11: [100, 500],
 }
 /** Elevation figures are written on the multiples of this (see contourMarks). */
-export const CONTOUR_LABEL_INTERVAL_M = 200
+// Must be a multiple of every line interval above, or figures land where no line is drawn.
+export const CONTOUR_LABEL_INTERVAL_M = 500
 /** Sizes for a 1920 px tall frame. */
 export const CONTOUR_LINE_WIDTH = 1.8
-export const CONTOUR_INDEX_WIDTH = 4
+export const CONTOUR_INDEX_WIDTH = 3
 
 let tiles: Promise<string> | null = null
 

@@ -793,8 +793,8 @@
       "placeNamesBuiltIn": "標準地圖本身就有地名。",
       "appliesWithRoute": "匯入路線後會套用",
       "contourLines": "等高線",
-      "contourLinesNote": "每 100 m 一條線（鏡頭很遠時 200 m），在 200 m 的倍數標示高度。",
-      "contourLinesNoRouteNote": "每 100 m 一條線（鏡頭很遠時 200 m），匯入路線後會標示高度。",
+      "contourLinesNote": "每 100 m 一條線（鏡頭很遠時 250 m），在 500 m 的倍數標示高度。",
+      "contourLinesNoRouteNote": "每 100 m 一條線（鏡頭很遠時 250 m），匯入路線後會標示高度。",
       "overlayFailed": "部分地名或等高線沒有載入，畫面上會缺少或不完整。請檢查網路，再把開關關掉重開。"
     },
     "camera": {
