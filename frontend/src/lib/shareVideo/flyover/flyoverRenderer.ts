@@ -235,15 +235,18 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       if (elevation === sampler) {
         return
       }
-      elevation = sampler
       if (exaggeration <= 0) {
+        elevation = sampler
         return
       }
-      terrain = (lng, lat) => {
+      const stretched: ElevationSampler = (lng, lat) => {
         const meters = sampler(lng, lat)
         return meters === null ? null : meters * exaggeration
       }
-      camera = buildCamera(terrain)
+      // Recorded only once the camera is built: a build that threw is tried again, not skipped as done.
+      camera = buildCamera(stretched)
+      elevation = sampler
+      terrain = stretched
     }, (error: unknown) => {
       terrainFailure = error
       // A flat map is complete without it, apart from the contour figures.

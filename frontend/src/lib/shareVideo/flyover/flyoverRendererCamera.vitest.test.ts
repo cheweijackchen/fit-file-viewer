@@ -105,4 +105,17 @@ describe('flyover renderer camera', () => {
     expect(terrainBuilds()).toBe(1)
     renderer.dispose?.()
   })
+
+  it('builds it again when building it with terrain threw', async () => {
+    const renderer = setup()
+    vi.mocked(createFlyoverCamera).mockImplementationOnce(() => {
+      throw new Error('broken build')
+    })
+    await expect(renderer.prepareFrame?.(0)).rejects.toThrow('broken build')
+    await renderer.prepareFrame?.(0)
+    await renderer.prepareFrame?.(33)
+    // The failed build and the one that replaced it.
+    expect(terrainBuilds()).toBe(2)
+    renderer.dispose?.()
+  })
 })
