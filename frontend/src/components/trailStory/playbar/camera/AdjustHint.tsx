@@ -12,7 +12,7 @@ import classes from './CameraTimeline.module.scss'
 const BUTTON_CLASS = clsx(
   'relative h-8! shrink-0 overflow-visible! px-3!',
   // 1px more than it looks: the pseudo element is placed inside the button's border.
-  'after:absolute after:inset-x-0 after:-inset-y-[7px] lg:after:-top-[11px] lg:after:-bottom-[3px]',
+  'after:absolute after:inset-x-0 after:-top-[11px] after:-bottom-[3px]',
   classes.action,
 )
 
