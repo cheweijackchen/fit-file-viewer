@@ -823,6 +823,7 @@
     "cameraViews": {
       "tab": "鏡頭視角",
       "tabTooltip": "在影片的指定時間換鏡頭角度",
+      "tabCount": "已加入 {count} 個視角",
       "unplaced": "{count} 個放不下",
       "add": "加入視角",
       "addNearby": "加在最近空位",

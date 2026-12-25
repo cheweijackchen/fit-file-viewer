@@ -53,7 +53,16 @@ export function TimelineTab({ expanded, count, unplaced, disabled, onToggle }: P
           size={16}
         />
         {t('tab')}
-        {count > 0 && <span className="ml-1 font-mono">{count}</span>}
+        {!expanded && count > 0 && (
+          <span
+            aria-hidden
+            data-testid="camera-views-dot"
+            className="ml-0.5 size-1.5 shrink-0 rounded-full bg-(--mantine-color-yellow-5)"
+          />
+        )}
+        {/* The space keeps the count apart from the tab text in the accessible name; flex drops it on screen. */}
+        {' '}
+        {count > 0 && <span className="sr-only">{t('tabCount', { count })}</span>}
         {unplaced > 0 && <span className="ml-1 text-xs text-(--mantine-color-orange-4)">{t('unplaced', { count: unplaced })}</span>}
       </UnstyledButton>
     </Tooltip>

@@ -823,6 +823,7 @@
     "cameraViews": {
       "tab": "Camera views",
       "tabTooltip": "Change the camera angle at a chosen time of the video",
+      "tabCount": "{count, plural, one {# view added} other {# views added}}",
       "unplaced": "{count} won't fit",
       "add": "Add view",
       "addNearby": "Add nearby",
