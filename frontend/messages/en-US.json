@@ -719,6 +719,7 @@
         "flyoverBroadcast": "Broadcast"
       },
       "noElevation": "The elevation template needs a route with altitude data.",
+      "noHeartRate": "The pulse template needs a route with heart rate data.",
       "track": "Route",
       "color": "Track color",
       "colors": {

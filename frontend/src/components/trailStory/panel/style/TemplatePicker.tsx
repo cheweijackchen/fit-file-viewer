@@ -3,7 +3,7 @@
 import { UnstyledButton } from '@mantine/core'
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
-import { TRAIL_STORY_TEMPLATE_IDS, type TrailStoryTemplateId } from '@/lib/trailStory/settings'
+import { isTrailTemplateAvailable, TRAIL_STORY_TEMPLATE_IDS, type TrailStoryTemplateId } from '@/lib/trailStory/settings'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { TemplateGlyph } from './TemplateGlyph'
 
@@ -11,8 +11,7 @@ export function TemplatePicker({ selected }: { selected: string; }) {
   const t = useTranslations('trail-story.style')
   const route = useTrailStoryStore.use.route()
   const { updateSettings } = useTrailStoryActions()
-  const noElevation = !!route && route.data.elevationSamples.length < 2
-  const isDisabled = (id: TrailStoryTemplateId) => id === 'flyoverElevation' && noElevation
+  const isDisabled = (id: TrailStoryTemplateId) => !!route && !isTrailTemplateAvailable(id, route.data)
 
   return (
     <div className="flex flex-col gap-2">
@@ -39,7 +38,8 @@ export function TemplatePicker({ selected }: { selected: string; }) {
           </UnstyledButton>
         ))}
       </div>
-      {noElevation && <div className="text-xs text-(--ts-muted)">{t('noElevation')}</div>}
+      {isDisabled('flyoverElevation') && <div className="text-xs text-(--ts-muted)">{t('noElevation')}</div>}
+      {isDisabled('flyoverPulse') && <div className="text-xs text-(--ts-muted)">{t('noHeartRate')}</div>}
     </div>
   )
 }

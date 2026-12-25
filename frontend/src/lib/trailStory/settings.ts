@@ -10,6 +10,7 @@ import {
   FLYOVER_PITCH,
 } from '@/lib/shareVideo/flyover/constants'
 import { getFlyoverDefaultDurationMs } from '@/lib/shareVideo/flyover/flyoverTimeline'
+import { hasHeartRate } from '@/lib/shareVideo/flyover/pulseReadout'
 import { hasTravelTimes } from '@/lib/shareVideo/flyover/travelPacing'
 import { getAvailableStatKeys, getDefaultStatKeys, limitStatKeys } from '@/lib/shareVideo/statSelection'
 import type {
@@ -225,9 +226,21 @@ export function resolveTrailStatKeys(statKeys: ShareStatKey[] | null, data: Shar
   return limitStatKeys(statKeys.filter(key => available.includes(key)))
 }
 
-/** The elevation template needs a profile; a route without one falls back to the stats template. */
+/** The elevation template needs an altitude profile, the pulse template heart rate readings. */
+export function isTrailTemplateAvailable(templateId: TrailStoryTemplateId, data: ShareRenderData): boolean {
+  switch (templateId) {
+    case 'flyoverElevation':
+      return data.elevationSamples.length >= 2
+    case 'flyoverPulse':
+      return hasHeartRate(data)
+    default:
+      return true
+  }
+}
+
+/** The template actually used: one the route has no data for falls back to the stats template. */
 export function resolveTrailTemplateId(templateId: TrailStoryTemplateId, data: ShareRenderData): TrailStoryTemplateId {
-  return templateId === 'flyoverElevation' && data.elevationSamples.length < 2 ? 'flyoverStats' : templateId
+  return isTrailTemplateAvailable(templateId, data) ? templateId : 'flyoverStats'
 }
 
 /** Canvas font lists for the chosen style. `base` = the app's own fonts; `monoFamily` = the loaded monospace face. */

@@ -719,6 +719,7 @@
         "flyoverBroadcast": "空拍轉播"
       },
       "noElevation": "海拔剖面模板需要有海拔資料的路線。",
+      "noHeartRate": "空拍心跳模板需要有心率資料的路線。",
       "track": "路線",
       "color": "軌跡顏色",
       "colors": {
