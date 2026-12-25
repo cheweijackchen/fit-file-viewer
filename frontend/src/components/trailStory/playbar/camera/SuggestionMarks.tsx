@@ -27,7 +27,7 @@ export function SuggestionMarks({ editor, data, contentWidth }: Props) {
   const marks = suggestions.map(suggestion => ({
     suggestion,
     name: nameOf(suggestion),
-    x: (suggestion.arrivalMs / totalMs) * contentWidth,
+    x: (suggestion.reachedMs / totalMs) * contentWidth,
   }))
   const chips = layoutSuggestionChips(marks, contentWidth)
 
@@ -40,7 +40,7 @@ export function SuggestionMarks({ editor, data, contentWidth }: Props) {
         const hitLeft = left - ((hitWidth - width) / 2)
         const label = t(full ? 'suggestionFull' : 'suggestion', {
           name,
-          time: (suggestion.arrivalMs / 1000).toFixed(1),
+          time: (suggestion.reachedMs / 1000).toFixed(1),
         })
 
         return (

@@ -105,6 +105,17 @@ describe('suggestCameraViews', () => {
     expect(only.arrivalMs).toBe(region.endMs - NEW_VIEW_HOLD_MS)
   })
 
+  it('marks the highest point where it is reached, not on the lower hill before it', () => {
+    // 15 s leave the travel so short that the new view has to start back on the first hill.
+    const [only] = suggest(route([hill(0, 100), hill(1500, 400), hill(2000, 300), hill(3000, 700)]), 15_000)
+    const travel = cameraTravel(15_000, timelineParts)
+
+    expect(only.kind).toBe('highest')
+    expect(only.reachedMs).toBeGreaterThan(travel.endMs - 200)
+    expect(only.reachedMs).toBeLessThanOrEqual(travel.endMs)
+    expect(only.arrivalMs).toBe(cameraViewRegion(travel).endMs - NEW_VIEW_HOLD_MS)
+  })
+
   it('takes the first visit of a summit the route crosses twice', () => {
     const data = route([below('P001', 2000, 3400), summit('P001'), below('P001', -600, 3700), summit('P001'), below('P001', 2000, 3400)])
     const result = suggest(data)
@@ -113,11 +124,19 @@ describe('suggestCameraViews', () => {
     expect(result[0].routeProgress).toBeCloseTo(2000 / 5200, 2)
   })
 
-  it('takes the first visit of a highest point the route crosses twice, even when the second reads higher', () => {
-    const result = suggest(route([hill(0, 100), hill(1000, 500), hill(2000, 300), hill(1000, 510), hill(0, 100)]))
+  it('takes the first visit of a highest point the route crosses twice at the same altitude', () => {
+    const result = suggest(route([hill(0, 100), hill(1000, 501), hill(2000, 300), hill(1000, 500), hill(0, 100)]))
 
     expect(ids(result)).toEqual(['highest'])
     expect(result[0].routeProgress).toBeCloseTo(0.25, 2)
+  })
+
+  it('takes the visit that reads higher, so the mark is on the top of the altitude profile', () => {
+    const result = suggest(route([hill(0, 100), hill(1000, 500), hill(2000, 300), hill(1000, 510), hill(0, 100)]))
+
+    expect(ids(result)).toEqual(['highest'])
+    // Smoothing moves a sharp top a little towards its gentler side.
+    expect(Math.abs(result[0].routeProgress - 0.75)).toBeLessThan(0.02)
   })
 
   it('finds a turnaround summit that lies between two points', () => {

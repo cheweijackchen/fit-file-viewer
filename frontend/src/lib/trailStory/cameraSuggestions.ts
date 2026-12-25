@@ -58,7 +58,9 @@ interface Place {
 type Found = Place & ({ kind: 'peak'; peakId: PeakId; } | { kind: 'highest'; })
 
 export type CameraSuggestion = Found & {
-  /** When a new view would arrive there, in video time. */
+  /** When the video gets to the place: where to mark it. */
+  reachedMs: number;
+  /** When a new view would arrive, in video time: earlier than `reachedMs` near the end, to leave room for the view. */
   arrivalMs: number;
   /** The same as a share of the travel time, as views store it. */
   arrivalShare: number;
@@ -255,7 +257,8 @@ function highestCandidate(track: Track, data: ShareRenderData): Candidate | null
   if (reliefM < SUGGESTION_LIMITS.minReliefM || reliefM < track.totalM * SUGGESTION_LIMITS.minReliefRatio) {
     return null
   }
-  // A there-and-back or a loop may get to the top more than once: the first visit after the start counts.
+  // A there-and-back or a loop may get to the top more than once. The visit that reads highest counts, as the altitude
+  // profile shows it; the first one when they read the same.
   const samples = points.flatMap((point, i) => (gap(point, points[top]) <= SUGGESTION_LIMITS.peakRadiusM
     ? [{
       routeDistanceM: distance[i],
@@ -263,10 +266,15 @@ function highestCandidate(track: Track, data: ShareRenderData): Candidate | null
     }]
     : []))
   const startM = track.totalM * SUGGESTION_LIMITS.skippedStartShare
-  const arrival = splitVisits(samples)
+  const visits = splitVisits(samples)
     .filter(visit => bestValue(visit) >= altitudes[top] - SUMMIT_ALTITUDE_TOLERANCE_M)
-    .map(visit => arrivalOf(visit, ARRIVAL_ALTITUDE_TOLERANCE_M))
-    .find(s => s.routeDistanceM >= startM)
+    .map(visit => ({
+      bestM: bestValue(visit),
+      arrival: arrivalOf(visit, ARRIVAL_ALTITUDE_TOLERANCE_M),
+    }))
+    .filter(visit => visit.arrival.routeDistanceM >= startM)
+  const highestM = Math.max(...visits.map(visit => visit.bestM))
+  const arrival = visits.find(visit => visit.bestM >= highestM - ARRIVAL_ALTITUDE_TOLERANCE_M)?.arrival
   if (!arrival) {
     return null
   }
@@ -311,6 +319,7 @@ export function suggestCameraViews({ data, durationMs, timelineParts, travelPaci
     const arrivalMs = Math.min(latestMs, Math.max(region.startMs, reachedMs))
     return {
       ...found,
+      reachedMs,
       arrivalMs,
       arrivalShare: viewShareAt(arrivalMs, travel),
       view: { ...SUGGESTED_VIEW },
