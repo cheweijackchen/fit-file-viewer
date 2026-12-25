@@ -33,15 +33,6 @@ export function SuggestionMarks({ editor, data, contentWidth }: Props) {
 
   return (
     <>
-      {/* All the lines first, so that none crosses a chip. They end above the guidance while there is no view. */}
-      {marks.map(({ suggestion, x }) => (
-        <div
-          key={suggestion.routeDistanceM}
-          aria-hidden
-          className={clsx('pointer-events-none absolute top-0', placed.length ? 'bottom-0' : 'bottom-5', classes.suggestionLine)}
-          style={{ left: x }}
-        />
-      ))}
       {marks.map(({ suggestion, name, x }, i) => {
         const { lane, labelled, left, width } = chips[i]
         const full = findSuggestionSlot(placed, region, suggestion.arrivalMs).kind === 'full'
@@ -53,57 +44,69 @@ export function SuggestionMarks({ editor, data, contentWidth }: Props) {
         })
 
         return (
-          <button
+          // The line and the chip light up together.
+          <div
             key={`${suggestion.kind}-${suggestion.routeDistanceM}`}
-            type="button"
-            aria-label={label}
-            aria-disabled={full}
-            title={label}
-            // A swipe over it still scrolls the timeline; only a tap picks it.
-            className={clsx(
-              'group absolute h-11 cursor-pointer touch-pan-x border-0 bg-transparent p-0',
-              lane === 0 ? 'top-0' : 'top-5',
-              full && 'cursor-default opacity-50',
-            )}
-            style={{
-              left: hitLeft,
-              width: hitWidth,
-            }}
-            onPointerDown={event => event.stopPropagation()}
-            onClick={(event) => {
-              event.stopPropagation()
-              if (!full) {
-                editor.addSuggestion(suggestion, event.detail === 0)
-              }
-            }}
+            className={classes.suggestion}
           >
-            <span
-              className={clsx('absolute top-0.5 flex h-5 items-center justify-center gap-1 rounded-md text-xs font-medium whitespace-nowrap', classes.suggestionChip)}
+            {/* Ends above the guidance while there is no view. */}
+            <div
+              aria-hidden
+              className={clsx('pointer-events-none absolute top-0', placed.length ? 'bottom-0' : 'bottom-5', classes.suggestionLine)}
+              style={{ left: x }}
+            />
+            <button
+              type="button"
+              aria-label={label}
+              aria-disabled={full}
+              title={label}
+              // A swipe over it still scrolls the timeline; only a tap picks it.
+              className={clsx(
+                classes.mark,
+                'group absolute h-11 cursor-pointer touch-pan-x border-0 bg-transparent p-0',
+                lane === 0 ? 'top-0' : 'top-5',
+                full && 'cursor-default opacity-50',
+              )}
               style={{
-                left: left - hitLeft,
-                width,
+                left: hitLeft,
+                width: hitWidth,
+              }}
+              onPointerDown={event => event.stopPropagation()}
+              onClick={(event) => {
+                event.stopPropagation()
+                if (!full) {
+                  editor.addSuggestion(suggestion, event.detail === 0)
+                }
               }}
             >
-              <IconMountain
-                aria-hidden
-                size={14}
-              />
-              {labelled && name}
-            </span>
-            {!labelled && (
               <span
-                aria-hidden
-                className={clsx(
-                  'pointer-events-none absolute top-0.5 z-30 hidden h-5 items-center rounded-md px-1.5 text-xs font-medium whitespace-nowrap group-hover:flex group-focus-visible:flex',
-                  // Towards the middle, so the name is never cut at an end.
-                  x > contentWidth / 2 ? 'right-1/2' : 'left-1/2',
-                  classes.suggestionChip,
-                )}
+                className={clsx('absolute top-0.5 z-1 flex h-5 items-center justify-center gap-1 rounded-md text-xs font-medium whitespace-nowrap', classes.suggestionChip)}
+                style={{
+                  left: left - hitLeft,
+                  width,
+                }}
               >
-                {name}
+                <IconMountain
+                  aria-hidden
+                  size={14}
+                />
+                {labelled && name}
               </span>
-            )}
-          </button>
+              {!labelled && (
+                <span
+                  aria-hidden
+                  className={clsx(
+                    'pointer-events-none absolute top-0.5 z-30 hidden h-5 items-center rounded-md px-1.5 text-xs font-medium whitespace-nowrap group-hover:flex group-focus-visible:flex',
+                    // Towards the middle, so the name is never cut at an end.
+                    x > contentWidth / 2 ? 'right-1/2' : 'left-1/2',
+                    classes.suggestionChip,
+                  )}
+                >
+                  {name}
+                </span>
+              )}
+            </button>
+          </div>
         )
       })}
     </>

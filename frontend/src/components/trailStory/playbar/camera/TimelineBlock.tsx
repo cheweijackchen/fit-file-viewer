@@ -59,10 +59,10 @@ export function TimelineBlock({ id, index, left, width, range, totalMs, selected
   ]
 
   return (
-    <div className={clsx(selected && classes.selected)}>
+    <div className={clsx(classes.view, selected && classes.selected)}>
       <div
         aria-hidden
-        className={clsx('pointer-events-none absolute inset-y-0.5 flex items-center justify-center gap-2 overflow-hidden rounded-md text-sm leading-none font-bold whitespace-nowrap', selected && 'z-10', classes.block)}
+        className={clsx('pointer-events-none absolute inset-y-0.5 flex items-center justify-center gap-2 overflow-hidden rounded-md text-sm leading-none font-bold whitespace-nowrap', selected ? 'z-10' : 'z-2', classes.block)}
         style={{
           left,
           width,
@@ -80,7 +80,7 @@ export function TimelineBlock({ id, index, left, width, range, totalMs, selected
           index,
           hold,
         })}
-        className={clsx('absolute inset-y-0.5 rounded-md', selected && 'z-10', classes.hit)}
+        className={clsx('absolute inset-y-0.5 rounded-md', selected ? 'z-10' : 'z-2', classes.hit)}
         style={{
           left: hitLeft,
           width: hitWidth,
@@ -104,7 +104,7 @@ export function TimelineBlock({ id, index, left, width, range, totalMs, selected
           aria-valuetext={handle.valueText}
           className={clsx(
             'absolute inset-y-0 flex w-3.5 items-center pointer-coarse:w-11',
-            selected ? 'z-20' : 'pointer-coarse:hidden',
+            selected ? 'z-20' : 'z-3 pointer-coarse:hidden',
             handle.className,
             classes.handle,
           )}

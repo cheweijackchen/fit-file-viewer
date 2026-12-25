@@ -47,7 +47,7 @@
 }
 
 .hit {
-  cursor: grab;
+  cursor: pointer;
   touch-action: pan-x;
 
   &:focus-visible {
@@ -55,7 +55,12 @@
   }
 
   &[aria-pressed='true'] {
+    cursor: grab;
     touch-action: none;
+
+    &:active {
+      cursor: grabbing;
+    }
   }
 }
 
@@ -76,6 +81,79 @@
 
 .handle:focus-visible {
   outline: 2px solid var(--mantine-color-white);
+}
+
+/* What can be pressed lights up. Nothing changes size in the layout, and nothing stays lit after a tap. */
+.block,
+.grip,
+.suggestionChip,
+.suggestionLine {
+  transition: background-color 120ms, border-color 120ms, box-shadow 120ms, transform 120ms;
+}
+
+@media (hover: hover) {
+  /* Paler, with an orange ring: the selected view keeps its strong fill and thick white ring. */
+  .view:not(.selected):has(> .hit:hover) > .block {
+    background: var(--mantine-color-yellow-2);
+    box-shadow: 0 0 0 2px var(--mantine-color-orange-6);
+  }
+
+  .selected:has(> .hit:hover) > .block {
+    background: var(--mantine-color-yellow-3);
+  }
+
+  .handle:hover .grip {
+    background: var(--mantine-color-yellow-1);
+    transform: scaleX(1.8);
+  }
+
+  .suggestion:has(> .mark:not([aria-disabled='true']):hover) {
+    .suggestionChip {
+      color: var(--mantine-color-white);
+      background: var(--mantine-color-cyan-9);
+      border-color: var(--mantine-color-white);
+    }
+
+    .suggestionLine {
+      border-left: 3px solid var(--mantine-color-cyan-1);
+    }
+  }
+}
+
+.view:not(.selected):has(> .hit:active) > .block {
+  background: var(--mantine-color-yellow-6);
+}
+
+.view:has(> .hit:focus-visible) > .block {
+  box-shadow: 0 0 0 2px var(--mantine-color-white);
+}
+
+.handle:active .grip,
+.handle:focus-visible .grip {
+  background: var(--mantine-color-yellow-3);
+  transform: scaleX(1.8);
+}
+
+.mark:not([aria-disabled='true']):active .suggestionChip {
+  color: var(--mantine-color-white);
+  background: var(--mantine-color-cyan-8);
+}
+
+.mark:focus-visible {
+  outline: none;
+
+  .suggestionChip {
+    outline: 2px solid var(--mantine-color-white);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .block,
+  .grip,
+  .suggestionChip,
+  .suggestionLine {
+    transition: none;
+  }
 }
 
 .bubble {
