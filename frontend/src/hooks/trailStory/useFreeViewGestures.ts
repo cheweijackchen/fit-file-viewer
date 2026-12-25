@@ -18,6 +18,7 @@ const PITCH_DEG_PER_PX = 0.25
 const WHEEL_ZOOM_PER_PX = 0.0015
 const WHEEL_LINE_PX = 16
 const KEY_PAN_PX = 60
+const KEY_TURN_DEG = 5
 export const ZOOM_STEP = 0.8
 /** Screen drag (of the ground) that each arrow key stands for. */
 const KEY_DRAGS: Record<string, ScreenPoint> = {
@@ -45,18 +46,21 @@ interface Params {
   frameHeight: number;
   limits: ViewLimits;
   onMove: (update: (view: StageView) => StageView) => void;
+  /** Dragging and the arrow keys turn and tilt instead of panning (a camera view is being adjusted). */
+  orbitOnly?: boolean;
 }
 
 /**
  * Pan, zoom and rotate on the map canvas, whose center is the frame center. Whether moving is allowed right now is
  * `onMove`'s business.
  */
-export function useFreeViewGestures({ element, frameHeight, limits, onMove }: Params) {
+export function useFreeViewGestures({ element, frameHeight, limits, onMove, orbitOnly = false }: Params) {
   const move = useEffectEvent(onMove)
   const pan = useEffectEvent((view: StageView, from: ScreenPoint, to: ScreenPoint) => (
     panView(view, from, to, focalLengthPx(frameHeight), limits)
   ))
   const zoom = useEffectEvent((view: StageView, factor: number) => zoomView(view, factor, limits))
+  const isOrbitOnly = useEffectEvent(() => orbitOnly)
 
   useEffect(() => {
     if (!element) {
@@ -110,7 +114,7 @@ export function useFreeViewGestures({ element, frameHeight, limits, onMove }: Pa
           const zoomed = after > 0 ? zoom(view, before / after) : view
           return rotateView(zoomed, -turnDeg, -lift * PITCH_DEG_PER_PX)
         })
-      } else if (rotating) {
+      } else if (rotating || isOrbitOnly()) {
         move(view => rotateView(view, (next.x - last.x) * BEARING_DEG_PER_PX, -(next.y - last.y) * PITCH_DEG_PER_PX))
       } else {
         move(view => pan(view, last, next))
@@ -135,7 +139,10 @@ export function useFreeViewGestures({ element, frameHeight, limits, onMove }: Pa
         return
       }
       const drag = KEY_DRAGS[event.key]
-      if (drag) {
+      if (drag && isOrbitOnly()) {
+        event.preventDefault()
+        move(view => rotateView(view, -Math.sign(drag.x) * KEY_TURN_DEG, -Math.sign(drag.y) * KEY_TURN_DEG))
+      } else if (drag) {
         event.preventDefault()
         move(view => pan(view, {
           x: 0,

@@ -70,7 +70,7 @@ export function useTrailStoryPlayer({ canvas, renderer, size, layout, resetKey, 
     controller.setTarget({
       durationMs: renderer.durationMs,
       viewAt: renderer.viewAt,
-      draw(tMs, { playing, view }) {
+      draw(tMs, { playing, view, adjust }) {
         const current = layoutRef.current
         const stage = current && computeVideoStage(current, {
           width,
@@ -89,6 +89,7 @@ export function useTrailStoryPlayer({ canvas, renderer, size, layout, resetKey, 
         return renderer.drawStage?.(ctx, tMs, {
           ...stage,
           view,
+          adjust,
         })
       },
     })
@@ -110,5 +111,8 @@ export function useTrailStoryPlayer({ canvas, renderer, size, layout, resetKey, 
     getTime: controller.getTime,
     subscribeTime: controller.subscribeTime,
     subscribeOrientation: controller.subscribeOrientation,
+    setAdjust: controller.setAdjust,
+    scheduleDraw: controller.scheduleDraw,
+    getView: controller.getView,
   }
 }

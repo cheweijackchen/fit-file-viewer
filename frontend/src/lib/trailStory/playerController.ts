@@ -1,3 +1,4 @@
+import type { CameraOrbit } from '@/lib/shareVideo/flyover/cameraViews'
 import type { StageView } from '@/lib/shareVideo/types'
 
 /** How long the frame keeps being redrawn after a pause / seek, so late map tiles still show up. */
@@ -12,6 +13,8 @@ export interface PlayerDrawState {
   playing: boolean;
   /** Free view; null = the video's own camera. */
   view: StageView | null;
+  /** A camera view being adjusted, drawn in place of the video's orbit; absent = none. */
+  adjust?: CameraOrbit;
 }
 
 export interface PlayerTarget {
@@ -48,6 +51,7 @@ export function createPlayerController() {
   /** The current target has drawn its map at least once. */
   let mapShown = false
   let view: StageView | null = null
+  let adjust: CameraOrbit | null = null
   let snapshot: PlayerSnapshot = {
     isPlaying: false,
     displayMs: 0,
@@ -84,7 +88,7 @@ export function createPlayerController() {
     if (!orientationListeners.size) {
       return
     }
-    const camera = view ?? target?.viewAt?.(timeMs)
+    const camera = view ?? adjust ?? target?.viewAt?.(timeMs)
     if (camera) {
       orientationListeners.forEach(listener => listener(camera.bearingDeg, camera.pitchDeg))
     }
@@ -97,6 +101,7 @@ export function createPlayerController() {
     const drawn = target.draw(timeMs, {
       playing,
       view,
+      ...(adjust && { adjust }),
     }) !== false
     emitOrientation()
     if (drawn && !mapShown) {
@@ -215,10 +220,22 @@ export function createPlayerController() {
     }
     view = update(current)
     publish()
+    scheduleDraw()
+  }
+
+  /** Draws on the next frame, never within this task: two cameras drawn in one task trip a MapLibre tile race. */
+  function scheduleDraw() {
     settleStart = null
     lastSettleDraw = -Infinity
     if (frame === null) {
       run()
+    }
+  }
+
+  function setAdjust(next: CameraOrbit | null) {
+    if (adjust || next) {
+      adjust = next
+      scheduleDraw()
     }
   }
 
@@ -236,6 +253,10 @@ export function createPlayerController() {
     seek,
     moveView,
     exitView,
+    setAdjust,
+    scheduleDraw,
+    /** The free view on screen, if any. */
+    getView: () => view,
     /** Draws again, e.g. after the canvas has to change size. */
     redraw: refresh,
     toggle: () => (playing ? pause() : play()),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  computeStageLayout,
+  computeClearLayout, computeLayoutWithControl, computeStageLayout,
   computeVideoStage,
   MAX_STAGE_PIXELS,
   PAUSED_STAGE_SCALE,
@@ -105,5 +105,79 @@ describe('placeStageCanvas', () => {
     expect(canvas.style.height).toBe('800px')
     expect(canvas.style.left).toBe('-275px')
     expect(canvas.style.top).toBe('-150px')
+  })
+})
+
+describe('computeClearLayout', () => {
+  const area = {
+    width: 400,
+    height: 800,
+  }
+  const insets = {
+    top: 0,
+    right: 0,
+    bottom: 100,
+    left: 0,
+  }
+  const tab = {
+    left: 24,
+    top: 672,
+    right: 100,
+    bottom: 700,
+    gap: 8,
+  }
+
+  it('leaves the frame alone when the obstacle is beside it', () => {
+    expect(computeClearLayout(area, insets, 0.25, [tab]).frame.height).toBe(700)
+  })
+
+  it('ends the frame above an obstacle it would cover', () => {
+    const { frame } = computeClearLayout(area, insets, 0.5, [tab])
+
+    expect(frame.y + frame.height).toBeLessThanOrEqual(664)
+  })
+
+  it('moves a wide frame beside a column on the right', () => {
+    const { frame } = computeClearLayout(area, insets, 2, [{
+      left: 350,
+      top: 0,
+      right: 400,
+      bottom: 700,
+      gap: 8,
+    }])
+
+    expect(frame.x + frame.width).toBeLessThanOrEqual(342)
+  })
+
+  it('keeps the plain layout when nothing can be avoided', () => {
+    const { frame } = computeClearLayout(area, insets, 0.5, [{
+      left: 0,
+      top: 0,
+      right: 400,
+      bottom: 800,
+      gap: 0,
+    }])
+
+    expect(frame.width).toBe(350)
+  })
+
+  it('keeps the frame size when the control finds a free spot, and gives way when it does not', () => {
+    const control = {
+      size: 50,
+      spots: [{
+        x: 340,
+        y: 400,
+      }, {
+        x: 200,
+        y: 645,
+      }],
+      floor: 700,
+    }
+    const wide = computeLayoutWithControl(area, insets, 2, [], control)
+    const tall = computeLayoutWithControl(area, insets, 0.5, [], control)
+
+    expect(wide.layout.frame.width).toBe(400)
+    expect(wide.spot).toBe(control.spots[1])
+    expect(tall.layout.frame.width).toBeLessThan(computeClearLayout(area, insets, 0.5, []).frame.width)
   })
 })

@@ -1,5 +1,6 @@
 import { TERRAIN_EXAGGERATION } from '@/lib/mapTiles'
 import type { ShareColor, ShareFonts, ShareRenderData } from '@/lib/shareImage/types'
+import type { FlyoverCameraView } from '@/lib/shareVideo/flyover/cameraViews'
 import {
   FLYOVER_DEFAULT_CAMERA_DISTANCE,
   FLYOVER_DEFAULT_PART_SECONDS,
@@ -66,6 +67,8 @@ export interface TrailStorySettings {
   cameraDistance: FlyoverCameraDistance;
   /** Follow pitch in degrees from straight down; kept but unused while `cameraMode` is 'overhead'. */
   cameraPitchDeg: number;
+  /** Custom camera views of the route on screen; cleared with it. */
+  cameraViews: readonly FlyoverCameraView[];
   aspect: VideoAspect;
   quality: VideoQuality;
   fps: TrailStoryFps;
@@ -121,6 +124,7 @@ export const DEFAULT_TRAIL_STORY_SETTINGS: TrailStorySettings = {
   cameraMode: 'auto',
   cameraDistance: FLYOVER_DEFAULT_CAMERA_DISTANCE,
   cameraPitchDeg: FLYOVER_PITCH.follow,
+  cameraViews: [],
   aspect: '9:16',
   quality: '1080p',
   fps: 30,

@@ -48,6 +48,111 @@ export function computeStageLayout(area: { width: number; height: number; }, ins
   }
 }
 
+/** Something that floats over the preview, in the same CSS pixels as the area. */
+export interface StageObstacle {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  /** Space kept from it. */
+  gap: number;
+}
+
+export interface StageRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export function isCovered({ x, y, width, height }: StageRect, { left, top, right, bottom, gap }: StageObstacle) {
+  return x < right + gap && x + width > left - gap && y < bottom + gap && y + height > top - gap
+}
+
+/**
+ * The largest frame that no obstacle covers. It gives way only where it has to: by ending higher (above an obstacle)
+ * or further left (beside one). `insets` are what the frame has when nothing is in the way, and what it gets back when
+ * there is no room to avoid everything. A pure function of its input, so giving way cannot undo itself.
+ */
+export function computeClearLayout(
+  area: { width: number; height: number; },
+  insets: StageInsets,
+  aspect: number,
+  obstacles: readonly StageObstacle[],
+): StageLayout {
+  const bottoms = [insets.bottom, ...obstacles.map(o => Math.max(insets.bottom, area.height - o.top + o.gap))]
+  const rights = [insets.right, ...obstacles.map(o => Math.max(insets.right, area.width - o.left + o.gap))]
+  let best: StageLayout | undefined
+  for (const bottom of bottoms) {
+    for (const right of rights) {
+      const layout = computeStageLayout(area, {
+        ...insets,
+        bottom,
+        right,
+      }, aspect)
+      if (layout.frame.width > (best?.frame.width ?? 0) && !obstacles.some(o => isCovered(layout.frame, o))) {
+        best = layout
+      }
+    }
+  }
+  return best ?? computeStageLayout(area, insets, aspect)
+}
+
+/**
+ * The layout with room for a floating control of `size`: it takes the first of `spots` (top left corners) that
+ * covers neither the frame nor an obstacle, so the frame keeps its size. Without one the frame gives way, to the
+ * first spot or above the dock (`floor`), whichever leaves it larger.
+ */
+export function computeLayoutWithControl(
+  area: { width: number; height: number; },
+  insets: StageInsets,
+  aspect: number,
+  obstacles: readonly StageObstacle[],
+  { size, spots, floor }: { size: number; spots: readonly { x: number; y: number; }[]; floor: number; },
+): { layout: StageLayout; spot: { x: number; y: number; }; } {
+  const rectAt = (spot: { x: number; y: number; }) => ({
+    ...spot,
+    width: size,
+    height: size,
+  })
+  const freeSpot = (layout: StageLayout) => spots.find(spot => (
+    !obstacles.some(o => isCovered(rectAt(spot), o)) && !isCovered(rectAt(spot), {
+      left: layout.frame.x,
+      top: layout.frame.y,
+      right: layout.frame.x + layout.frame.width,
+      bottom: layout.frame.y + layout.frame.height,
+      gap: 2,
+    })
+  ))
+  const plain = computeClearLayout(area, insets, aspect, obstacles)
+  const free = freeSpot(plain)
+  if (free) {
+    return {
+      layout: plain,
+      spot: free,
+    }
+  }
+  const beside = computeClearLayout(area, insets, aspect, [...obstacles, {
+    left: spots[0].x,
+    top: spots[0].y,
+    right: spots[0].x + size,
+    bottom: spots[0].y + size,
+    gap: 2,
+  }])
+  const above = computeClearLayout(area, insets, aspect, [...obstacles, {
+    left: 0,
+    top: floor - size - 2,
+    right: area.width,
+    bottom: floor,
+    gap: 2,
+  }])
+  const layout = above.frame.width > beside.frame.width ? above : beside
+  return {
+    layout,
+    spot: freeSpot(layout) ?? spots[0],
+  }
+}
+
 /**
  * The canvas to draw for `layout`: the frame is `size.width * scale` pixels wide whatever its size on screen,
  * unless that would exceed MAX_STAGE_PIXELS. Frame and canvas share their center on whole pixels.

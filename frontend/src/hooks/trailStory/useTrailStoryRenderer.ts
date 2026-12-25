@@ -157,6 +157,8 @@ export function useTrailStoryRenderer(labels: ShareLabels, labelLanguage: MapLab
       showRemainingRoute: current.showRemainingRoute,
       markerStyle: current.markerStyle,
       markerScale: MARKER_SCALES[current.markerSizeLevel],
+      // Read once: later changes are applied in place (`setCameraViews`), never by rebuilding the renderer.
+      cameraViews: useTrailStoryStore.getState().cameraViews,
     })
     // `fontsKey` is a dependency on purpose: newly loaded fonts need new text measurements.
   }, [

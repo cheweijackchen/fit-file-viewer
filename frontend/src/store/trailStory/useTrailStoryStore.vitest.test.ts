@@ -1,9 +1,19 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { repaceCameraViews } from '@/lib/trailStory/cameraTimeline'
 import { createDemoTrailRoute } from '@/lib/trailStory/demoRoute'
 import { resolveTrailStatKeys } from '@/lib/trailStory/settings'
 import { useTrailStoryStore } from './useTrailStoryStore'
 
 const get = () => useTrailStoryStore.getState()
+
+const VIEW = {
+  id: 'view',
+  arrivalShare: 0.4,
+  holdMs: 2000,
+  bearingOffsetDeg: 0,
+  pitchDeg: 60,
+  distanceRatio: 1,
+}
 
 describe('useTrailStoryStore', () => {
   beforeEach(() => get().actions.reset())
@@ -175,6 +185,48 @@ describe('output settings', () => {
       aspect: '16:9',
       quality: '720p',
       fps: 60,
+    })
+  })
+
+  it('drops the camera views with their route', () => {
+    get().actions.setRoute(createDemoTrailRoute('Demo'))
+    get().actions.updateSettings({ cameraViews: [VIEW] })
+    get().actions.selectCameraView(VIEW.id)
+    get().actions.setRoute(createDemoTrailRoute('Other'))
+    expect(get()).toMatchObject({
+      cameraViews: [],
+      selectedCameraViewId: null,
+    })
+
+    get().actions.updateSettings({ cameraViews: [VIEW] })
+    get().actions.removeRoute()
+    expect(get().cameraViews).toEqual([])
+  })
+
+  it('moves the camera views with the route when the travel pacing changes', () => {
+    get().actions.setRoute(createDemoTrailRoute('Demo'))
+    get().actions.updateSettings({ cameraViews: [VIEW] })
+    get().actions.updateSettings({ travelPacing: 'time' })
+    const { data } = get().route!
+    expect(get().cameraViews).toEqual(repaceCameraViews([VIEW], data, 'distance', 'time'))
+    expect(get().cameraViews[0].arrivalShare).not.toBe(VIEW.arrivalShare)
+
+    get().actions.updateSettings({ travelPacing: 'distance' })
+    expect(get().cameraViews[0].arrivalShare).toBeCloseTo(VIEW.arrivalShare, 2)
+  })
+
+  it('points the timeline out until it is opened or closed by hand', () => {
+    get().actions.flashCameraTimeline()
+    get().actions.flashCameraTimeline()
+    expect(get()).toMatchObject({
+      cameraTimelineOpen: true,
+      cameraTimelineFlash: 2,
+    })
+
+    get().actions.setCameraTimelineOpen(false)
+    expect(get()).toMatchObject({
+      cameraTimelineOpen: false,
+      cameraTimelineFlash: 0,
     })
   })
 })

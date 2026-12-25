@@ -426,6 +426,24 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
     }
   }
 
+  /** The video's frame at `tMs`, with `adjust` in place of its orbit. */
+  function adjustedFrame(tMs: number, adjust: VideoStage['adjust']): FlyoverFrame {
+    const video = camera.frameAt(tMs)
+    if (!adjust) {
+      return video
+    }
+    const { bearingDeg, pitchDeg, distanceM } = adjust
+    return {
+      ...video,
+      camera: {
+        ...video.camera,
+        bearingDeg,
+        pitchDeg,
+        distanceM,
+      },
+    }
+  }
+
   /** false when the marker is behind a free view's camera (its projection would be meaningless). */
   function isMarkerAhead(map: FlyoverMapHandle, frame: FlyoverFrame): boolean {
     const at = camera.route.pointAt(frame.progress * camera.totalM)
@@ -552,7 +570,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
         })
         return false
       }
-      const frame = view ? freeViewFrame(handle, view, tMs) : camera.frameAt(tMs)
+      const frame = view ? freeViewFrame(handle, view, tMs) : adjustedFrame(tMs, stage.adjust)
       renderMap(handle, frame, {
         width,
         height,

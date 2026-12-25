@@ -820,6 +820,34 @@
         "extraFar": "超遠"
       }
     },
+    "cameraViews": {
+      "tab": "鏡頭視角",
+      "tabTooltip": "在影片的指定時間換鏡頭角度",
+      "unplaced": "{count} 個放不下",
+      "add": "加入視角",
+      "addNearby": "加在最近空位",
+      "addFull": "沒有空位，請把影片加長",
+      "addPlaying": "暫停後可加入",
+      "hintMouse": "視角 {index}：拖曳旋轉、滾輪縮放",
+      "hintTouch": "視角 {index}：拖曳旋轉、雙指縮放",
+      "hintRaised": "視角 {index}：山擋住移動點，鏡頭已自動抬高",
+      "delete": "刪除",
+      "done": "完成",
+      "intro": "開場",
+      "outro": "結尾",
+      "guide": "移到想換角度的時間，按「加入視角」",
+      "timeline": "鏡頭視角時間軸",
+      "seconds": "{value} 秒",
+      "block": "視角 {index}，停留 {hold} 秒",
+      "startHandle": "視角 {index} 的到位時間",
+      "endHandle": "視角 {index} 的停留時間",
+      "startValue": "到位 {time} 秒，停留 {hold} 秒",
+      "endValue": "停留 {hold} 秒",
+      "trackball": "軌跡球：拖曳或用方向鍵旋轉視角",
+      "panelNote": "在影片的指定時間換鏡頭角度，先在時間軸上選時間。",
+      "panelButton": "到時間軸加入",
+      "kept": "已加入的 {count} 個視角會保留，切回自動就會套用。"
+    },
     "media": {
       "title": "即將推出",
       "text": "之後可以把照片、影片與標註放到路線上。"

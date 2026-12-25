@@ -7,6 +7,8 @@ import { useState } from 'react'
 
 interface Props {
   className?: string;
+  /** Measured, so the video frame keeps out of its way. */
+  ref?: React.Ref<HTMLButtonElement>;
   /** The provider's name, shown while collapsed. */
   shortText: string;
   /** Every source of the map on screen. */
@@ -14,12 +16,13 @@ interface Props {
 }
 
 /** Collapsed to the provider's name, which Esri and OpenStreetMap require to stay on the map; a click shows every source. */
-export function MapAttribution({ className, shortText, text }: Props) {
+export function MapAttribution({ className, ref, shortText, text }: Props) {
   const t = useTranslations('trail-story.preview')
   const [expanded, setExpanded] = useState(false)
 
   return (
     <UnstyledButton
+      ref={ref}
       aria-expanded={expanded}
       title={t('attributionToggle')}
       className={clsx(

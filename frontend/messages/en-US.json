@@ -820,6 +820,34 @@
         "extraFar": "Farthest"
       }
     },
+    "cameraViews": {
+      "tab": "Camera views",
+      "tabTooltip": "Change the camera angle at a chosen time of the video",
+      "unplaced": "{count} won't fit",
+      "add": "Add view",
+      "addNearby": "Add nearby",
+      "addFull": "No room: lengthen the video",
+      "addPlaying": "Pause to add",
+      "hintMouse": "View {index}: drag to turn, scroll to zoom",
+      "hintTouch": "View {index}: drag to turn, pinch to zoom",
+      "hintRaised": "View {index}: raised to see past terrain",
+      "delete": "Delete",
+      "done": "Done",
+      "intro": "Intro",
+      "outro": "Ending",
+      "guide": "Move to a time, then press Add view",
+      "timeline": "Camera view timeline",
+      "seconds": "{value}s",
+      "block": "View {index}, held for {hold} seconds",
+      "startHandle": "Arrival time of view {index}",
+      "endHandle": "Hold time of view {index}",
+      "startValue": "Arrives at {time} seconds, held for {hold} seconds",
+      "endValue": "Held for {hold} seconds",
+      "trackball": "Trackball: drag or use the arrow keys to turn the view",
+      "panelNote": "Change the camera angle at a chosen time of the video. Pick the time on the timeline first.",
+      "panelButton": "Add on timeline",
+      "kept": "{count, plural, one {# view is kept and applies again in Auto.} other {# views are kept and apply again in Auto.}}"
+    },
     "media": {
       "title": "Coming soon",
       "text": "You will be able to place photos, videos and notes along the route."

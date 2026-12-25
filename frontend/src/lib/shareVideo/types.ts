@@ -195,6 +195,8 @@ export interface VideoStage {
   frame: { x: number; y: number; width: number; height: number; };
   /** Looks around freely instead of through the video's camera; title and stats are then left out. */
   view?: StageView | null;
+  /** Replaces the orbit of the video's camera (a custom view being adjusted); title and stats are kept. */
+  adjust?: CameraOrbit;
 }
 
 export interface VideoFrameRenderer {
