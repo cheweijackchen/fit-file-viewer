@@ -4,10 +4,16 @@ import type { StageView } from '@/lib/shareVideo/types'
 export const MIN_VIEW_DISTANCE_M = 150
 export const MAX_VIEW_PITCH_DEG = 75
 const MIN_MAX_DISTANCE_M = 20_000
+/**
+ * Unlocked, the target stays this far from the poles: a tilted camera sits up to its distance beyond the target, and the
+ * map rejects a latitude past 90.
+ */
+const UNLOCKED_MAX_LAT = 70
+const UNLOCKED_MAX_DISTANCE_M = 2_000_000
 const MAX_DISTANCE_PER_ROUTE_SPAN = 8
 /** How far past the route's bounding box the view target may go: this share of the box, at least this much. */
-const PAN_MARGIN_RATIO = 0.5
-const PAN_MARGIN_MIN_M = 2000
+const PAN_MARGIN_RATIO = 1
+const PAN_MARGIN_MIN_M = 5000
 /** Rays closer to the horizon than this are bent down, so a drag near the top of the screen stays finite. */
 const MIN_RAY_DESCENT = 0.15
 const METERS_PER_DEG_LAT = (Math.PI / 180) * 6_371_008.8
@@ -53,6 +59,30 @@ export function computeViewLimits(points: readonly { lat: number; lng: number; }
     south: south - marginY,
     north: north + marginY,
     maxDistanceM: Math.max(MIN_MAX_DISTANCE_M, Math.hypot(width, height) * MAX_DISTANCE_PER_ROUTE_SPAN),
+  }
+}
+
+/** Whether the view looks at a point inside the limits, from no farther than they allow. */
+export function isWithinViewLimits({ target, distanceM }: StageView, limits: ViewLimits) {
+  return target.lat >= limits.south && target.lat <= limits.north
+    && target.lng >= limits.west && target.lng <= limits.east
+    && distanceM <= limits.maxDistanceM
+}
+
+/**
+ * The range lifted: routes can be anywhere, so nearly the whole world. Never tighter than the route's own `locked`
+ * limits; a route close to a pole gets less zoom instead, so the camera stays short of it.
+ */
+export function unlockedViewLimits(locked: ViewLimits): ViewLimits {
+  const south = Math.min(-UNLOCKED_MAX_LAT, locked.south)
+  const north = Math.max(UNLOCKED_MAX_LAT, locked.north)
+  const toPoleM = (89 - Math.max(-south, north)) * METERS_PER_DEG_LAT
+  return {
+    west: Math.min(-180, locked.west),
+    east: Math.max(180, locked.east),
+    south,
+    north,
+    maxDistanceM: Math.max(locked.maxDistanceM, Math.min(UNLOCKED_MAX_DISTANCE_M, toPoleM)),
   }
 }
 

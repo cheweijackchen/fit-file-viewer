@@ -431,6 +431,7 @@ export function TrailStoryApp() {
               tabWidth={data && !overhead ? tabWidth : 0}
               hasTrackball={timelineShown}
               adjusting={!!cameraViews.selected}
+              getView={player.getView}
               onToggleFullscreen={toggleFullscreen}
               onDismissGuide={handleDismissGuide}
               onCanvas={setCanvas}

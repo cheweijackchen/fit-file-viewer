@@ -15,6 +15,7 @@ import {
   viewShareAt,
   type ViewSlot,
 } from '@/lib/trailStory/cameraTimeline'
+import { computeViewLimits } from '@/lib/trailStory/freeView'
 import type { TrailStoryTimelineParts } from '@/lib/trailStory/settings'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import type { useTrailStoryPlayer } from './useTrailStoryPlayer'
@@ -77,6 +78,20 @@ export function useCameraViewEditor({ renderer, player, durationMs, timelinePart
    * for actions from the keyboard, as moving the focus would scroll a phone around.
    */
   const focusRequestRef = useRef<{ viewId: string | null; } | null>(null)
+
+  /** A free view with its range unlocked can be far farther out than a view in the video may be. */
+  function capped(view: StageView | null) {
+    if (!view || !data) {
+      return view
+    }
+    const { maxDistanceM } = computeViewLimits(data.trackPoints)
+    return view.distanceM > maxDistanceM
+      ? {
+        ...view,
+        distanceM: maxDistanceM,
+      }
+      : view
+  }
 
   /** Read from the store, so several changes within one task see each other. */
   const stored = () => useTrailStoryStore.getState().cameraViews
@@ -171,7 +186,7 @@ export function useCameraViewEditor({ renderer, player, durationMs, timelinePart
       return
     }
     // A free view on screen is what the user means; panning is left out, a view always looks at the moving point.
-    const onScreen = player.getView() ?? renderer.viewAt?.(slot.startMs)
+    const onScreen = capped(player.getView()) ?? renderer.viewAt?.(slot.startMs)
     const values = onScreen && renderer.viewValuesAt?.(slot.startMs, onScreen)
     if (values) {
       insert(slot, values, fromKeyboard)

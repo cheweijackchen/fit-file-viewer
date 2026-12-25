@@ -908,6 +908,8 @@
       "zoomOut": "Zoom out",
       "resetNorth": "Drag to rotate, click to face north",
       "exitFreeView": "Back to video view",
+      "unlockRange": "Unlock map range",
+      "lockRange": "Keep map near route",
       "fullscreen": "Full screen",
       "exitFullscreen": "Exit full screen",
       "idleMapLabel": "Map of Taiwan",

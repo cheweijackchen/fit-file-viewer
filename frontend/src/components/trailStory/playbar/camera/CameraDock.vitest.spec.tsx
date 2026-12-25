@@ -110,6 +110,27 @@ describe('CameraDock', () => {
     expect(onApplied).toHaveBeenCalled()
   })
 
+  // The range can be unlocked on the preview; what goes into the video stays near the route.
+  it.each([
+    ['caps a view added from far away at the locked zoom limit', 2_000_000, 20_000],
+    ['keeps the distance of a view added within the locked zoom limit', 3000, 3000],
+  ])('%s', (_, onScreenM, storedM) => {
+    player.getView.mockReturnValueOnce({
+      ...renderer.viewAt!(0),
+      distanceM: onScreenM,
+    })
+    const values = vi.spyOn(renderer, 'viewValuesAt').mockImplementation((_tMs, orbit) => ({
+      bearingOffsetDeg: 0,
+      pitchDeg: 60,
+      distanceRatio: orbit.distanceM / 500,
+    }))
+
+    add()
+
+    expect(views()[0].distanceRatio).toBe(storedM / 500)
+    values.mockRestore()
+  })
+
   it('changes the hold time with the arrow keys on a handle, one second with Shift', () => {
     add()
 

@@ -10,7 +10,13 @@ import { useFreeViewGestures, ZOOM_STEP } from '@/hooks/trailStory/useFreeViewGe
 import type { TrailStoryRouteLoader } from '@/hooks/trailStory/useTrailStoryRouteLoader'
 import type { GeoPoint } from '@/lib/shareImage/types'
 import type { FlyoverBaseMap, StageView } from '@/lib/shareVideo/types'
-import { computeViewLimits, rotateView, zoomView } from '@/lib/trailStory/freeView'
+import {
+  computeViewLimits,
+  isWithinViewLimits,
+  rotateView,
+  unlockedViewLimits,
+  zoomView,
+} from '@/lib/trailStory/freeView'
 import { IDLE_FRAME_SIZE, IDLE_VIEW_LIMITS } from '@/lib/trailStory/idleStageRenderer'
 import { getMapSources } from '@/lib/trailStory/mapSources'
 import type { OrientationListener } from '@/lib/trailStory/playerController'
@@ -26,6 +32,7 @@ import { EmptyRouteCard } from './EmptyRouteCard'
 import { MapAttribution } from './MapAttribution'
 import { PreviewControls } from './PreviewControls'
 import classes from './PreviewStage.module.scss'
+import { RangeLockToggle } from './RangeLockToggle'
 import { Trackball } from './Trackball'
 
 /** Room around the frame; the playbar lies over the bottom of the map (72px and 8px above and below it). */
@@ -116,6 +123,8 @@ interface Props {
   onToggleFullscreen?: () => void;
   onMoveView: (update: (view: StageView) => StageView) => void;
   onExitView: () => void;
+  /** The free view on screen; null while the video's camera is. */
+  getView: () => StageView | null;
   /** Height of what floats over the bottom of the map: the playbar, with or without the camera timeline. */
   dockHeight?: number;
   /** Width of the camera timeline's tab on the dock; 0 without one. */
@@ -129,7 +138,7 @@ interface Props {
 export function PreviewStage({
   shownBaseMap,
   className, hasRoute, aspect, compact, routePoints, loader, guideDismissed, onDismissGuide, onCanvas,
-  onLayout, canExplore, isFreeView, controlsHidden, subscribeOrientation, isFullscreen, onToggleFullscreen, onMoveView, onExitView,
+  onLayout, canExplore, isFreeView, controlsHidden, subscribeOrientation, isFullscreen, onToggleFullscreen, onMoveView, onExitView, getView,
   dockHeight = DEFAULT_DOCK_HEIGHT, tabWidth = 0, hasTrackball = false, adjusting = false,
 }: Props) {
   const t = useTranslations('trail-story.preview')
@@ -249,7 +258,12 @@ export function PreviewStage({
   if (hasRoute) {
     helpKey = adjusting ? 'adjustHelp' : 'canvasHelp'
   }
-  const limits = useMemo(() => (routePoints ? computeViewLimits(routePoints) : IDLE_VIEW_LIMITS), [routePoints])
+  const routeLimits = useMemo(() => (routePoints ? computeViewLimits(routePoints) : IDLE_VIEW_LIMITS), [routePoints])
+  // The route whose range was lifted: another route, or none, is locked again.
+  const [unlockedRoute, setUnlockedRoute] = useState<readonly GeoPoint[]>()
+  const unlocked = !!routePoints && unlockedRoute === routePoints
+  // A camera view being adjusted keeps the route's own limits.
+  const limits = unlocked && !adjusting ? unlockedViewLimits(routeLimits) : routeLimits
 
   useEffect(() => {
     onLayout(layout)
@@ -272,6 +286,18 @@ export function PreviewStage({
     // The button is about to unmount; keep the focus on the map.
     canvas?.focus()
     onExitView()
+  }
+
+  function handleToggleRange() {
+    if (!unlocked) {
+      setUnlockedRoute(routePoints)
+      return
+    }
+    setUnlockedRoute(undefined)
+    const view = getView()
+    if (view && !isWithinViewLimits(view, routeLimits)) {
+      handleExit()
+    }
   }
 
   return (
@@ -312,20 +338,28 @@ export function PreviewStage({
         />
       )}
       {hasRoute && isFreeView && (
-        <Button
-          variant="default"
-          size="sm"
-          leftSection={(
-            <IconVideo
-              aria-hidden
-              size={16}
-            />
-          )}
-          className="absolute! top-2 left-1/2 h-11! -translate-x-1/2 shadow-md lg:h-9!"
-          onClick={handleExit}
-        >
-          {t('exitFreeView')}
-        </Button>
+        <div className="absolute top-2 left-1/2 flex w-max -translate-x-1/2 gap-1">
+          <Button
+            variant="default"
+            size="sm"
+            leftSection={(
+              <IconVideo
+                aria-hidden
+                size={16}
+              />
+            )}
+            // The narrowest screens have no room for the icon beside the padlock and the map controls.
+            classNames={{ section: 'max-[359px]:hidden!' }}
+            className="h-11! shadow-md max-[359px]:px-3! lg:h-9!"
+            onClick={handleExit}
+          >
+            {t('exitFreeView')}
+          </Button>
+          <RangeLockToggle
+            unlocked={unlocked}
+            onToggle={handleToggleRange}
+          />
+        </div>
       )}
       {!hasRoute && !guideDismissed && (
         // Only the card takes the pointer; the map around it stays usable.

@@ -908,6 +908,8 @@
       "zoomOut": "縮小",
       "resetNorth": "拖曳旋轉視角，點一下回正北",
       "exitFreeView": "回到影片視角",
+      "unlockRange": "解除範圍限制",
+      "lockRange": "限制在路線附近",
       "fullscreen": "全螢幕",
       "exitFullscreen": "結束全螢幕",
       "idleMapLabel": "台灣地圖",
