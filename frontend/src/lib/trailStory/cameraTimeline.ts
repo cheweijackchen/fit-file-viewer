@@ -51,20 +51,22 @@ export function viewBounds(placed: readonly PlacedCameraView[], id: string, regi
 /** Dragging a view (`move`) or one of its edges, where the other edge stays. */
 export function dragView(origin: TimeRange, mode: ViewDragMode, deltaMs: number, bounds: TimeRange): TimeRange {
   const { startMs, endMs } = origin
+  // Whole steps from where the drag began, so that no movement gives the origin back.
+  const delta = snap(deltaMs)
   if (mode === 'start') {
     return {
-      startMs: clamp(snap(startMs + deltaMs), Math.max(bounds.startMs, endMs - CAMERA_VIEW_HOLD_MS.max), endMs - CAMERA_VIEW_HOLD_MS.min),
+      startMs: clamp(startMs + delta, Math.max(bounds.startMs, endMs - CAMERA_VIEW_HOLD_MS.max), endMs - CAMERA_VIEW_HOLD_MS.min),
       endMs,
     }
   }
   if (mode === 'end') {
     return {
       startMs,
-      endMs: clamp(snap(endMs + deltaMs), startMs + CAMERA_VIEW_HOLD_MS.min, Math.min(bounds.endMs, startMs + CAMERA_VIEW_HOLD_MS.max)),
+      endMs: clamp(endMs + delta, startMs + CAMERA_VIEW_HOLD_MS.min, Math.min(bounds.endMs, startMs + CAMERA_VIEW_HOLD_MS.max)),
     }
   }
   const length = endMs - startMs
-  const moved = clamp(snap(startMs + deltaMs), bounds.startMs, Math.max(bounds.startMs, bounds.endMs - length))
+  const moved = clamp(startMs + delta, bounds.startMs, Math.max(bounds.startMs, bounds.endMs - length))
   return {
     startMs: moved,
     endMs: moved + length,
@@ -114,45 +116,60 @@ export function findViewSlot(placed: readonly PlacedCameraView[], region: TimeRa
 
 export const viewShareAt = (ms: number, travel: TimeRange) => (ms - travel.startMs) / (travel.endMs - travel.startMs)
 
+/** A place this close to a view is that view's: no other fits in between. */
+export function isPlaceTaken(placed: readonly PlacedCameraView[], tMs: number): boolean {
+  const reach = CAMERA_VIEW_MIN_GAP_MS + 1
+  return placed.some(view => tMs >= view.startMs - reach && tMs <= view.endMs + reach)
+}
+
+/** Where the view suggested at `tMs` goes. Room farther off is another place, so it counts as none. */
+export function findSuggestionSlot(placed: readonly PlacedCameraView[], region: TimeRange, tMs: number): ViewSlot {
+  const slot = findViewSlot(placed, region, tMs)
+  const near = (slot.kind === 'here' || slot.kind === 'nearby') && Math.abs(slot.startMs - tMs) <= CAMERA_VIEW_MIN_GAP_MS
+  return near ? slot : { kind: 'full' }
+}
+
+/** Far below anything visible: only tells which of two views comes first. */
+const ORDER_STEP_SHARE = 1e-9
+
 /**
- * The stored views after `id` was given a new place on the timeline. Only that view is rewritten, except where the
- * change would shift a neighbor the video had pushed aside, and a view that does not fit, which stays behind.
+ * The stored views after `id` was dragged to `range`, from the views as they were when the drag began. Only that view
+ * is rewritten: the others are placed around it, and return to their own places when there is room again. `move` keeps
+ * the stored hold, which the video may be showing shortened, and `end` keeps the stored arrival. The one exception:
+ * a view that would overtake a later one (which the video shows pushed back, or not at all) takes that one along, just
+ * behind it, so that the order on screen stays.
  */
 export function retimeCameraView(
   views: readonly FlyoverCameraView[],
   id: string,
   { startMs, endMs }: TimeRange,
   travel: TimeRange,
-): FlyoverCameraView[] {
-  const before = placeCameraViews(views, travel)
-  const arrivalShare = viewShareAt(startMs, travel)
-  const waiting = new Set(before.unplaced.map(view => view.id))
-  const next = views.map((view) => {
+  mode: ViewDragMode,
+): readonly FlyoverCameraView[] {
+  const origin = placeCameraViews(views, travel).placed.find(view => view.id === id)
+  if (!origin || (Math.abs(origin.startMs - startMs) < 1 && Math.abs(origin.endMs - endMs) < 1)) {
+    return views
+  }
+  const ordered = [...views].sort((a, b) => a.arrivalShare - b.arrivalShare)
+  const later = ordered.slice(ordered.findIndex(view => view.id === id) + 1).map(view => view.id)
+  const arrivalShare = mode === 'end' ? ordered.find(view => view.id === id)!.arrivalShare : viewShareAt(startMs, travel)
+
+  return views.map((view) => {
     if (view.id === id) {
       return {
         ...view,
         arrivalShare,
-        holdMs: endMs - startMs,
+        holdMs: mode === 'move' ? view.holdMs : endMs - startMs,
       }
     }
-    // A view without room must not overtake the one being moved, or it would take its place.
-    return waiting.has(view.id) && view.arrivalShare <= arrivalShare
+    const rank = later.indexOf(view.id)
+    return rank >= 0 && view.arrivalShare <= arrivalShare
       ? {
         ...view,
-        arrivalShare: arrivalShare + 1e-6,
+        arrivalShare: arrivalShare + ((rank + 1) * ORDER_STEP_SHARE),
       }
       : view
   })
-  const after = new Map(placeCameraViews(next, travel).placed.map(view => [view.id, view.startMs]))
-  const shifted = new Map(before.placed
-    .filter(view => view.id !== id && Math.abs((after.get(view.id) ?? -1) - view.startMs) > 1)
-    .map(view => [view.id, viewShareAt(view.startMs, travel)]))
-  return next.map(view => (shifted.has(view.id)
-    ? {
-      ...view,
-      arrivalShare: shifted.get(view.id)!,
-    }
-    : view))
 }
 
 /** Keeps every view at the same place of the route when the way the travel is paced changes. */

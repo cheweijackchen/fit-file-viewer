@@ -12,6 +12,7 @@ const MIN_HIT_PX = 28
 const SECONDS_WIDTH_PX = 58
 
 interface Props {
+  id: string;
   index: number;
   left: number;
   width: number;
@@ -24,7 +25,7 @@ interface Props {
 }
 
 /** One camera view on the track: the block is the time it holds, its handles move the two ends. */
-export function TimelineBlock({ index, left, width, range, totalMs, selected, onPointerDown, onSelect, onKeyDown }: Props) {
+export function TimelineBlock({ id, index, left, width, range, totalMs, selected, onPointerDown, onSelect, onKeyDown }: Props) {
   const t = useTranslations('trail-story.cameraViews')
   const hitWidth = Math.max(width, MIN_HIT_PX)
   const hitLeft = left - ((hitWidth - width) / 2)
@@ -72,6 +73,7 @@ export function TimelineBlock({ index, left, width, range, totalMs, selected, on
       </div>
       <div
         role="button"
+        data-view-id={id}
         tabIndex={0}
         aria-pressed={selected}
         aria-label={t('block', {

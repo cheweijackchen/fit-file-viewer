@@ -33,6 +33,7 @@ export function TimelineToolbar({ addRef, editor, slotKind, isPlaying, compact }
     <div className="relative h-11 lg:h-9">
       <div
         ref={addRef}
+        data-add-view
         // On a view there is nothing to add; the block itself says so.
         className={clsx('absolute top-0 left-0 w-max', (selected || slotKind === 'inside') && 'invisible')}
       >
@@ -49,7 +50,7 @@ export function TimelineToolbar({ addRef, editor, slotKind, isPlaying, compact }
               size={16}
             />
           )}
-          onClick={editor.add}
+          onClick={event => editor.add(event.detail === 0)}
         >
           {t(isPlaying ? 'addPlaying' : ADD_MESSAGES[slotKind])}
         </Button>
@@ -61,7 +62,7 @@ export function TimelineToolbar({ addRef, editor, slotKind, isPlaying, compact }
           index={placed.findIndex(view => view.id === selected.id) + 1}
           compact={compact}
           raised={raised}
-          onDelete={() => editor.remove(selected.id)}
+          onDelete={fromKeyboard => editor.remove(selected.id, fromKeyboard)}
           onDone={editor.deselect}
         />
       )}

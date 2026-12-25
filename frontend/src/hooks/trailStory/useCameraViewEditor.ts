@@ -1,11 +1,20 @@
 'use client'
 
-import { useEffect, useEffectEvent, useMemo, useRef } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import type { ShareRenderData } from '@/lib/shareImage/types'
 import { cameraViewRamps, cameraViewRegion, type CameraOrbit, type CameraViewValues, placeCameraViews, type TimeRange } from '@/lib/shareVideo/flyover/cameraViews'
 import type { FlyoverTravelPacing, StageView, VideoFrameRenderer } from '@/lib/shareVideo/types'
 import { type CameraSuggestion, suggestCameraViews } from '@/lib/trailStory/cameraSuggestions'
-import { cameraTravel, findViewSlot, type ViewSlot, retimeCameraView, viewShareAt } from '@/lib/trailStory/cameraTimeline'
+import {
+  cameraTravel,
+  findSuggestionSlot,
+  findViewSlot,
+  isPlaceTaken,
+  retimeCameraView,
+  type ViewDragMode,
+  viewShareAt,
+  type ViewSlot,
+} from '@/lib/trailStory/cameraTimeline'
 import type { TrailStoryTimelineParts } from '@/lib/trailStory/settings'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import type { useTrailStoryPlayer } from './useTrailStoryPlayer'
@@ -51,15 +60,23 @@ export function useCameraViewEditor({ renderer, player, durationMs, timelinePart
     : []), [data, totalMs, timelineParts, travelPacing])
   // A place that has a view needs no suggestion; it comes back when the view goes.
   const suggestions = useMemo(() => allSuggestions.filter(
-    suggestion => !placed.some(view => suggestion.arrivalMs >= view.startMs && suggestion.arrivalMs <= view.endMs),
+    suggestion => !isPlaceTaken(placed, suggestion.arrivalMs),
   ), [allSuggestions, placed])
+  // The renderer builds its camera again once the terrain is there, which changes what it raises.
+  const [cameraBuilds, setCameraBuilds] = useState(0)
+  useEffect(() => renderer?.subscribeCamera?.(() => setCameraBuilds(count => count + 1)), [renderer])
   /** Terrain hides the moving point from the picked pitch, so the camera looks from higher up. */
   const raised = useMemo(() => {
-    const view = placed.find(item => item.id === selectedId)
+    const view = cameraBuilds >= 0 ? placed.find(item => item.id === selectedId) : undefined
     return !!view && !!renderer?.viewCameraAt?.(view.startMs, views)?.raised
-  }, [renderer, views, placed, selectedId])
+  }, [renderer, views, placed, selectedId, cameraBuilds])
   const applyTimer = useRef<number | null>(null)
   const dirty = useRef(false)
+  /**
+   * Where the keyboard focus belongs once the timeline has rendered: a view, or with null the add button. Only set
+   * for actions from the keyboard, as moving the focus would scroll a phone around.
+   */
+  const focusRequestRef = useRef<{ viewId: string | null; } | null>(null)
 
   /** Read from the store, so several changes within one task see each other. */
   const stored = () => useTrailStoryStore.getState().cameraViews
@@ -89,6 +106,12 @@ export function useCameraViewEditor({ renderer, player, durationMs, timelinePart
     applyRef.current = apply
   })
 
+  /** Applies once the changes pause (a wheel, a held key). */
+  function applySoon() {
+    clearTimer()
+    applyTimer.current = window.setTimeout(() => applyRef.current(), APPLY_DELAY_MS)
+  }
+
   function write(cameraViews: ReturnType<typeof stored>) {
     dirty.current = true
     updateSettings({ cameraViews })
@@ -114,13 +137,17 @@ export function useCameraViewEditor({ renderer, player, durationMs, timelinePart
     player.pause()
   }
 
-  function deselect() {
+  function deselect(fromKeyboard = false) {
+    const id = useTrailStoryStore.getState().selectedCameraViewId
     apply()
     selectCameraView(null)
+    if (fromKeyboard && id) {
+      focusRequestRef.current = { viewId: id }
+    }
   }
 
   /** Stores a new view in `slot` and selects it; `values` as picked, or those of the camera given. */
-  function insert(slot: ViewSlot, values: CameraViewValues) {
+  function insert(slot: ViewSlot, values: CameraViewValues, fromKeyboard: boolean) {
     if (slot.kind !== 'here' && slot.kind !== 'nearby') {
       return
     }
@@ -133,44 +160,58 @@ export function useCameraViewEditor({ renderer, player, durationMs, timelinePart
     }])
     apply()
     select(id)
+    if (fromKeyboard) {
+      focusRequestRef.current = { viewId: id }
+    }
   }
 
-  function add() {
+  function add(fromKeyboard = false) {
     const slot = findViewSlot(current(), region, player.getTime())
     if (!renderer || (slot.kind !== 'here' && slot.kind !== 'nearby')) {
       return
     }
     // A free view on screen is what the user means; panning is left out, a view always looks at the moving point.
-    const onScreen = (slot.kind === 'here' ? player.getView() : null) ?? renderer.viewAt?.(slot.startMs)
+    const onScreen = player.getView() ?? renderer.viewAt?.(slot.startMs)
     const values = onScreen && renderer.viewValuesAt?.(slot.startMs, onScreen)
     if (values) {
-      insert(slot, values)
+      insert(slot, values, fromKeyboard)
     }
   }
 
-  function addSuggestion({ arrivalMs, view }: CameraSuggestion) {
+  function addSuggestion({ arrivalMs, view }: CameraSuggestion, fromKeyboard = false) {
     if (renderer) {
-      insert(findViewSlot(current(), region, arrivalMs), view)
+      insert(findSuggestionSlot(current(), region, arrivalMs), view, fromKeyboard)
     }
   }
 
-  function remove(id: string) {
+  function remove(id: string, fromKeyboard = false) {
+    const order = current()
+    const index = order.findIndex(view => view.id === id)
+    const neighbor = order[index + 1] ?? order[index - 1]
     write(stored().filter(view => view.id !== id))
     selectCameraView(null)
     apply()
+    if (fromKeyboard) {
+      focusRequestRef.current = { viewId: neighbor?.id ?? null }
+    }
   }
 
-  /** Call `apply` when the gesture ends. */
-  function retime(id: string, range: TimeRange) {
-    const view = current().find(item => item.id === id)
-    if (!view || (Math.abs(view.startMs - range.startMs) < 1 && Math.abs(view.endMs - range.endMs) < 1)) {
+  /**
+   * Drags the view `id` to `range`; `base` is what was stored when the drag began. Call `apply` or `applySoon`
+   * afterwards.
+   */
+  function retime(id: string, range: TimeRange, base: ReturnType<typeof stored>, mode: ViewDragMode) {
+    const next = retimeCameraView(base, id, range, travel, mode)
+    const unchanged = stored().every((view, i) => view.arrivalShare === next[i]?.arrivalShare && view.holdMs === next[i].holdMs)
+    if (unchanged) {
       return
     }
-    write(retimeCameraView(stored(), id, range, travel))
+    write(next)
     selectCameraView(id)
+    const placedAt = current().find(view => view.id === id)?.startMs ?? range.startMs
     // The adjust is set first: the seek then draws once, with both.
-    showLive(range.startMs)
-    player.seek(range.startMs)
+    showLive(placedAt)
+    player.seek(placedAt)
   }
 
   /** A gesture on the map while a view is selected: it turns, tilts or zooms, never pans. */
@@ -199,8 +240,7 @@ export function useCameraViewEditor({ renderer, player, durationMs, timelinePart
       }
       : item)))
     showLive(view.startMs)
-    clearTimer()
-    applyTimer.current = window.setTimeout(() => applyRef.current(), APPLY_DELAY_MS)
+    applySoon()
   }
 
   const handleKey = useEffectEvent((event: KeyboardEvent) => {
@@ -209,10 +249,10 @@ export function useCameraViewEditor({ renderer, player, durationMs, timelinePart
       return
     }
     if (event.key === 'Escape') {
-      deselect()
+      deselect(true)
     } else if ((event.key === 'Delete' || event.key === 'Backspace') && !(event.target as HTMLElement).closest?.('input, textarea, [contenteditable]')) {
       event.preventDefault()
-      remove(selected.id)
+      remove(selected.id, true)
     }
   })
   useEffect(() => {
@@ -250,6 +290,10 @@ export function useCameraViewEditor({ renderer, player, durationMs, timelinePart
     retime,
     orbit,
     apply,
+    applySoon,
+    /** What is stored now, to base a drag on. */
+    stored,
+    focusRequestRef,
   }
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { type FlyoverCameraView, placeCameraViews } from '@/lib/shareVideo/flyover/cameraViews'
 import { createTravelPacing } from '@/lib/shareVideo/flyover/travelPacing'
-import { cameraTravel, dragView, findViewSlot, repaceCameraViews, retimeCameraView, viewBounds, viewShareAt } from './cameraTimeline'
+import { cameraTravel, dragView, findSuggestionSlot, findViewSlot, isPlaceTaken, repaceCameraViews, retimeCameraView, viewBounds, viewShareAt } from './cameraTimeline'
 import { createDemoTrailRoute } from './demoRoute'
 import { DEFAULT_TIMELINE_PARTS } from './settings'
 
@@ -108,7 +108,7 @@ describe('retimeCameraView', () => {
     const next = retimeCameraView(views, 'b', {
       startMs: 25_000,
       endMs: 28_000,
-    }, TRAVEL)
+    }, TRAVEL, 'start')
 
     expect(next[0]).toBe(views[0])
     expect(next[1]).toMatchObject({
@@ -132,9 +132,82 @@ describe('retimeCameraView', () => {
     const moved = retimeCameraView(views, 'b', {
       startMs: before.placed[1].startMs + 500,
       endMs: before.placed[1].endMs,
-    }, short)
+    }, short, 'start')
 
     expect(placeCameraViews(moved, short).unplaced.map(v => v.id)).toEqual(['c'])
+  })
+})
+
+describe('retimeCameraView leaves the others as stored', () => {
+  const LONG = {
+    startMs: 0,
+    endMs: 60_000,
+  }
+  const SHORT = {
+    startMs: 0,
+    endMs: 20_000,
+  }
+  const at = (id: string, startMs: number, holdMs = 2000): FlyoverCameraView => ({
+    ...view(id, 0, holdMs),
+    arrivalShare: viewShareAt(startMs, LONG),
+  })
+
+  it('does not pin a neighbor the video has pushed aside', () => {
+    const views = [at('a', 19_000, 4000), at('b', 24_000)]
+    const [a, b] = place(views, SHORT)
+    expect(b.startMs).toBeGreaterThan(views[1].arrivalShare * SHORT.endMs)
+
+    const next = retimeCameraView(views, 'a', {
+      startMs: a.startMs - 300,
+      endMs: a.endMs - 300,
+    }, SHORT, 'move')
+
+    expect(next[1]).toBe(views[1])
+  })
+
+  it('keeps the stored hold of a trimmed view when it is moved', () => {
+    const views = [at('a', 50_000, 10_000)]
+    const [a] = place(views, SHORT)
+    expect(a.endMs - a.startMs).toBeLessThan(10_000)
+
+    const next = retimeCameraView(views, 'a', {
+      startMs: a.startMs - 100,
+      endMs: a.endMs - 100,
+    }, SHORT, 'move')
+
+    expect(next[0].holdMs).toBe(10_000)
+  })
+
+  it('changes only the hold from the end, and nothing when the view is back where it was', () => {
+    const views = [at('a', 6000), at('b', 40_000)]
+    const [a] = place(views, LONG)
+
+    expect(retimeCameraView(views, 'a', a, LONG, 'move')).toBe(views)
+    expect(retimeCameraView(views, 'a', {
+      startMs: a.startMs,
+      endMs: a.endMs + 1000,
+    }, LONG, 'end')[0]).toEqual({
+      ...views[0],
+      holdMs: 3000,
+    })
+  })
+})
+
+describe('suggestions near a view', () => {
+  const placed = place([view('a', 10_000)])
+
+  it('treats a place as taken from a gap before the view to a gap after it', () => {
+    expect(isPlaceTaken(placed, 9000)).toBe(true)
+    expect(isPlaceTaken(placed, 13_000.0000001)).toBe(true)
+    expect(isPlaceTaken(placed, 8900)).toBe(false)
+    expect(isPlaceTaken(placed, 13_100)).toBe(false)
+  })
+
+  it('does not put a suggested view far from its place', () => {
+    const crowded = place([view('a', 10_000), view('b', 14_200)])
+
+    expect(findSuggestionSlot(crowded, REGION, 13_100)).toEqual({ kind: 'full' })
+    expect(findSuggestionSlot(placed, REGION, 20_000).kind).toBe('here')
   })
 })
 

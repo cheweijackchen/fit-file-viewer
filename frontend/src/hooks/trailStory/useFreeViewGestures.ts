@@ -19,6 +19,8 @@ const WHEEL_ZOOM_PER_PX = 0.0015
 const WHEEL_LINE_PX = 16
 const KEY_PAN_PX = 60
 const KEY_TURN_DEG = 5
+/** Wheel events closer than this are one scroll, momentum included. */
+const WHEEL_GESTURE_GAP_MS = 250
 export const ZOOM_STEP = 0.8
 /** Screen drag (of the ground) that each arrow key stands for. */
 const KEY_DRAGS: Record<string, ScreenPoint> = {
@@ -69,6 +71,10 @@ export function useFreeViewGestures({ element, frameHeight, limits, onMove, orbi
     const pointers = new Map<number, ScreenPoint>()
     let rotating = false
     let dragging = false
+    // What a gesture does is settled when it starts; if that changes under it, the rest of it does nothing.
+    let pressedOrbit = false
+    let wheelOrbit = false
+    let lastWheelAt = -Infinity
 
     function toPoint(event: PointerEvent): ScreenPoint {
       const box = element!.getBoundingClientRect()
@@ -85,6 +91,7 @@ export function useFreeViewGestures({ element, frameHeight, limits, onMove, orbi
       if (pointers.size === 0) {
         rotating = event.button === 2 || event.ctrlKey
         dragging = false
+        pressedOrbit = isOrbitOnly()
       }
       pointers.set(event.pointerId, toPoint(event))
       element!.setPointerCapture?.(event.pointerId)
@@ -92,7 +99,7 @@ export function useFreeViewGestures({ element, frameHeight, limits, onMove, orbi
 
     function handleMove(event: PointerEvent) {
       const last = pointers.get(event.pointerId)
-      if (!last) {
+      if (!last || isOrbitOnly() !== pressedOrbit) {
         return
       }
       const next = toPoint(event)
@@ -128,6 +135,13 @@ export function useFreeViewGestures({ element, frameHeight, limits, onMove, orbi
     function handleWheel(event: WheelEvent) {
       // Neither scroll nor zoom the page (a trackpad pinch arrives as ctrl + wheel).
       event.preventDefault()
+      if (event.timeStamp - lastWheelAt > WHEEL_GESTURE_GAP_MS) {
+        wheelOrbit = isOrbitOnly()
+      }
+      lastWheelAt = event.timeStamp
+      if (isOrbitOnly() !== wheelOrbit) {
+        return
+      }
       const delta = event.deltaY * (event.deltaMode === 1 ? WHEEL_LINE_PX : 1)
       if (delta) {
         move(view => zoom(view, Math.exp(delta * WHEEL_ZOOM_PER_PX)))

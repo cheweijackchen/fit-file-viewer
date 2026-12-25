@@ -902,6 +902,7 @@
       "canvasLabel": "Video preview",
       "emptyHintCompact": "Choose a FIT or GPX file from your phone",
       "canvasHelp": "While paused, arrow keys pan the map and the plus and minus keys zoom. This does not change the video.",
+      "adjustHelp": "Adjusting a camera view: arrow keys turn and tilt, plus and minus keys zoom. This changes the video.",
       "controlsLabel": "Map controls",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",

@@ -109,6 +109,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
   })
   // Starts without terrain data (no occlusion avoidance); swapped for the full camera once the terrain is loaded.
   let camera = buildCamera(null)
+  const cameraListeners = new Set<() => void>()
   const overlay = createOverlay?.({
     data,
     options,
@@ -254,6 +255,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       camera = buildCamera(stretched)
       elevation = sampler
       terrain = stretched
+      cameraListeners.forEach(listener => listener())
     }, (error: unknown) => {
       terrainFailure = error
       // A flat map is complete without it, apart from the contour figures.
@@ -617,6 +619,12 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
         })
       }
       return true
+    },
+    subscribeCamera(listener) {
+      cameraListeners.add(listener)
+      return () => {
+        cameraListeners.delete(listener)
+      }
     },
     setCameraViews(views) {
       cameraViews = views

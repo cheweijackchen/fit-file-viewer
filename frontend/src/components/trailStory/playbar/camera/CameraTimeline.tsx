@@ -3,7 +3,7 @@
 import { useElementSize } from '@mantine/hooks'
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import type { CameraViewEditor } from '@/hooks/trailStory/useCameraViewEditor'
 import type { ShareRenderData } from '@/lib/shareImage/types'
 import type { TrailElevationProfile } from '@/lib/trailStory/playbar'
@@ -28,7 +28,22 @@ interface Props {
 
 export function CameraTimeline({ editor, data, compact, isPlaying, profile, subscribeTime, onSeek }: Props) {
   const t = useTranslations('trail-story.cameraViews')
-  const { totalMs, placed } = editor
+  const { totalMs, placed, focusRequestRef } = editor
+  const rootRef = useRef<HTMLDivElement>(null)
+  // A button that did something is often gone afterwards; the focus goes where the keyboard can carry on.
+  useEffect(() => {
+    const request = focusRequestRef.current
+    if (!request) {
+      return
+    }
+    const target = rootRef.current?.querySelector<HTMLElement>(request.viewId
+      ? `[data-view-id="${request.viewId}"]`
+      : '[data-add-view] button:enabled')
+    if (target) {
+      focusRequestRef.current = null
+      target.focus({ preventScroll: true })
+    }
+  })
   const { ref: sizeRef, width: scrollerWidth } = useElementSize()
   const contentRef = useRef<HTMLDivElement>(null)
   const viewWidth = Math.max(0, scrollerWidth - (PAD_PX * 2))
@@ -53,6 +68,7 @@ export function CameraTimeline({ editor, data, compact, isPlaying, profile, subs
 
   return (
     <div
+      ref={rootRef}
       role="group"
       aria-label={t('timeline')}
       className="px-1 pt-2 select-none"

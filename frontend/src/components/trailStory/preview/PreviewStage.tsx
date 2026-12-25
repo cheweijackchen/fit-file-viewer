@@ -245,6 +245,10 @@ export function PreviewStage({
     width, height, hasRoute, compact, aspect, controlsHeight, hasFullscreen, dockHeight, tabWidth, hasTrackball,
     attributionWidth, attributionHeight,
   ])
+  let helpKey: 'idleCanvasHelp' | 'canvasHelp' | 'adjustHelp' = 'idleCanvasHelp'
+  if (hasRoute) {
+    helpKey = adjusting ? 'adjustHelp' : 'canvasHelp'
+  }
   const limits = useMemo(() => (routePoints ? computeViewLimits(routePoints) : IDLE_VIEW_LIMITS), [routePoints])
 
   useEffect(() => {
@@ -292,7 +296,7 @@ export function PreviewStage({
         id={helpId}
         className="sr-only"
       >
-        {t(hasRoute ? 'canvasHelp' : 'idleCanvasHelp')}
+        {t(helpKey)}
       </span>
       {hasRoute && !isFreeView && layout.frame.width > 0 && (
         <div

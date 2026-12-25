@@ -902,6 +902,7 @@
       "canvasLabel": "影片預覽",
       "emptyHintCompact": "選擇手機裡的 FIT 或 GPX 檔",
       "canvasHelp": "暫停時可用方向鍵平移地圖、加號與減號鍵縮放，不影響輸出的影片。",
+      "adjustHelp": "正在調整鏡頭視角：方向鍵旋轉與俯仰、加號與減號鍵拉近拉遠，會改變輸出的影片。",
       "controlsLabel": "地圖控制",
       "zoomIn": "放大",
       "zoomOut": "縮小",

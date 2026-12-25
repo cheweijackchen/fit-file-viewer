@@ -2,7 +2,6 @@
 
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
-import { useEffect, useRef } from 'react'
 import type { CameraViewEditor } from '@/hooks/trailStory/useCameraViewEditor'
 import type { ShareRenderData } from '@/lib/shareImage/types'
 import type { TrailElevationProfile } from '@/lib/trailStory/playbar'
@@ -64,19 +63,8 @@ export function TimelineTrack({ editor, data, gestures, profile, contentWidth, v
         className: classes.rampOut,
       }]
   })
-  const trackRef = useRef<HTMLDivElement>(null)
-  /** A suggestion was picked from the keyboard; its mark is gone, so the focus moves to the new view. */
-  const focusNext = useRef(false)
-  useEffect(() => {
-    if (focusNext.current && selected) {
-      focusNext.current = false
-      trackRef.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus()
-    }
-  })
-
   return (
     <div
-      ref={trackRef}
       className={clsx('relative h-16', classes.track)}
       {...gestures.scrubHandlers(false)}
       onClick={gestures.handleTrackClick}
@@ -122,13 +110,11 @@ export function TimelineTrack({ editor, data, gestures, profile, contentWidth, v
         editor={editor}
         data={data}
         contentWidth={contentWidth}
-        onPick={(keyboard) => {
-          focusNext.current = keyboard
-        }}
       />
       {placed.map((view, i) => (
         <TimelineBlock
           key={view.id}
+          id={view.id}
           index={i + 1}
           left={xAt(view.startMs)}
           width={xAt(view.endMs - view.startMs)}

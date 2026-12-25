@@ -34,8 +34,9 @@ interface Props {
   compact: boolean;
   /** Terrain hides the moving point from the picked pitch, so the camera looks from higher up. */
   raised: boolean;
-  onDelete: () => void;
-  onDone: () => void;
+  /** `fromKeyboard` = pressed without a pointer. */
+  onDelete: (fromKeyboard: boolean) => void;
+  onDone: (fromKeyboard: boolean) => void;
 }
 
 /** What the selected view can be done with, on the timeline's top row. */
@@ -55,7 +56,7 @@ export function AdjustHint({ className, index, compact, raised, onDelete, onDone
         radius="md"
         className={clsx(BUTTON_CLASS, classes.delete)}
         vars={DELETE_COLORS}
-        onClick={onDelete}
+        onClick={event => onDelete(event.detail === 0)}
       >
         {t('delete')}
       </Button>
@@ -64,7 +65,7 @@ export function AdjustHint({ className, index, compact, raised, onDelete, onDone
         radius="md"
         className={BUTTON_CLASS}
         vars={DONE_COLORS}
-        onClick={onDone}
+        onClick={event => onDone(event.detail === 0)}
       >
         {t('done')}
       </Button>

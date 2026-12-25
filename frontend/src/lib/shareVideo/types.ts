@@ -231,6 +231,8 @@ export interface VideoFrameRenderer {
   setCameraViews?: (views: readonly FlyoverCameraView[]) => void;
   /** Flyover only: where the views are on the timeline, and which do not fit this video. */
   cameraViewLayout?: () => CameraViewLayout;
+  /** Flyover only: calls `listener` when the camera is built again with newly loaded terrain. */
+  subscribeCamera?: (listener: () => void) => () => void;
   /** Flyover only: see `FlyoverCamera.viewValuesAt` and `viewCameraAt`. */
   viewValuesAt?: (tMs: number, orbit: CameraOrbit, current?: CameraViewValues) => CameraViewValues | null;
   viewCameraAt?: (tMs: number, views: readonly FlyoverCameraView[]) => FlyoverViewCamera | null;

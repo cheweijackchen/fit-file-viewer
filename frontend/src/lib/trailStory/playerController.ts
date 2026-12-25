@@ -186,7 +186,12 @@ export function createPlayerController() {
     timeMs = Math.max(0, target ? Math.min(target.durationMs, tMs) : tMs)
     emitTime()
     publish()
-    refresh()
+    if (playing) {
+      refresh()
+    } else {
+      // One draw for all the seeks of this task (see `scheduleDraw`).
+      scheduleDraw()
+    }
   }
 
   function play() {

@@ -5,7 +5,7 @@ import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import type { CameraViewEditor } from '@/hooks/trailStory/useCameraViewEditor'
 import type { ShareRenderData } from '@/lib/shareImage/types'
-import { findViewSlot } from '@/lib/trailStory/cameraTimeline'
+import { findSuggestionSlot } from '@/lib/trailStory/cameraTimeline'
 import { layoutSuggestionChips } from '@/lib/trailStory/suggestionLayout'
 import classes from './CameraTimeline.module.scss'
 import { useSuggestionNames } from './useSuggestionNames'
@@ -17,12 +17,10 @@ interface Props {
   editor: CameraViewEditor;
   data: ShareRenderData;
   contentWidth: number;
-  /** `keyboard` = activated without a pointer, so the focus should follow the new view. */
-  onPick: (keyboard: boolean) => void;
 }
 
 /** The suggested camera views: a dashed line at their time and a chip to add them with. */
-export function SuggestionMarks({ editor, data, contentWidth, onPick }: Props) {
+export function SuggestionMarks({ editor, data, contentWidth }: Props) {
   const t = useTranslations('trail-story.cameraViews')
   const nameOf = useSuggestionNames(data)
   const { totalMs, placed, region, suggestions } = editor
@@ -46,7 +44,7 @@ export function SuggestionMarks({ editor, data, contentWidth, onPick }: Props) {
       ))}
       {marks.map(({ suggestion, name, x }, i) => {
         const { lane, labelled, left, width } = chips[i]
-        const full = findViewSlot(placed, region, suggestion.arrivalMs).kind === 'full'
+        const full = findSuggestionSlot(placed, region, suggestion.arrivalMs).kind === 'full'
         const hitWidth = Math.max(HIT_PX, width)
         const hitLeft = left - ((hitWidth - width) / 2)
         const label = t(full ? 'suggestionFull' : 'suggestion', {
@@ -75,8 +73,7 @@ export function SuggestionMarks({ editor, data, contentWidth, onPick }: Props) {
             onClick={(event) => {
               event.stopPropagation()
               if (!full) {
-                editor.addSuggestion(suggestion)
-                onPick(event.detail === 0)
+                editor.addSuggestion(suggestion, event.detail === 0)
               }
             }}
           >

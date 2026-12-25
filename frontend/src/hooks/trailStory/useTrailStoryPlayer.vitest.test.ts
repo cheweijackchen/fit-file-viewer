@@ -105,10 +105,11 @@ describe('useTrailStoryPlayer', () => {
   })
 
   it('seeks within the video and draws that frame', () => {
-    const { result, lastDrawn } = setup()
+    const { result, advance, lastDrawn } = setup()
     const listener = vi.fn()
     result.current.subscribeTime(listener)
     act(() => result.current.seek(400))
+    advance(20)
     expect(lastDrawn()).toBe(400)
     expect(listener).toHaveBeenLastCalledWith(400)
     act(() => result.current.seek(5000))
@@ -285,5 +286,21 @@ describe('useTrailStoryPlayer', () => {
 
     expect(hook.result.current.canExplore).toBe(false)
     expect(hook.result.current.isFreeView).toBe(false)
+  })
+
+  it('draws once on the next frame however often it seeks while paused', () => {
+    const { result, drawStage, advance, lastDrawn } = setup()
+    advance(SETTLE_MS + 100)
+    drawStage.mockClear()
+
+    act(() => {
+      result.current.seek(200)
+      result.current.seek(700)
+    })
+    expect(drawStage).not.toHaveBeenCalled()
+
+    advance(20)
+    expect(drawStage).toHaveBeenCalledTimes(1)
+    expect(lastDrawn()).toBe(700)
   })
 })

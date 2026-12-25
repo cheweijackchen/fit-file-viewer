@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import type { CameraViewEditor } from '@/hooks/trailStory/useCameraViewEditor'
-import type { PlacedCameraView } from '@/lib/shareVideo/flyover/cameraViews'
+import type { PlacedCameraView, TimeRange } from '@/lib/shareVideo/flyover/cameraViews'
 import { dragView, VIEW_STEP_MS, viewBounds, type ViewDragMode } from '@/lib/trailStory/cameraTimeline'
 
 const DRAG_THRESHOLD_PX = 3
@@ -20,8 +20,20 @@ interface Drag {
   mode: ViewDragMode;
   pointerId: number;
   x: number;
+  /** As it was when pressed: every move is worked out from these, so nothing adds up along the way. */
   origin: PlacedCameraView;
+  bounds: TimeRange;
+  views: ReturnType<CameraViewEditor['stored']>;
   moved: boolean;
+}
+
+/** A run of arrow key repeats, worked out from what was there at the first press like a drag. */
+interface KeyRun {
+  id: string;
+  mode: ViewDragMode;
+  range: TimeRange;
+  bounds: TimeRange;
+  views: ReturnType<CameraViewEditor['stored']>;
 }
 
 interface Params {
@@ -38,6 +50,7 @@ export function useTimelineGestures({ editor, contentRef, contentWidth, onSeek }
   const scrubbing = useRef(false)
   const dragRef = useRef<Drag | null>(null)
   const draggedRef = useRef(false)
+  const keyRun = useRef<KeyRun | null>(null)
   const [dragging, setDragging] = useState<string | null>(null)
 
   const timeAt = (clientX: number) => {
@@ -95,6 +108,8 @@ export function useTimelineGestures({ editor, contentRef, contentWidth, onSeek }
       pointerId: event.pointerId,
       x: event.clientX,
       origin: view,
+      bounds: viewBounds(placed, view.id, region),
+      views: editor.stored(),
       moved: false,
     }
   }
@@ -115,7 +130,8 @@ export function useTimelineGestures({ editor, contentRef, contentWidth, onSeek }
         setDragging(drag.id)
         editor.select(drag.id)
       }
-      editor.retime(drag.id, dragView(drag.origin, drag.mode, (dx / contentWidth) * totalMs, viewBounds(placed, drag.id, region)))
+      const range = dragView(drag.origin, drag.mode, (dx / contentWidth) * totalMs, drag.bounds)
+      editor.retime(drag.id, range, drag.views, drag.mode)
     },
     onPointerUp: endDrag,
     onPointerCancel: endDrag,
@@ -146,11 +162,26 @@ export function useTimelineGestures({ editor, contentRef, contentWidth, onSeek }
         editor.select(view.id)
       }
       const step = direction * (event.shiftKey ? BIG_STEP_MS : VIEW_STEP_MS)
-      editor.retime(view.id, dragView(view, mode, step, viewBounds(placed, view.id, region)))
-      editor.apply()
+      let run = keyRun.current
+      if (!event.repeat || run?.id !== view.id || run.mode !== mode) {
+        run = {
+          id: view.id,
+          mode,
+          range: view,
+          bounds: viewBounds(placed, view.id, region),
+          views: editor.stored(),
+        }
+      }
+      run = {
+        ...run,
+        range: dragView(run.range, mode, step, run.bounds),
+      }
+      keyRun.current = run
+      editor.retime(view.id, run.range, run.views, mode)
+      editor.applySoon()
     } else if (event.key === 'Delete' || event.key === 'Backspace') {
       event.preventDefault()
-      editor.remove(view.id)
+      editor.remove(view.id, true)
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
       editor.select(view.id)

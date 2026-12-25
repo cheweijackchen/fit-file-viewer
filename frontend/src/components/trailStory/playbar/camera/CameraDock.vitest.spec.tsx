@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useCameraViewEditor } from '@/hooks/trailStory/useCameraViewEditor'
-import type { VideoFrameRenderer } from '@/lib/shareVideo/types'
+import { APPLY_DELAY_MS, useCameraViewEditor } from '@/hooks/trailStory/useCameraViewEditor'
+import type { StageView, VideoFrameRenderer } from '@/lib/shareVideo/types'
 import { cameraTravel, viewShareAt } from '@/lib/trailStory/cameraTimeline'
 import { createDemoTrailRoute } from '@/lib/trailStory/demoRoute'
 import { DEFAULT_TIMELINE_PARTS } from '@/lib/trailStory/settings'
@@ -29,11 +29,17 @@ const renderer = {
     pitchDeg: 60,
     distanceRatio: 1,
   }),
-  viewCameraAt: () => null,
+  viewCameraAt: () => ({ raised }),
+  subscribeCamera: (listener: () => void) => {
+    cameraBuilt = listener
+    return () => {}
+  },
 } as unknown as VideoFrameRenderer
+let raised = false
+let cameraBuilt = () => {}
 const player = {
-  getTime: () => 10_000,
-  getView: () => null,
+  getTime: vi.fn(() => 10_000),
+  getView: vi.fn((): StageView | null => null),
   seek: vi.fn(),
   pause: vi.fn(),
   setAdjust: vi.fn(),
@@ -85,6 +91,7 @@ const endHandle = () => screen.getByRole('slider', { name: 'Hold time of view 1'
 describe('CameraDock', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    raised = false
     const { actions } = useTrailStoryStore.getState()
     actions.reset()
     actions.setRoute(route)
@@ -173,10 +180,10 @@ describe('CameraDock', () => {
     expect(suggestion()).not.toBeNull()
   })
 
-  it('takes what room there is when another view is close to the place', () => {
+  it('hides a suggestion with a view next to it, so it cannot be added again', () => {
     add()
     const travel = cameraTravel(DURATION_MS, DEFAULT_TIMELINE_PARTS)
-    // The summit is reached at 30 s: a view ending half a second before leaves it only the last 1.5 s.
+    // The summit is reached at 30 s; this view ends a few tenths before.
     act(() => useTrailStoryStore.getState().actions.updateSettings({
       cameraViews: [{
         ...views()[0],
@@ -184,10 +191,71 @@ describe('CameraDock', () => {
       }],
     }))
 
-    fireEvent.click(suggestion()!)
+    expect(suggestion()).toBeNull()
+  })
 
-    expect(views()).toHaveLength(2)
-    expect(views()[1].holdMs).toBeCloseTo(1500)
-    expect(views()[1].arrivalShare).toBeCloseTo(viewShareAt(30_500, travel))
+  it('moves the focus along with keyboard actions', () => {
+    // A click without a pointer (detail 0) is how the keyboard activates a button.
+    add()
+    const block = () => screen.getByRole('button', { name: /^View 1, held/ })
+    expect(document.activeElement).toBe(block())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    expect(document.activeElement).toBe(block())
+
+    fireEvent.keyDown(block(), { key: 'Delete' })
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Add/ }))
+  })
+
+  it('leaves the focus alone after a pointer', () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Add view' }), { detail: 1 })
+
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it('gives a view added nearby the angle of the free view on screen', () => {
+    const free = { bearingDeg: 123 } as StageView
+    player.getView.mockReturnValueOnce(free)
+    const valuesAt = vi.spyOn(renderer, 'viewValuesAt')
+    // The playhead is in the intro, so the view goes nearby.
+    player.getTime.mockReturnValueOnce(0)
+
+    add()
+
+    expect(views()).toHaveLength(1)
+    expect(valuesAt).toHaveBeenCalledWith(expect.any(Number), free)
+    valuesAt.mockRestore()
+  })
+
+  it('rebuilds the camera once after a held arrow key', () => {
+    vi.useFakeTimers()
+    add()
+    vi.mocked(renderer.setCameraViews!).mockClear()
+
+    fireEvent.keyDown(endHandle(), { key: 'ArrowRight' })
+    for (let i = 0; i < 5; i++) {
+      fireEvent.keyDown(endHandle(), {
+        key: 'ArrowRight',
+        repeat: true,
+      })
+    }
+    expect(views()[0].holdMs).toBeCloseTo(2600)
+    expect(renderer.setCameraViews).not.toHaveBeenCalled()
+
+    act(() => {
+      vi.advanceTimersByTime(APPLY_DELAY_MS)
+    })
+    expect(renderer.setCameraViews).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
+  })
+
+  it('says the camera was raised once the terrain has loaded', () => {
+    add()
+    expect(screen.queryByText(/raised to see past terrain/)).toBeNull()
+
+    raised = true
+    act(() => cameraBuilt())
+
+    expect(screen.getByText(/raised to see past terrain/)).toBeTruthy()
   })
 })
