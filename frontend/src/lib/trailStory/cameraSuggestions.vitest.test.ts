@@ -170,7 +170,7 @@ describe('suggestCameraViews', () => {
 
     expect(ids(suggest(data)).sort()).toEqual(summits)
     // With a place left, the same bump is suggested.
-    expect(ids(suggest(route([below('P034', 4000, 2600), summit('P034'), bump])))).toEqual(['P034', 'highest'])
+    expect(ids(suggest(route([below('P034', 4000, 2600), summit('P034'), summit('P035'), bump])))).toEqual(['P034', 'P035', 'highest'])
   })
 
   it('keeps both a summit and a highest point more than 300 m from it', () => {
