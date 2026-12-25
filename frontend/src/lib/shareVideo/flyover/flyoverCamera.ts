@@ -141,7 +141,7 @@ export interface FlyoverCamera {
 /** Share of a sight line, from the camera, that is tested against the terrain. */
 const FLYOVER_SIGHT_REACH = 0.92
 /** Ground heights read between the moving point and the camera of a custom view. */
-const FLYOVER_VIEW_SIGHT_SAMPLES = 40
+const FLYOVER_VIEW_SIGHT_SAMPLES = 80
 /** A view shown this much (degrees) below its pitch counts as raised. */
 const FLYOVER_VIEW_RAISED_DEG = 1
 
