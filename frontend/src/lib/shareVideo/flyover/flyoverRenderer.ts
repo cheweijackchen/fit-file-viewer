@@ -216,7 +216,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       cameraBearingDeg,
     })
   }
-  /** Loads the terrain once per activity, then rebuilds the camera with it. The map is not touched. */
+  /** Loads the terrain once per activity, then rebuilds the camera with it, once. The map is not touched. */
   function ensureTerrain(): Promise<void> {
     // Flat: the camera stays at height 0 and nothing can hide the route; only contour figures need heights.
     if (exaggeration <= 0 && !(options.contourLines ?? false)) {
@@ -231,6 +231,10 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
     }
     terrainRequested = true
     return loading.then(({ sampler }) => {
+      // Every exported frame asks again: the camera that already has this terrain is not rebuilt.
+      if (elevation === sampler) {
+        return
+      }
       elevation = sampler
       if (exaggeration <= 0) {
         return
