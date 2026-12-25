@@ -308,6 +308,30 @@ export function buildStyle({
   } as StyleSpecification
 }
 
+/**
+ * Keeps the near plane where a map covering only the video frame has it. Returns how to undo that, or null when nothing
+ * was changed.
+ *
+ * MapLibre (5.22) puts the near plane at `height / 50` pixels whatever the field of view. The preview widens the view to
+ * cover the whole stage, which moves that plane several times farther from the camera and cuts away the terrain close to
+ * it. There is no public setting for it, so this uses the internal `map.transform`; without it the map is left as it is.
+ * The override freezes the far plane too: it has to be undone before the camera moves.
+ */
+export function overrideFrameNearPlane(transform: unknown, fovRad: number): (() => void) | null {
+  const t = transform as Partial<{
+    height: number;
+    farZ: number;
+    overrideNearFarZ: (nearZ: number, farZ: number) => void;
+    clearNearFarZOverride: () => void;
+  }> | undefined
+  if (fovRad <= MAP_VERTICAL_FOV_RAD || !t?.height || !t.farZ || typeof t.overrideNearFarZ !== 'function' || typeof t.clearNearFarZOverride !== 'function') {
+    return null
+  }
+  const nearZ = (t.height / 50) * (Math.tan(MAP_VERTICAL_FOV_RAD / 2) / Math.tan(fovRad / 2))
+  t.overrideNearFarZ(nearZ, t.farZ)
+  return () => t.clearNearFarZOverride?.()
+}
+
 function waitForLoad(map: MapLibreMap, timeoutMs: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
     const finish = () => {
@@ -420,6 +444,13 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
   })
   /** Where the last render put the camera. */
   let appliedCamera: JumpToOptions = {}
+  /** Set while the near plane is overridden (see overrideFrameNearPlane). */
+  let restoreNearPlane: (() => void) | null = null
+
+  function releaseNearPlane() {
+    restoreNearPlane?.()
+    restoreNearPlane = null
+  }
 
   function applyContourSizes() {
     if (!contoursAdded) {
@@ -571,7 +602,10 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
     // Applying the camera makes the sources look for substitutes, so earlier failures are dealt with here.
     errors.takeFailure()
     appliedCamera = options
+    // Both planes follow the camera again while it moves.
+    releaseNearPlane()
     map.jumpTo(options)
+    restoreNearPlane = overrideFrameNearPlane((map as unknown as { transform?: unknown; }).transform, fovRad)
     const nextAltitudeScale = lineWidthScale(pose.altitudeM, ground)
     if (nextAltitudeScale !== altitudeScale) {
       altitudeScale = nextAltitudeScale
@@ -727,6 +761,7 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
       height = nextHeight
       lineHeight = nextLineHeight
       if (resized) {
+        releaseNearPlane()
         pixelRatio = nextRatio
         container.style.width = `${width / pixelRatio}px`
         container.style.height = `${height / pixelRatio}px`
@@ -742,6 +777,7 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
         return
       }
       fovRad = next
+      releaseNearPlane()
       map.setVerticalFieldOfView((next * 180) / Math.PI)
     },
     groundAt,
