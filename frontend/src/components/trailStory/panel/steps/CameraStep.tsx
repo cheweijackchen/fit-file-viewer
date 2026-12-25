@@ -1,6 +1,7 @@
 'use client'
 
-import { SegmentedControl } from '@mantine/core'
+import { Button, SegmentedControl } from '@mantine/core'
+import { IconPlus } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { FLYOVER_FOLLOW_PITCH_RANGE, FLYOVER_PITCH } from '@/lib/shareVideo/flyover/constants'
 import type { FlyoverCameraDistance, FlyoverCameraMode } from '@/lib/shareVideo/types'
@@ -13,11 +14,20 @@ import { SettingsItem } from '../style/SettingsItem'
 const MODES: FlyoverCameraMode[] = ['auto', 'overhead']
 const DISTANCES: FlyoverCameraDistance[] = ['near', 'standard', 'far', 'extraFar']
 
-export function CameraStep() {
+interface Props {
+  /** No route, or a video is being made. */
+  addViewDisabled: boolean;
+  /** Brings up the camera view timeline; the time is picked there. */
+  onAddView: () => void;
+}
+
+export function CameraStep({ addViewDisabled, onAddView }: Props) {
   const t = useTranslations('trail-story.camera')
+  const tViews = useTranslations('trail-story.cameraViews')
   const cameraMode = useTrailStoryStore.use.cameraMode()
   const cameraDistance = useTrailStoryStore.use.cameraDistance()
   const cameraPitchDeg = useTrailStoryStore.use.cameraPitchDeg()
+  const viewCount = useTrailStoryStore.use.cameraViews().length
   const { updateSettings } = useTrailStoryActions()
   const overhead = cameraMode === 'overhead'
   // Overhead looks straight down whatever was picked; the pick comes back with 'auto'.
@@ -37,7 +47,30 @@ export function CameraStep() {
           onChange={value => updateSettings({ cameraMode: value as FlyoverCameraMode })}
         />
         <div className="text-xs leading-relaxed text-(--ts-muted)">{t(`notes.${cameraMode}`)}</div>
+        {overhead && viewCount > 0 && (
+          <div className="text-xs leading-relaxed text-(--ts-muted)">{tViews('kept', { count: viewCount })}</div>
+        )}
       </Field>
+      {!overhead && (
+        <Field label={tViews('tab')}>
+          <div className="text-xs leading-relaxed text-(--ts-muted)">{tViews('panelNote')}</div>
+          <Button
+            fullWidth
+            variant="default"
+            className="h-11! lg:h-9!"
+            disabled={addViewDisabled}
+            leftSection={(
+              <IconPlus
+                aria-hidden
+                size={16}
+              />
+            )}
+            onClick={onAddView}
+          >
+            {tViews('panelButton')}
+          </Button>
+        </Field>
+      )}
       <SettingsAccordion>
         <SettingsItem
           value="distance"

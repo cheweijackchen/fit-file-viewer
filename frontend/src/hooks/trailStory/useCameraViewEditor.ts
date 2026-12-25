@@ -174,14 +174,21 @@ export function useCameraViewEditor({ renderer, player, durationMs, timelinePart
     applyTimer.current = window.setTimeout(() => applyRef.current(), APPLY_DELAY_MS)
   }
 
-  const escape = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key === 'Escape' && selected) {
+  const handleKey = useEffectEvent((event: KeyboardEvent) => {
+    // A control that used the key itself has prevented the default.
+    if (!selected || event.defaultPrevented) {
+      return
+    }
+    if (event.key === 'Escape') {
       deselect()
+    } else if ((event.key === 'Delete' || event.key === 'Backspace') && !(event.target as HTMLElement).closest?.('input, textarea, [contenteditable]')) {
+      event.preventDefault()
+      remove(selected.id)
     }
   })
   useEffect(() => {
-    window.addEventListener('keydown', escape)
-    return () => window.removeEventListener('keydown', escape)
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
   }, [])
 
   // A new renderer already has the views; its timeline may differ, so nothing stays selected.

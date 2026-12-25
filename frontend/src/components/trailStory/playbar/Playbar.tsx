@@ -36,10 +36,13 @@ interface Props {
   onSeek: (tMs: number) => void;
   getTime: () => number;
   subscribeTime: (listener: (tMs: number) => void) => () => void;
+  /** Under the camera view timeline: the box around both draws the background, and the section strip would repeat it. */
+  docked?: boolean;
 }
 
 export function Playbar({
   className, data, durationMs, timelineParts, travelPacing, compact, isPlaying, disabled, onToggle, onSeek, getTime, subscribeTime,
+  docked = false,
 }: Props) {
   const t = useTranslations('trail-story.playbar')
   const inputRef = useRef<HTMLInputElement>(null)
@@ -76,7 +79,7 @@ export function Playbar({
   }
 
   return (
-    <div className={clsx('flex h-18 shrink-0 items-center gap-3 rounded-2xl px-3 lg:gap-4 lg:px-4', classes.bar, className)}>
+    <div className={clsx('flex shrink-0 items-center gap-2 px-3 lg:gap-4 lg:px-4', docked ? 'h-14' : ['h-18 rounded-2xl', classes.bar], className)}>
       <ActionIcon
         size={44}
         radius="xl"
@@ -87,11 +90,13 @@ export function Playbar({
         {isPlaying ? <IconPlayerPauseFilled size={20} /> : <IconPlayerPlayFilled size={20} />}
       </ActionIcon>
       <div className="flex min-w-0 flex-1 flex-col">
-        <PlaybarTimeline
-          sections={sections}
-          profile={profile}
-          subscribeTime={subscribeTime}
-        />
+        {!docked && (
+          <PlaybarTimeline
+            sections={sections}
+            profile={profile}
+            subscribeTime={subscribeTime}
+          />
+        )}
         <input
           ref={inputRef}
           type="range"

@@ -56,6 +56,7 @@ vi.mock('@/hooks/trailStory/useTrailStoryCapability', () => ({
 vi.mock('@/hooks/trailStory/useTrailStoryPlayer', () => ({
   useTrailStoryPlayer: () => ({
     exitView: mocks.exitView,
+    setAdjust: () => {},
     subscribeOrientation: () => () => {},
   }),
 }))

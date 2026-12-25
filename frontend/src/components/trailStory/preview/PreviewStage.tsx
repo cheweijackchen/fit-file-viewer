@@ -372,7 +372,7 @@ export function PreviewStage({
           text={sources.join(t('sourceSeparator'))}
           className={clsx(
             'absolute! right-2',
-            hasRoute ? 'bottom-[calc(var(--sheet-h,0px)+5.25rem)]' : 'bottom-[calc(var(--sheet-h,0px)+0.5rem)]',
+            hasRoute ? 'bottom-[calc(var(--sheet-h,0px)+var(--dock-h)+0.75rem)]' : 'bottom-[calc(var(--sheet-h,0px)+0.5rem)]',
           )}
         />
       )}

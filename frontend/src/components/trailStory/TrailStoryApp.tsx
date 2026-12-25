@@ -7,6 +7,7 @@ import { notifications } from '@mantine/notifications'
 import clsx from 'clsx'
 import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useCameraViewEditor } from '@/hooks/trailStory/useCameraViewEditor'
 import { useTrailStoryCapability } from '@/hooks/trailStory/useTrailStoryCapability'
 import { useTrailStoryExport } from '@/hooks/trailStory/useTrailStoryExport'
 import { useTrailStoryFullscreen } from '@/hooks/trailStory/useTrailStoryFullscreen'
@@ -30,7 +31,8 @@ import { MediaStep } from './panel/steps/MediaStep'
 import { RouteStep } from './panel/steps/RouteStep'
 import { StyleStep } from './panel/steps/StyleStep'
 import { TimeStep } from './panel/steps/TimeStep'
-import { Playbar } from './playbar/Playbar'
+import { CameraDock } from './playbar/camera/CameraDock'
+import { TIMELINE_TAB_ID } from './playbar/camera/TimelineTab'
 import { PreviewStage } from './preview/PreviewStage'
 import { StepNav } from './StepNav'
 import classes from './trailStory.module.scss'
@@ -59,7 +61,12 @@ export function TrailStoryApp() {
   const cameraMode = useTrailStoryStore.use.cameraMode()
   const cameraDistance = useTrailStoryStore.use.cameraDistance()
   const cameraPitchDeg = useTrailStoryStore.use.cameraPitchDeg()
-  const { setActiveStep, toggleStep, setInfoOpen, updateSettings, removeRoute } = useTrailStoryActions()
+  const timelineOpen = useTrailStoryStore.use.cameraTimelineOpen()
+  const {
+    setActiveStep, toggleStep, setInfoOpen, updateSettings, removeRoute, setCameraTimelineOpen, flashCameraTimeline,
+  } = useTrailStoryActions()
+  const [dockHeight, setDockHeight] = useState(72)
+  const [tabWidth, setTabWidth] = useState(0)
 
   const loader = useTrailStoryRouteLoader()
   const labels = useTrailStoryLabels()
@@ -92,6 +99,14 @@ export function TrailStoryApp() {
     disabled: making,
   })
 
+  const cameraViews = useCameraViewEditor({
+    renderer: data ? renderer : null,
+    player,
+    durationMs,
+    timelineParts,
+    onApplied: video.reset,
+  })
+
   // Narrow screens start with the panel closed, so it does not cover the upload guide.
   useEffect(() => {
     if (!window.matchMedia(DESKTOP_QUERY).matches && !useTrailStoryStore.getState().route) {
@@ -102,6 +117,24 @@ export function TrailStoryApp() {
   // On narrow screens the info sheet and the settings sheet share one place.
   const panelStep = isDesktop || !infoOpen ? activeStep : null
   const sheetOpen = !isDesktop && (infoOpen || panelStep !== null)
+  // The overhead camera takes no views; they stay for when it is left.
+  const overhead = cameraMode === 'overhead'
+  // A sheet leaves no room for the timeline.
+  const timelineShown = timelineOpen && !!data && !sheetOpen && !making && !overhead
+
+  useEffect(() => {
+    if (panelStep === 'camera' && isDesktop) {
+      setCameraTimelineOpen(true)
+    }
+  }, [panelStep, isDesktop, setCameraTimelineOpen])
+
+  // A view cannot be adjusted without its timeline in sight.
+  const dropSelection = useEffectEvent(() => cameraViews.deselect())
+  useEffect(() => {
+    if (!timelineShown) {
+      dropSelection()
+    }
+  }, [timelineShown])
 
   const leaveGuard = useTrailStoryLeaveGuard(making)
 
@@ -181,7 +214,40 @@ export function TrailStoryApp() {
     setActiveStep(null)
   }
 
+  function handleShowTimeline() {
+    if (!isDesktop) {
+      // The button goes away with the sheet; the focus goes on to the tab of the timeline.
+      document.getElementById(TIMELINE_TAB_ID)?.focus()
+      setActiveStep(null)
+      setInfoOpen(false)
+    }
+    flashCameraTimeline()
+  }
+
+  function handleToggleTimeline() {
+    if (!timelineShown && !isDesktop) {
+      setActiveStep(null)
+      setInfoOpen(false)
+    }
+    setCameraTimelineOpen(!timelineShown)
+  }
+
+  function handleTogglePlay() {
+    if (!player.isPlaying) {
+      cameraViews.deselect()
+    }
+    player.toggle()
+  }
+
+  function handleSeek(tMs: number) {
+    if (cameraViews.selected) {
+      cameraViews.deselect()
+    }
+    player.seek(tMs)
+  }
+
   function handleStart() {
+    cameraViews.deselect()
     // Draws the video's view one last time, before the exporter takes the map over.
     player.exitView()
     video.start()
@@ -235,7 +301,12 @@ export function TrailStoryApp() {
           />
         )
       case 'camera':
-        return <CameraStep />
+        return (
+          <CameraStep
+            addViewDisabled={!data || making}
+            onAddView={handleShowTimeline}
+          />
+        )
       case 'media':
         return <MediaStep />
       case 'export':
@@ -317,8 +388,8 @@ export function TrailStoryApp() {
         <div
           className={clsx(
             'relative flex min-h-0 min-w-0 flex-1',
-            // Leaves room for the floating playbar (72px and an 8px gap on both sides).
-            sheetOpen ? '[--sheet-h:min(380px,60%,100%_-_88px)]' : '[--sheet-h:0px]',
+            // Leaves room for the floating playbar (72px and an 8px gap on both sides) and the tab on it (28px).
+            sheetOpen ? '[--sheet-h:min(380px,60%,100%_-_116px)]' : '[--sheet-h:0px]',
           )}
         >
           {panelStep && (
@@ -354,16 +425,23 @@ export function TrailStoryApp() {
               controlsHidden={sheetOpen && !isFullscreen}
               subscribeOrientation={player.subscribeOrientation}
               isFullscreen={isFullscreen}
+              dockHeight={data ? dockHeight : undefined}
+              tabWidth={data && !overhead ? tabWidth : 0}
+              hasTrackball={timelineShown}
+              adjusting={!!cameraViews.selected}
               onToggleFullscreen={toggleFullscreen}
               onDismissGuide={handleDismissGuide}
               onCanvas={setCanvas}
               onLayout={setLayout}
-              onMoveView={player.moveView}
+              onMoveView={cameraViews.selected ? cameraViews.orbit : player.moveView}
               onExitView={player.exitView}
             />
             {data && (
-              <Playbar
+              <CameraDock
                 className="absolute inset-x-2 bottom-2 z-10 max-lg:bottom-[calc(var(--sheet-h)+0.5rem)]"
+                editor={cameraViews}
+                expanded={timelineShown}
+                tabHidden={overhead}
                 data={data}
                 durationMs={durationMs}
                 timelineParts={timelineParts}
@@ -373,8 +451,11 @@ export function TrailStoryApp() {
                 disabled={making || !renderer}
                 getTime={player.getTime}
                 subscribeTime={player.subscribeTime}
-                onToggle={player.toggle}
-                onSeek={player.seek}
+                onToggleExpanded={handleToggleTimeline}
+                onHeight={setDockHeight}
+                onTabWidth={setTabWidth}
+                onToggle={handleTogglePlay}
+                onSeek={handleSeek}
               />
             )}
             {data && !renderer && (
