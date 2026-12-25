@@ -11,6 +11,7 @@ import { createMapPool, type MapLease } from './flyoverMapPool'
 import type { FlyoverOverlayFactory } from './flyoverOverlay'
 import { withFrameWidth } from './flyoverOverlayKit'
 import type { FlyoverFramingRule } from './framing'
+import { publishMapNames } from './loadedMapNames'
 import { drawMapAttribution } from './mapAttribution'
 import { toCameraPose } from './mapCamera'
 import { buildMapLabels, contourMarks, loadOsmFeatures, type OsmFeature } from './mapLabelData'
@@ -168,6 +169,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       }
       return loading.then((loaded) => {
         features = loaded
+        publishMapNames(data.trackPoints, loaded)
       }, (error: unknown) => {
         console.error('Map names could not be loaded', error)
         features = []

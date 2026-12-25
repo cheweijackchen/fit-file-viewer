@@ -2,9 +2,12 @@
 
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
+import { useEffect, useRef } from 'react'
 import type { CameraViewEditor } from '@/hooks/trailStory/useCameraViewEditor'
+import type { ShareRenderData } from '@/lib/shareImage/types'
 import type { TrailElevationProfile } from '@/lib/trailStory/playbar'
 import classes from './CameraTimeline.module.scss'
+import { SuggestionMarks } from './SuggestionMarks'
 import { TimelineBlock } from './TimelineBlock'
 import type { useTimelineGestures } from './useTimelineGestures'
 
@@ -13,6 +16,7 @@ const CHAR_PX = 8
 
 interface Props {
   editor: CameraViewEditor;
+  data: ShareRenderData;
   gestures: ReturnType<typeof useTimelineGestures>;
   profile: TrailElevationProfile | null;
   contentWidth: number;
@@ -22,7 +26,7 @@ interface Props {
 }
 
 /** The track: the altitude profile, the parts that take no views, the turns and the views. */
-export function TimelineTrack({ editor, gestures, profile, contentWidth, viewWidth, compact }: Props) {
+export function TimelineTrack({ editor, data, gestures, profile, contentWidth, viewWidth, compact }: Props) {
   const t = useTranslations('trail-story.cameraViews')
   const { totalMs, travel, region, placed, ramps, selected } = editor
   const xAt = (ms: number) => (ms / totalMs) * contentWidth
@@ -60,11 +64,19 @@ export function TimelineTrack({ editor, gestures, profile, contentWidth, viewWid
         className: classes.rampOut,
       }]
   })
-  // On narrow screens the guidance stays within what is in sight at first.
-  const guideWidth = xAt(region.endMs - region.startMs)
+  const trackRef = useRef<HTMLDivElement>(null)
+  /** A suggestion was picked from the keyboard; its mark is gone, so the focus moves to the new view. */
+  const focusNext = useRef(false)
+  useEffect(() => {
+    if (focusNext.current && selected) {
+      focusNext.current = false
+      trackRef.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus()
+    }
+  })
 
   return (
     <div
+      ref={trackRef}
       className={clsx('relative h-16', classes.track)}
       {...gestures.scrubHandlers(false)}
       onClick={gestures.handleTrackClick}
@@ -105,6 +117,15 @@ export function TimelineTrack({ editor, gestures, profile, contentWidth, viewWid
           }}
         />
       ))}
+      {/* Before the views, which cover a mark where they meet. */}
+      <SuggestionMarks
+        editor={editor}
+        data={data}
+        contentWidth={contentWidth}
+        onPick={(keyboard) => {
+          focusNext.current = keyboard
+        }}
+      />
       {placed.map((view, i) => (
         <TimelineBlock
           key={view.id}
@@ -120,14 +141,12 @@ export function TimelineTrack({ editor, gestures, profile, contentWidth, viewWid
         />
       ))}
       {!placed.length && contentWidth > 0 && (
+        // Along the bottom, under the chips of the suggestions, and as wide as what is in sight at first.
         <div
-          className="pointer-events-none absolute inset-y-0 flex items-center justify-center text-center text-xs leading-snug font-medium lg:text-sm"
-          style={{
-            left: xAt(region.startMs),
-            width: compact ? Math.min(viewWidth - xAt(region.startMs), guideWidth) : guideWidth,
-          }}
+          className="pointer-events-none absolute bottom-0.5 left-0 flex justify-center text-xs font-medium whitespace-nowrap lg:text-sm"
+          style={{ width: compact ? viewWidth : contentWidth }}
         >
-          {t('guide')}
+          {t(compact ? 'guideCompact' : 'guide')}
         </div>
       )}
     </div>

@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useCameraViewEditor } from '@/hooks/trailStory/useCameraViewEditor'
 import type { VideoFrameRenderer } from '@/lib/shareVideo/types'
+import { cameraTravel, viewShareAt } from '@/lib/trailStory/cameraTimeline'
 import { createDemoTrailRoute } from '@/lib/trailStory/demoRoute'
 import { DEFAULT_TIMELINE_PARTS } from '@/lib/trailStory/settings'
 import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
@@ -46,6 +47,8 @@ function Harness() {
     player,
     durationMs: DURATION_MS,
     timelineParts: DEFAULT_TIMELINE_PARTS,
+    travelPacing: 'distance',
+    data: route.data,
     onApplied,
   })
   return (
@@ -147,5 +150,44 @@ describe('CameraDock', () => {
     }))
 
     expect(screen.getByText('1 won\'t fit')).toBeTruthy()
+  })
+
+  const suggestion = () => screen.queryByRole('button', { name: /^Suggested view: / })
+
+  it('marks the summit, hides it under its view and brings it back', () => {
+    // The demo route ends on 合歡山北峰; without loaded map names the Chinese name stays.
+    expect(suggestion()?.getAttribute('aria-label')).toContain('合歡山北峰')
+
+    fireEvent.click(suggestion()!)
+    expect(views()).toHaveLength(1)
+    expect(views()[0]).toMatchObject({
+      pitchDeg: 65,
+      distanceRatio: 1.5,
+      holdMs: 2000,
+    })
+    expect(selectedId()).toBe(views()[0].id)
+    expect(player.pause).toHaveBeenCalled()
+    expect(suggestion()).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(suggestion()).not.toBeNull()
+  })
+
+  it('takes what room there is when another view is close to the place', () => {
+    add()
+    const travel = cameraTravel(DURATION_MS, DEFAULT_TIMELINE_PARTS)
+    // The summit is reached at 30 s: a view ending half a second before leaves it only the last 1.5 s.
+    act(() => useTrailStoryStore.getState().actions.updateSettings({
+      cameraViews: [{
+        ...views()[0],
+        arrivalShare: viewShareAt(27_500, travel),
+      }],
+    }))
+
+    fireEvent.click(suggestion()!)
+
+    expect(views()).toHaveLength(2)
+    expect(views()[1].holdMs).toBeCloseTo(1500)
+    expect(views()[1].arrivalShare).toBeCloseTo(viewShareAt(30_500, travel))
   })
 })

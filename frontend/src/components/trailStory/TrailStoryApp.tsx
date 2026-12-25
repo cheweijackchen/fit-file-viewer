@@ -104,6 +104,8 @@ export function TrailStoryApp() {
     player,
     durationMs,
     timelineParts,
+    travelPacing,
+    data: data ?? null,
     onApplied: video.reset,
   })
 

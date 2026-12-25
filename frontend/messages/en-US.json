@@ -846,7 +846,11 @@
       "trackball": "Trackball: drag or use the arrow keys to turn the view",
       "panelNote": "Change the camera angle at a chosen time of the video. Pick the time on the timeline first.",
       "panelButton": "Add on timeline",
-      "kept": "{count, plural, one {# view is kept and applies again in Auto.} other {# views are kept and apply again in Auto.}}"
+      "kept": "{count, plural, one {# view is kept and applies again in Auto.} other {# views are kept and apply again in Auto.}}",
+      "guideCompact": "Press Add view to start",
+      "highest": "Highest point",
+      "suggestion": "Suggested view: {name} at {time}s, press to add",
+      "suggestionFull": "Suggested view: {name} at {time}s. No room: lengthen the video"
     },
     "media": {
       "title": "Coming soon",

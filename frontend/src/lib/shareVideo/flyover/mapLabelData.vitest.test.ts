@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildMapLabels, contourMarks, labelName, type OsmFeature } from './mapLabelData'
+import { buildMapLabels, contourMarks, labelName, type OsmFeature, englishPeakName } from './mapLabelData'
 
 /** Around 雪山 (built-in peak list: 24.3853, 121.2320). */
 const ROUTE = [
@@ -110,5 +110,26 @@ describe('contourMarks', () => {
 
   it('has nothing to write on flat ground', () => {
     expect(contourMarks(ROUTE, () => 3050, 200)).toEqual([])
+  })
+})
+
+describe('englishPeakName', () => {
+  const peak = (properties: Record<string, unknown>): OsmFeature => ({
+    layer: 'mountain_peak',
+    lng: 120.9572,
+    lat: 23.47,
+    properties: {
+      class: 'peak',
+      ...properties,
+    },
+  })
+
+  it('takes the English name of the OSM point at the summit', () => {
+    expect(englishPeakName('P001', [peak({ 'name:en': 'Yushan' })])).toBe('Yushan')
+  })
+
+  it('has none without loaded names or without a match', () => {
+    expect(englishPeakName('P001', [])).toBeNull()
+    expect(englishPeakName('P002', [peak({ 'name:en': 'Yushan' })])).toBeNull()
   })
 })

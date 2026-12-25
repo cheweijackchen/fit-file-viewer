@@ -1,9 +1,11 @@
 'use client'
 
 import { useEffect, useEffectEvent, useMemo, useRef } from 'react'
-import { cameraViewRamps, cameraViewRegion, type CameraOrbit, placeCameraViews, type TimeRange } from '@/lib/shareVideo/flyover/cameraViews'
-import type { StageView, VideoFrameRenderer } from '@/lib/shareVideo/types'
-import { cameraTravel, findViewSlot, retimeCameraView, viewShareAt } from '@/lib/trailStory/cameraTimeline'
+import type { ShareRenderData } from '@/lib/shareImage/types'
+import { cameraViewRamps, cameraViewRegion, type CameraOrbit, type CameraViewValues, placeCameraViews, type TimeRange } from '@/lib/shareVideo/flyover/cameraViews'
+import type { FlyoverTravelPacing, StageView, VideoFrameRenderer } from '@/lib/shareVideo/types'
+import { type CameraSuggestion, suggestCameraViews } from '@/lib/trailStory/cameraSuggestions'
+import { cameraTravel, findViewSlot, type ViewSlot, retimeCameraView, viewShareAt } from '@/lib/trailStory/cameraTimeline'
 import type { TrailStoryTimelineParts } from '@/lib/trailStory/settings'
 import { useTrailStoryActions, useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import type { useTrailStoryPlayer } from './useTrailStoryPlayer'
@@ -18,6 +20,9 @@ interface Params {
   player: Player;
   durationMs: number;
   timelineParts: TrailStoryTimelineParts;
+  travelPacing: FlyoverTravelPacing;
+  /** Of the route on screen; null without one. */
+  data: ShareRenderData | null;
   /** A changed view makes a finished video stale. */
   onApplied: () => void;
 }
@@ -26,7 +31,7 @@ interface Params {
  * Adding, selecting and adjusting the custom camera views. Every change is stored at once; while a gesture goes on
  * only the picture follows it, and the camera is rebuilt when it pauses. Call it once, at page level.
  */
-export function useCameraViewEditor({ renderer, player, durationMs, timelineParts, onApplied }: Params) {
+export function useCameraViewEditor({ renderer, player, durationMs, timelineParts, travelPacing, data, onApplied }: Params) {
   const views = useTrailStoryStore.use.cameraViews()
   const selectedId = useTrailStoryStore.use.selectedCameraViewId()
   const { updateSettings, selectCameraView } = useTrailStoryActions()
@@ -36,6 +41,18 @@ export function useCameraViewEditor({ renderer, player, durationMs, timelinePart
   const { placed, unplaced } = useMemo(() => placeCameraViews(views, travel), [views, travel])
   const ramps = useMemo(() => cameraViewRamps(placed, travel), [placed, travel])
   const selected = placed.find(view => view.id === selectedId) ?? null
+  const allSuggestions = useMemo(() => (data
+    ? suggestCameraViews({
+      data,
+      durationMs: totalMs,
+      timelineParts,
+      travelPacing,
+    })
+    : []), [data, totalMs, timelineParts, travelPacing])
+  // A place that has a view needs no suggestion; it comes back when the view goes.
+  const suggestions = useMemo(() => allSuggestions.filter(
+    suggestion => !placed.some(view => suggestion.arrivalMs >= view.startMs && suggestion.arrivalMs <= view.endMs),
+  ), [allSuggestions, placed])
   /** Terrain hides the moving point from the picked pitch, so the camera looks from higher up. */
   const raised = useMemo(() => {
     const view = placed.find(item => item.id === selectedId)
@@ -102,16 +119,9 @@ export function useCameraViewEditor({ renderer, player, durationMs, timelinePart
     selectCameraView(null)
   }
 
-  function add() {
-    const tMs = player.getTime()
-    const slot = findViewSlot(current(), region, tMs)
-    if (!renderer || (slot.kind !== 'here' && slot.kind !== 'nearby')) {
-      return
-    }
-    // A free view on screen is what the user means; panning is left out, a view always looks at the moving point.
-    const onScreen = (slot.kind === 'here' ? player.getView() : null) ?? renderer.viewAt?.(slot.startMs)
-    const values = onScreen && renderer.viewValuesAt?.(slot.startMs, onScreen)
-    if (!values) {
+  /** Stores a new view in `slot` and selects it; `values` as picked, or those of the camera given. */
+  function insert(slot: ViewSlot, values: CameraViewValues) {
+    if (slot.kind !== 'here' && slot.kind !== 'nearby') {
       return
     }
     const id = `view-${Date.now().toString(36)}-${stored().length}`
@@ -123,6 +133,25 @@ export function useCameraViewEditor({ renderer, player, durationMs, timelinePart
     }])
     apply()
     select(id)
+  }
+
+  function add() {
+    const slot = findViewSlot(current(), region, player.getTime())
+    if (!renderer || (slot.kind !== 'here' && slot.kind !== 'nearby')) {
+      return
+    }
+    // A free view on screen is what the user means; panning is left out, a view always looks at the moving point.
+    const onScreen = (slot.kind === 'here' ? player.getView() : null) ?? renderer.viewAt?.(slot.startMs)
+    const values = onScreen && renderer.viewValuesAt?.(slot.startMs, onScreen)
+    if (values) {
+      insert(slot, values)
+    }
+  }
+
+  function addSuggestion({ arrivalMs, view }: CameraSuggestion) {
+    if (renderer) {
+      insert(findViewSlot(current(), region, arrivalMs), view)
+    }
   }
 
   function remove(id: string) {
@@ -215,6 +244,8 @@ export function useCameraViewEditor({ renderer, player, durationMs, timelinePart
     select,
     deselect,
     add,
+    addSuggestion,
+    suggestions,
     remove,
     retime,
     orbit,

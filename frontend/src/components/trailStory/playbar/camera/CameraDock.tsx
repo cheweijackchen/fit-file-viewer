@@ -79,6 +79,7 @@ export function CameraDock({ className, editor, expanded, tabHidden, onToggleExp
         {expanded && (
           <CameraTimeline
             editor={editor}
+            data={data}
             compact={compact}
             isPlaying={playbar.isPlaying}
             profile={profile}

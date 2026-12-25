@@ -99,6 +99,24 @@ function normalizedName(name: string): string {
   return name.replace(/[\s()（）]/g, '').replace(/臺/g, '台')
 }
 
+type BuiltInPeak = (typeof Taiwan100MountainPeak)[keyof typeof Taiwan100MountainPeak]
+
+/** Whether an OSM point is the summit of one of the 100 peaks. */
+function isSameSummit(feature: OsmFeature, { coordinate, name: builtInName }: BuiltInPeak): boolean {
+  const name = text(feature.properties.name)
+  const away = metersBetween(coordinate, feature)
+  return away <= SAME_PEAK_M || (away <= SAME_NAME_PEAK_M && !!name && normalizedName(name) === normalizedName(builtInName))
+}
+
+const isPeakFeature = (f: OsmFeature) => f.layer === 'mountain_peak' && ['peak', 'volcano'].includes(String(f.properties.class))
+
+/** The English name of one of the 100 peaks in loaded map names, which only have it from OSM; null when not there. */
+export function englishPeakName(peakId: keyof typeof Taiwan100MountainPeak, features: readonly OsmFeature[]): string | null {
+  const peak = Taiwan100MountainPeak[peakId]
+  const match = features.find(f => isPeakFeature(f) && isSameSummit(f, peak))
+  return match ? labelName(match.properties, 'en') : null
+}
+
 interface Params {
   route: readonly LngLat[];
   features: readonly OsmFeature[];
@@ -125,30 +143,15 @@ export function buildMapLabels({ route, features, language, peaks, places }: Par
   }
 
   if (peaks) {
-    const osmPeaks = features.filter(f => f.layer === 'mountain_peak' && ['peak', 'volcano'].includes(String(f.properties.class)))
+    const osmPeaks = features.filter(isPeakFeature)
     const used = new Set<OsmFeature>()
     const builtIn = Object.values(Taiwan100MountainPeak)
     for (const peak of builtIn) {
       const { lat, lng } = peak.coordinate
-      const match = osmPeaks.find((f) => {
-        const away = metersBetween({
-          lat,
-          lng,
-        }, f)
-        const name = text(f.properties.name)
-        return away <= SAME_PEAK_M || (away <= SAME_NAME_PEAK_M && !!name && normalizedName(name) === normalizedName(peak.name))
-      })
+      const matches = osmPeaks.filter(f => isSameSummit(f, peak))
+      const match = matches[0]
       // Every OSM point of this summit, so that none shows up a second time.
-      for (const f of osmPeaks) {
-        const name = text(f.properties.name)
-        const away = metersBetween({
-          lat,
-          lng,
-        }, f)
-        if (away <= SAME_PEAK_M || (away <= SAME_NAME_PEAK_M && !!name && normalizedName(name) === normalizedName(peak.name))) {
-          used.add(f)
-        }
-      }
+      matches.forEach(f => used.add(f))
       // The built-in names are Chinese only; OSM has the English one.
       const english = language === 'en' && match ? labelName(match.properties, 'en') : null
       add({

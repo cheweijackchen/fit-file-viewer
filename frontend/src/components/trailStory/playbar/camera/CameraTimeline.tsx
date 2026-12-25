@@ -5,6 +5,7 @@ import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import { useRef } from 'react'
 import type { CameraViewEditor } from '@/hooks/trailStory/useCameraViewEditor'
+import type { ShareRenderData } from '@/lib/shareImage/types'
 import type { TrailElevationProfile } from '@/lib/trailStory/playbar'
 import { timelineTicks, timelineWidth } from '@/lib/trailStory/timelineScale'
 import classes from './CameraTimeline.module.scss'
@@ -17,6 +18,7 @@ const PAD_PX = 12
 
 interface Props {
   editor: CameraViewEditor;
+  data: ShareRenderData;
   compact: boolean;
   isPlaying: boolean;
   profile: TrailElevationProfile | null;
@@ -24,7 +26,7 @@ interface Props {
   onSeek: (tMs: number) => void;
 }
 
-export function CameraTimeline({ editor, compact, isPlaying, profile, subscribeTime, onSeek }: Props) {
+export function CameraTimeline({ editor, data, compact, isPlaying, profile, subscribeTime, onSeek }: Props) {
   const t = useTranslations('trail-story.cameraViews')
   const { totalMs, placed } = editor
   const { ref: sizeRef, width: scrollerWidth } = useElementSize()
@@ -99,6 +101,7 @@ export function CameraTimeline({ editor, compact, isPlaying, profile, subscribeT
             </div>
             <TimelineTrack
               editor={editor}
+              data={data}
               gestures={gestures}
               profile={profile}
               contentWidth={contentWidth}

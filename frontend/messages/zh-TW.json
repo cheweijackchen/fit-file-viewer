@@ -846,7 +846,11 @@
       "trackball": "軌跡球：拖曳或用方向鍵旋轉視角",
       "panelNote": "在影片的指定時間換鏡頭角度，先在時間軸上選時間。",
       "panelButton": "到時間軸加入",
-      "kept": "已加入的 {count} 個視角會保留，切回自動就會套用。"
+      "kept": "已加入的 {count} 個視角會保留，切回自動就會套用。",
+      "guideCompact": "按「加入視角」開始",
+      "highest": "最高點",
+      "suggestion": "建議視角：{name}，{time} 秒，按下加入",
+      "suggestionFull": "建議視角：{name}，{time} 秒。沒有空位，請把影片加長"
     },
     "media": {
       "title": "即將推出",

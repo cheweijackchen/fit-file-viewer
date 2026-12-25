@@ -141,3 +141,15 @@
 .tab:enabled:active {
   background: color-mix(in srgb, var(--mantine-color-gray-6) 90%, transparent);
 }
+
+/* Dashed and cyan: unlike the views and their turns, a suggestion is not part of the video. */
+.suggestionLine {
+  border-left: 2px dashed var(--mantine-color-cyan-3);
+  transform: translateX(-1px);
+}
+
+.suggestionChip {
+  color: var(--mantine-color-cyan-1);
+  background: color-mix(in srgb, var(--mantine-color-black) 80%, transparent);
+  border: 1px dashed var(--mantine-color-cyan-3);
+}
