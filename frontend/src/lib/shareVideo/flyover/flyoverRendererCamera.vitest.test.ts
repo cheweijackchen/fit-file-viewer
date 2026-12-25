@@ -119,3 +119,101 @@ describe('flyover renderer camera', () => {
     renderer.dispose?.()
   })
 })
+
+describe('flyover renderer custom views', () => {
+  const VIEW = {
+    id: 'a',
+    arrivalShare: 0.5,
+    holdMs: 2000,
+    bearingOffsetDeg: 90,
+    pitchDeg: 30,
+    distanceRatio: 1.5,
+  }
+
+  beforeEach(() => {
+    vi.mocked(createFlyoverMap).mockResolvedValue(handle)
+    vi.mocked(loadElevationSampler).mockResolvedValue(ELEVATION)
+  })
+  afterEach(() => {
+    vi.clearAllMocks()
+  })
+
+  function setup(options: Partial<ShareVideoOptions> = {}, data = makeOverlayTestData({
+    timeline: true,
+    heartRate: false,
+  })) {
+    return createFlyoverRenderer({
+      data,
+      options: {
+        ...RENDER_OPTIONS,
+        ...options,
+      },
+      size: OVERLAY_TEST_SIZE,
+    })
+  }
+
+  /** The middle of the hold of `VIEW`. */
+  const holdMs = (renderer: ReturnType<typeof setup>) => (renderer.cameraViewLayout?.().placed[0].startMs ?? 0) + 1000
+  const lastPitch = () => vi.mocked(handle.render).mock.lastCall?.[0].camera.pitchDeg
+
+  it('replaces the views in place, keeping the terrain and drawing nothing by itself', async () => {
+    const renderer = setup()
+    await renderer.prepareFrame?.(0)
+    vi.mocked(handle.render).mockClear()
+    vi.mocked(createFlyoverCamera).mockClear()
+    renderer.setCameraViews?.([VIEW])
+    expect(handle.render).not.toHaveBeenCalled()
+    expect(terrainBuilds()).toBe(1)
+    await renderer.prepareFrame?.(holdMs(renderer))
+    expect(lastPitch()).toBe(30)
+    expect(terrainBuilds()).toBe(1)
+    expect(loadElevationSampler).toHaveBeenCalledTimes(1)
+    expect(createFlyoverMap).toHaveBeenCalledTimes(1)
+    renderer.dispose?.()
+  })
+
+  it('shows the sky only while there are views to show', async () => {
+    const renderer = setup({ cameraViews: [VIEW] })
+    await renderer.prepareFrame?.(0)
+    expect(handle.setSky).toHaveBeenLastCalledWith(true)
+    renderer.setCameraViews?.([])
+    await renderer.prepareFrame?.(0)
+    expect(handle.setSky).toHaveBeenLastCalledWith(false)
+    renderer.dispose?.()
+  })
+
+  it('applies no views when overhead', async () => {
+    const renderer = setup({
+      cameraViews: [VIEW],
+      cameraMode: 'overhead',
+    })
+    await renderer.prepareFrame?.(15_000)
+    expect(renderer.cameraViewLayout?.().placed).toEqual([])
+    expect(lastPitch()).toBe(0)
+    expect(handle.setSky).toHaveBeenLastCalledWith(false)
+    renderer.dispose?.()
+  })
+
+  it('walks the path again for other views only', async () => {
+    const data = makeOverlayTestData({
+      timeline: true,
+      heartRate: false,
+    })
+    const renderer = setup({}, data)
+    const walk = () => renderer.preload?.({
+      size: {
+        width: 270,
+        height: 480,
+      },
+      signal: new AbortController().signal,
+      onProgress: () => undefined,
+    })
+    await walk()
+    await walk()
+    expect(createFlyoverMap).toHaveBeenCalledTimes(1)
+    renderer.setCameraViews?.([VIEW])
+    await walk()
+    expect(createFlyoverMap).toHaveBeenCalledTimes(2)
+    renderer.dispose?.()
+  })
+})

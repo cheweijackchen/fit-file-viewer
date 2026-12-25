@@ -1,3 +1,5 @@
+import type { CameraOrbit, CameraViewLayout, CameraViewValues, FlyoverCameraView } from './flyover/cameraViews'
+import type { FlyoverViewCamera } from './flyover/flyoverCamera'
 import type { VideoSize } from './videoSize'
 import type { ShareFonts, ShareLabels, ShareRenderData } from '../shareImage/types'
 
@@ -126,6 +128,8 @@ export interface ShareVideoOptions {
   travelPacing?: FlyoverTravelPacing;
   /** Flyover templates only; absent = 'auto'. */
   cameraMode?: FlyoverCameraMode;
+  /** Flyover templates only: custom camera views; absent = none. Later changes go through `setCameraViews`. */
+  cameraViews?: readonly FlyoverCameraView[];
   /** Flyover templates only; absent = 'satellite'. */
   baseMap?: FlyoverBaseMap;
   /** Flyover templates only: vertical stretch of the 3D terrain, 0 = flat; absent = 1.5. */
@@ -221,6 +225,13 @@ export interface VideoFrameRenderer {
    * `ctx` must be untransformed. Returns false while the map is not available yet (a placeholder was drawn).
    */
   drawStage?: (ctx: VideoContext2D, tMs: number, stage: VideoStage) => boolean;
+  /** Flyover only: replaces the custom camera views in place. Draws nothing; redraw on a later frame. */
+  setCameraViews?: (views: readonly FlyoverCameraView[]) => void;
+  /** Flyover only: where the views are on the timeline, and which do not fit this video. */
+  cameraViewLayout?: () => CameraViewLayout;
+  /** Flyover only: see `FlyoverCamera.viewValuesAt` and `viewCameraAt`. */
+  viewValuesAt?: (tMs: number, orbit: CameraOrbit, current?: CameraViewValues) => CameraViewValues | null;
+  viewCameraAt?: (tMs: number, views: readonly FlyoverCameraView[]) => FlyoverViewCamera | null;
   /** The video's own camera at `tMs`, as the starting point for a free `VideoStage.view`. */
   viewAt?: (tMs: number) => StageView;
   /** Releases resources held by the renderer (e.g. a WebGL map). The renderer may be drawn again afterwards. */

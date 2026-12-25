@@ -16,6 +16,8 @@ export interface TravelPacing {
   mode: FlyoverTravelPacing;
   /** Share (0..1) of the route flown after `tau` (0..1) of the travel time, with the speed ramps at both ends. */
   progressAt: (tau: number) => number;
+  /** The reverse: when (0..1 of the travel time) `progress` (0..1) is first reached, i.e. the start of a stop there. */
+  tauAt: (progress: number) => number;
   /**
    * Track segment at that moment, following the activity clock: it keeps moving on through a stop, where the progress
    * stands still. Null when pacing by distance (the segment then follows from the progress).
@@ -28,6 +30,28 @@ interface ClockedTrack {
   distance: number[];
   /** Activity seconds from the first point to every track point; never decreasing. */
   clock: number[];
+}
+
+/** Float noise of the interpolated distances, so that a stop still counts as reached. */
+const PROGRESS_EPSILON = 1e-9
+
+/** The first `tau` where the never decreasing `progressAt` gets to `progress`, by bisection. */
+function firstTauAt(progressAt: (tau: number) => number, progress: number): number {
+  const target = clamp01(progress) - PROGRESS_EPSILON
+  if (progressAt(0) >= target) {
+    return 0
+  }
+  let before = 0
+  let reached = 1
+  for (let i = 0; i < 40; i++) {
+    const middle = (before + reached) / 2
+    if (progressAt(middle) >= target) {
+      reached = middle
+    } else {
+      before = middle
+    }
+  }
+  return reached
 }
 
 /** Times of the points without one, spread by distance between the known neighbors (flat before / after them). */
@@ -100,6 +124,7 @@ export function createTravelPacing(
     return {
       mode: 'distance',
       progressAt: tau => travelProgress(tau),
+      tauAt: progress => firstTauAt(travelProgress, progress),
       positionAt: () => null,
     }
   }
@@ -126,15 +151,18 @@ export function createTravelPacing(
     }
   }
 
+  function progressAt(tau: number): number {
+    if (tau >= 1) {
+      return 1
+    }
+    const { index, local } = locate(tau)
+    return lerp(distance[index], distance[index + 1], local) / distance[last]
+  }
+
   return {
     mode,
-    progressAt(tau) {
-      if (tau >= 1) {
-        return 1
-      }
-      const { index, local } = locate(tau)
-      return lerp(distance[index], distance[index + 1], local) / distance[last]
-    },
+    progressAt,
+    tauAt: progress => firstTauAt(progressAt, progress),
     positionAt: locate,
   }
 }

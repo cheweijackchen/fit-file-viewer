@@ -90,6 +90,8 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
     width: size.width * THUMBNAIL_VIEW_SCALE,
     height: size.height * THUMBNAIL_VIEW_SCALE,
   }
+  /** Replaced in place by `setCameraViews`, so editing a view never rebuilds the renderer. */
+  let cameraViews = options.cameraViews ?? []
   const buildCamera = (terrain: ElevationSampler | null) => createFlyoverCamera(trackPoints, {
     durationMs: options.durationMs,
     cameraDistance: options.cameraDistance,
@@ -102,6 +104,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
     safeArea,
     terrainExaggeration: exaggeration,
     terrain,
+    views: cameraViews,
   })
   // Starts without terrain data (no occlusion avoidance); swapped for the full camera once the terrain is loaded.
   let camera = buildCamera(null)
@@ -131,10 +134,12 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
   // A template that lets the user pick the pitch always gets the sky: far away the horizon shows at the default pitch
   // too, as a black band. Without that setting the picture is left as it was. A flat map has no mountains to hide its
   // far edge, so it gets the sky as well.
-  const showSky = options.cameraMode !== 'overhead' && (options.cameraPitchDeg !== undefined || exaggeration <= 0)
+  const autoSky = options.cameraMode !== 'overhead' && (options.cameraPitchDeg !== undefined || exaggeration <= 0)
+  // A custom view tilts the camera towards the horizon too.
+  const showSky = () => autoSky || camera.views.placed.length > 0
   // Seen through the map where it leaves pixels partly transparent: the row on the horizon, between sky and ground,
   // which would otherwise show as a dark line.
-  const backdropColor = showSky ? FLYOVER_SKY['horizon-color'] : options.backgroundColors.dark
+  const backdropColor = () => (showSky() ? FLYOVER_SKY['horizon-color'] : options.backgroundColors.dark)
   const markerStyle = options.markerStyle ?? 'dot'
   const markerScale = options.markerScale ?? 1
 
@@ -283,7 +288,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
         route: routeLngLat,
         colors,
         routeStyle,
-        sky: showSky,
+        sky: showSky(),
         baseStyle: baseStyle(),
         terrainExaggeration: exaggeration,
         contours,
@@ -377,7 +382,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       base: options.baseRouteColors.image,
     } : colors)
     map.setRouteStyle(routeStyle)
-    map.setSky(showSky)
+    map.setSky(showSky())
     map.setTerrain(exaggeration)
     map.setContours(contours)
     // Only once there are names to draw instead.
@@ -518,7 +523,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
         height,
       })
       // The map canvas can have transparent gaps (tiles not loaded yet); never show the previous frame through them.
-      ctx.fillStyle = backdropColor
+      ctx.fillStyle = backdropColor()
       ctx.fillRect(0, 0, size.width, size.height)
       ctx.drawImage(handle.canvas, 0, 0, handle.canvas.width, handle.canvas.height, 0, 0, size.width, size.height)
       // A held picture is from another camera or terrain: the names would not sit on their places.
@@ -536,7 +541,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
     drawStage(ctx, tMs, stage) {
       const { width, height, view } = stage
       const handle = requestMap(width, height)
-      ctx.fillStyle = backdropColor
+      ctx.fillStyle = backdropColor()
       ctx.fillRect(0, 0, width, height)
       if (!handle) {
         inFrame(ctx, stage, () => {
@@ -593,6 +598,13 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       }
       return true
     },
+    setCameraViews(views) {
+      cameraViews = views
+      camera = buildCamera(terrain)
+    },
+    cameraViewLayout: () => camera.views,
+    viewValuesAt: (tMs, orbit, current) => camera.viewValuesAt(tMs, orbit, current),
+    viewCameraAt: (tMs, views) => camera.viewCameraAt(tMs, views),
     viewAt(tMs) {
       const { target, distanceM, bearingDeg, pitchDeg, aimOffsetDeg } = camera.frameAt(tMs).camera
       return {
@@ -616,7 +628,9 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       await ensureTerrain().catch(() => undefined)
       await ensureNames()
       throwIfAborted()
-      const path = `${options.durationMs}|${options.cameraDistance}|${options.cameraMode ?? 'auto'}|${followPitchDeg}|${JSON.stringify(options.flyoverParts ?? {})}|${pacing.mode}|${baseMap}|${exaggeration}|${contours}|${previewSize.width}x${previewSize.height}`
+      const path = `${options.durationMs}|${options.cameraDistance}|${options.cameraMode ?? 'auto'}|${followPitchDeg}|${JSON.stringify(options.flyoverParts ?? {})}|${pacing.mode}|${baseMap}|${exaggeration}|${contours}|${previewSize.width}x${previewSize.height}|${JSON.stringify(camera.views.placed)}`
+      // Views may be replaced during the walk, which has to stay on the path its key names.
+      const walkedCamera = camera
       const walked = preloadedPaths.get(data) ?? new Set<string>()
       preloadedPaths.set(data, walked)
       if (walked.has(path)) {
@@ -637,7 +651,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
         baseStyle: baseStyle(),
         terrainExaggeration: exaggeration,
         contours,
-        initial: camera.frameAt(0),
+        initial: walkedCamera.frameAt(0),
         width: previewSize.width,
         height: previewSize.height,
         lineHeight: toLineHeight(previewSize.height),
@@ -646,10 +660,10 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       const release = () => walker.dispose()
       signal.addEventListener('abort', release)
       try {
-        const stops = Math.ceil(camera.durationMs / FLYOVER_PRELOAD_STEP_MS) + 1
+        const stops = Math.ceil(walkedCamera.durationMs / FLYOVER_PRELOAD_STEP_MS) + 1
         for (let i = 0; i < stops; i++) {
           throwIfAborted()
-          walker.render(camera.frameAt(Math.min(camera.durationMs, i * FLYOVER_PRELOAD_STEP_MS)))
+          walker.render(walkedCamera.frameAt(Math.min(walkedCamera.durationMs, i * FLYOVER_PRELOAD_STEP_MS)))
           await walker.settle(FLYOVER_PRELOAD_POINT_TIMEOUT_MS)
           throwIfAborted()
           onProgress((i + 1) / stops)

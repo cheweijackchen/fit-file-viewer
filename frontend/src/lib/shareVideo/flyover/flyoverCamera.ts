@@ -1,4 +1,20 @@
 import {
+  blendCameraViews,
+  type CameraOrbit,
+  type CameraViewLayout,
+  cameraViewPresence,
+  cameraViewRamps,
+  type CameraViewValues,
+  CAMERA_VIEW_MIN_DISTANCE_RATIO,
+  CAMERA_VIEW_PITCH_MAX_DEG,
+  clampViewPitchDeg,
+  type FlyoverCameraView,
+  placeCameraViews,
+  sampleCameraViews,
+  viewsForMode,
+  wrapTurnDeg,
+} from './cameraViews'
+import {
   FLYOVER_BEARING_STEP_MS,
   FLYOVER_DEFAULT_CAMERA_DISTANCE,
   FLYOVER_DISTANCE_FACTORS,
@@ -85,6 +101,14 @@ export interface FlyoverCameraParams {
   terrainExaggeration?: number;
   /** Terrain heights for occlusion avoidance and aiming; absent = no avoidance (e.g. while the terrain is loading). */
   terrain?: ElevationSampler | null;
+  /** Custom views laid over the automatic camera during the travel; ignored by 'overhead'. */
+  views?: readonly FlyoverCameraView[];
+}
+
+/** The orbit of the video's camera at some moment, with a given list of custom views. */
+export interface FlyoverViewCamera extends CameraOrbit {
+  /** The pitch is over 1° below the picked one because terrain would hide the moving point or swallow the camera. */
+  raised: boolean;
 }
 
 export interface FlyoverCamera {
@@ -99,7 +123,27 @@ export interface FlyoverCamera {
   isClear: (from: { lng: number; lat: number; altitudeM: number; }, to: FlyoverGeoPoint, clearanceM: number) => boolean;
   /** Pure and deterministic: the same `tMs` always yields the same frame. */
   frameAt: (tMs: number) => FlyoverFrame;
+  /** Where the custom views ended up on the timeline, and which did not fit. Empty when 'overhead'. */
+  views: CameraViewLayout;
+  /**
+   * What a custom view must store to look like `orbit` at `tMs`, within the allowed ranges. Null when 'overhead'.
+   * Pass the stored pitch back when re-reading a view's own orbit, or a raised camera would be stored as picked, and
+   * the values being edited as `current`, so that half a turn keeps its direction.
+   */
+  viewValuesAt: (tMs: number, orbit: CameraOrbit, current?: CameraViewValues) => CameraViewValues | null;
+  /**
+   * The reverse, without rebuilding: what `frameAt(tMs)` would show if the views were `views`, terrain avoidance
+   * included. Cheap enough to call for every frame of a drag. Null when 'overhead'.
+   */
+  viewCameraAt: (tMs: number, views: readonly FlyoverCameraView[]) => FlyoverViewCamera | null;
 }
+
+/** Share of a sight line, from the camera, that is tested against the terrain. */
+const FLYOVER_SIGHT_REACH = 0.92
+/** Ground heights read between the moving point and the camera of a custom view. */
+const FLYOVER_VIEW_SIGHT_SAMPLES = 40
+/** A view shown this much (degrees) below its pitch counts as raised. */
+const FLYOVER_VIEW_RAISED_DEG = 1
 
 const TAN_HALF_V = Math.tan(MAP_VERTICAL_FOV_RAD / 2)
 const DEG = Math.PI / 180
@@ -448,9 +492,8 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
       return true
     }
     // Stop short of the end: the point itself sits on the ground.
-    const reach = 0.92
     for (let i = 1; i <= FLYOVER_OCCLUSION_RAY_SAMPLES; i++) {
-      const u = (i / FLYOVER_OCCLUSION_RAY_SAMPLES) * reach
+      const u = (i / FLYOVER_OCCLUSION_RAY_SAMPLES) * FLYOVER_SIGHT_REACH
       const height = terrain(lerp(from.lng, to.lng, u), lerp(from.lat, to.lat, u))
       if (height !== null && height + clearanceM > lerp(from.altitudeM, to.altM, u)) {
         return false
@@ -484,16 +527,22 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
   const pitchGridCount = Math.max(2, Math.ceil(travelMs / FLYOVER_OCCLUSION_GRID_MS) + 1)
   const pitchGridMs = travelMs / (pitchGridCount - 1)
   let pitchTable: number[] | null = null
+
+  /** Makes the pitches needed at each grid time start early and change smoothly. */
+  function settlePitch(required: readonly number[]): number[] {
+    const leadSamples = Math.max(1, Math.round((FLYOVER_OCCLUSION_LEAD_SECONDS * 1000) / pitchGridMs))
+    // Rate limit, round off the corners the limiter leaves, limit again (a second pass can only lower a little).
+    const limited = limitPitchRate(smoothGaussian(erodeMin(required, leadSamples), leadSamples / 3), pitchGridMs)
+    return limitPitchRate(smoothGaussian(limited, FLYOVER_PITCH_ROUND_SECONDS * 1000 / pitchGridMs), pitchGridMs)
+  }
+
   // Straight down nothing can hide the route, so overhead needs no avoidance.
   if (terrain && !overhead) {
     const required = Array.from({ length: pitchGridCount }, (_, i) => {
       const t = introEnd + (i * pitchGridMs)
       return requiredPitchAt(progressAt((t - introEnd) / travelMs) * totalM, bearingAt(t))
     })
-    const leadSamples = Math.max(1, Math.round((FLYOVER_OCCLUSION_LEAD_SECONDS * 1000) / pitchGridMs))
-    // Rate limit, round off the corners the limiter leaves, limit again (a second pass can only lower a little).
-    const limited = limitPitchRate(smoothGaussian(erodeMin(required, leadSamples), leadSamples / 3), pitchGridMs)
-    pitchTable = limitPitchRate(smoothGaussian(limited, FLYOVER_PITCH_ROUND_SECONDS * 1000 / pitchGridMs), pitchGridMs)
+    pitchTable = settlePitch(required)
   }
 
   function followPitchAt(tMs: number): number {
@@ -609,6 +658,180 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
     }
   }
 
+  // Custom views, laid over the automatic camera. They take its bearing as the route's heading (the same smoothed table),
+  // its look-at point and its aim; only the orbit is theirs.
+  const travel = {
+    startMs: introEnd,
+    endMs: travelEnd,
+  }
+
+  /** Where a list of views sits on the timeline, with the turns around them. */
+  function planViews(list: readonly FlyoverCameraView[]) {
+    const layout = placeCameraViews(viewsForMode(list, params.cameraMode), travel)
+    return {
+      layout,
+      ramps: cameraViewRamps(layout.placed, travel),
+    }
+  }
+  type ViewPlan = ReturnType<typeof planViews>
+
+  /** The camera at `tMs` with the views of `plan`, before any terrain avoidance of theirs. */
+  function viewedAt({ layout, ramps }: ViewPlan, tMs: number) {
+    const frame = baseFrameAt(tMs)
+    const sample = tMs >= introEnd && tMs < travelEnd ? sampleCameraViews(layout.placed, ramps, tMs) : null
+    return {
+      frame,
+      sample,
+      camera: sample
+        ? {
+          ...frame.camera,
+          ...blendCameraViews(sample, frame.camera, followDistanceM),
+        }
+        : frame.camera,
+    }
+  }
+
+  /**
+   * The sight test of the custom views: from which pitches `orbit` stays above the ground and sees `marker`. Unlike the
+   * automatic camera, the route before and after the moving point may be hidden. The clearance over the ground shrinks
+   * to nothing towards the marker, which sits on the ground itself, so level ground never hides it.
+   * The ground is read once along the line towards the camera, for every pitch up to that of `orbit`.
+   */
+  function viewSight(ground: ElevationSampler, orbit: FlyoverCameraState, marker: FlyoverGeoPoint): (pitchDeg: number) => boolean {
+    const poseAt = (pitchDeg: number) => toCameraPose({
+      ...orbit,
+      pitchDeg,
+      aimOffsetDeg: 0,
+    }, orbit.target.altM)
+    const farthest = poseAt(orbit.pitchDeg)
+    const heights = Array.from({ length: FLYOVER_VIEW_SIGHT_SAMPLES }, (_, i) => {
+      const share = (i + 1) / FLYOVER_VIEW_SIGHT_SAMPLES
+      return ground(lerp(marker.lng, farthest.lng, share), lerp(marker.lat, farthest.lat, share))
+    })
+    const farthestSin = Math.sin(orbit.pitchDeg * DEG)
+
+    return (pitchDeg) => {
+      const pose = poseAt(pitchDeg)
+      // How far out the camera is along that line, as a share of the farthest.
+      const reach = farthestSin > 0 ? Math.sin(pitchDeg * DEG) / farthestSin : 0
+      const blocked = heights.some((height, i) => {
+        // From the marker (0) to the camera (1); like `isClear`, the last stretch before the point is not tested.
+        const u = (i + 1) / FLYOVER_VIEW_SIGHT_SAMPLES / reach
+        return height !== null && u >= 1 - FLYOVER_SIGHT_REACH && u <= 1
+          && height + (FLYOVER_MARKER_CLEARANCE_M * u) > lerp(marker.altM, pose.altitudeM, u)
+      })
+      if (blocked) {
+        return false
+      }
+      const under = ground(pose.lng, pose.lat)
+      return under === null || pose.altitudeM > under + FLYOVER_OCCLUSION_CLEARANCE_M
+    }
+  }
+
+  /** The highest pitch the views may have at one time of the pitch grid; the ceiling of all views where none acts. */
+  function allowedViewPitch(ground: ElevationSampler, plan: ViewPlan, gridIndex: number): number {
+    const { frame, sample, camera } = viewedAt(plan, introEnd + (gridIndex * pitchGridMs))
+    if (!sample) {
+      return CAMERA_VIEW_PITCH_MAX_DEG
+    }
+    const sees = viewSight(ground, camera, sightPoint(frame.progress * totalM))
+    for (let pitch = camera.pitchDeg; pitch > 0; pitch -= FLYOVER_PITCH_SEARCH_STEP) {
+      if (sees(pitch)) {
+        return pitch < camera.pitchDeg ? pitch : CAMERA_VIEW_PITCH_MAX_DEG
+      }
+    }
+    return 0
+  }
+
+  /** The ceiling over grid times `from` to `to`, computed up front so the camera starts rising early. */
+  function viewCeiling(ground: ElevationSampler, plan: ViewPlan, from: number, to: number): number[] {
+    return settlePitch(Array.from({ length: to - from + 1 }, (_, i) => allowedViewPitch(ground, plan, from + i)))
+  }
+
+  /** The pitch shown: that of the views, brought down to the ceiling. `position` indexes into `ceiling`. */
+  function viewPitch({ sample, camera }: ReturnType<typeof viewedAt>, ceiling: readonly number[] | null, position: number): number {
+    if (!sample || !ceiling) {
+      return camera.pitchDeg
+    }
+    const excessDeg = camera.pitchDeg - sampleTable(ceiling, position)
+    // The smoothing leaves float noise below a ceiling that nothing lowered.
+    return excessDeg > 1e-6 ? camera.pitchDeg - (excessDeg * cameraViewPresence(sample)) : camera.pitchDeg
+  }
+
+  const plan = planViews(params.views ?? [])
+  const views = plan.layout
+
+  /**
+   * How far (in grid steps) a pitch of the grid can still change the ceiling at some time: the reach of the steps of
+   * `settlePitch`, so that a ceiling computed over that much on both sides equals the one over the whole travel.
+   */
+  function settleReach(): number {
+    const lead = Math.max(1, Math.round((FLYOVER_OCCLUSION_LEAD_SECONDS * 1000) / pitchGridMs))
+    const round = Math.ceil((FLYOVER_PITCH_ROUND_SECONDS * 3000) / pitchGridMs)
+    const rate = Math.ceil(CAMERA_VIEW_PITCH_MAX_DEG / (FLYOVER_MAX_PITCH_RATE_DEG_PER_SEC * (pitchGridMs / 1000)))
+    // Erosion and its smoothing, the rounding, and the rate limiter twice.
+    return (2 * lead) + round + (2 * rate) + 1
+  }
+
+  let viewedFrameAt = baseFrameAt
+  if (views.placed.length) {
+    const ceiling = terrain ? viewCeiling(terrain, plan, 0, pitchGridCount - 1) : null
+    viewedFrameAt = (tMs: number) => {
+      const viewed = viewedAt(plan, tMs)
+      if (!viewed.sample) {
+        return viewed.frame
+      }
+      return {
+        ...viewed.frame,
+        camera: {
+          ...viewed.camera,
+          pitchDeg: viewPitch(viewed, ceiling, (tMs - introEnd) / pitchGridMs),
+        },
+      }
+    }
+  }
+
+  function viewValuesAt(tMs: number, orbit: CameraOrbit, current?: CameraViewValues): CameraViewValues | null {
+    if (overhead) {
+      return null
+    }
+    const atMs = Math.min(travelEnd, Math.max(introEnd, tMs))
+    let bearingOffsetDeg = wrapTurnDeg(orbit.bearingDeg - bearingAt(atMs))
+    // Half a turn has two names: keep the one in use, which says which way the camera turns there.
+    if (current && Math.abs(Math.abs(bearingOffsetDeg) - 180) < 1e-6) {
+      bearingOffsetDeg = current.bearingOffsetDeg < 0 ? -180 : 180
+    }
+    return {
+      bearingOffsetDeg,
+      pitchDeg: clampViewPitchDeg(orbit.pitchDeg),
+      distanceRatio: Math.max(CAMERA_VIEW_MIN_DISTANCE_RATIO, orbit.distanceM / followDistanceM),
+    }
+  }
+
+  function viewCameraAt(tMs: number, list: readonly FlyoverCameraView[]): FlyoverViewCamera | null {
+    if (overhead) {
+      return null
+    }
+    const atMs = Math.min(durationMs, Math.max(0, tMs))
+    const candidate = planViews(list)
+    const viewed = viewedAt(candidate, atMs)
+    let { pitchDeg } = viewed.camera
+    if (viewed.sample && terrain) {
+      // The same steps as the built camera, over just the stretch that can matter here.
+      const position = (atMs - introEnd) / pitchGridMs
+      const reach = settleReach()
+      const from = Math.max(0, Math.floor(position) - reach)
+      const to = Math.min(pitchGridCount - 1, Math.ceil(position) + reach)
+      pitchDeg = viewPitch(viewed, viewCeiling(terrain, candidate, from, to), position - from)
+    }
+    return {
+      bearingDeg: viewed.camera.bearingDeg,
+      pitchDeg,
+      distanceM: viewed.camera.distanceM,
+      raised: viewed.camera.pitchDeg - pitchDeg > FLYOVER_VIEW_RAISED_DEG,
+    }
+  }
+
   // The moving point fades out while terrain hides it. Blocked / clear is sampled on a grid, then smoothed
   // so the opacity never flickers.
   const fadeCount = Math.max(2, Math.ceil(durationMs / FLYOVER_MARKER_FADE_GRID_MS) + 1)
@@ -616,12 +839,18 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
   let alphaTable: number[] | null = null
   if (terrain) {
     const blocked = Array.from({ length: fadeCount }, (_, i) => {
-      const frame = baseFrameAt(i * fadeGridMs)
+      const tMs = i * fadeGridMs
+      const frame = viewedFrameAt(tMs)
       if (overhead && frame.camera.pitchDeg === FLYOVER_PITCH.flat) {
         return 0
       }
+      const marker = sightPoint(frame.progress * totalM)
+      // Where a view acts, the point is judged as the ceiling of the views judges it.
+      if (views.placed.length && viewedAt(plan, tMs).sample) {
+        return viewSight(terrain, frame.camera, marker)(frame.camera.pitchDeg) ? 0 : 1
+      }
       const pose = toCameraPose(frame.camera, frame.camera.target.altM)
-      return isClear(pose, sightPoint(frame.progress * totalM), FLYOVER_MARKER_CLEARANCE_M) ? 0 : 1
+      return isClear(pose, marker, FLYOVER_MARKER_CLEARANCE_M) ? 0 : 1
     })
     const smoothed = smoothGaussian(blocked, (FLYOVER_MARKER_FADE_SIGMA_SECONDS * 1000) / fadeGridMs)
     alphaTable = smoothed.map(v => 1 - v)
@@ -630,7 +859,7 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
   function frameAt(rawMs: number): FlyoverFrame {
     const tMs = Math.min(durationMs, Math.max(0, Number.isFinite(rawMs) ? rawMs : 0))
     return {
-      ...baseFrameAt(tMs),
+      ...viewedFrameAt(tMs),
       markerAlpha: alphaTable ? sampleTable(alphaTable, tMs / fadeGridMs) : 1,
     }
   }
@@ -643,6 +872,9 @@ export function createFlyoverCamera(points: readonly FlyoverTrackPoint[], params
     followDistanceM,
     route,
     isClear,
-    frameAt 
+    frameAt,
+    views,
+    viewValuesAt,
+    viewCameraAt,
   }
 }
