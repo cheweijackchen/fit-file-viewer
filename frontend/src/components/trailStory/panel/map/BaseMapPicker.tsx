@@ -38,7 +38,7 @@ export function BaseMapPicker({ value, onChange }: Props) {
     <div
       role="group"
       aria-label={t('baseMap')}
-      className="grid grid-cols-3 gap-3"
+      className="grid grid-cols-[repeat(3,minmax(0,6rem))] gap-3"
     >
       {BASE_MAPS.map(id => (
         <UnstyledButton
