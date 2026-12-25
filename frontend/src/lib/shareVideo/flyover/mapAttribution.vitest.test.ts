@@ -4,7 +4,7 @@ import { planRibbonLayout } from './elevationRibbonMath'
 import { planOverlay } from './flyoverStatsLayout'
 import { createFlyoverStatsState } from './flyoverStatsState'
 import { computeHudLayout } from './hudLayout'
-import { drawMapAttribution, MAP_ATTRIBUTION_RESERVE, mapAttributionLines, planMapAttribution } from './mapAttribution'
+import { drawMapAttribution, MAP_ATTRIBUTION_RESERVE, mapAttributionText, planMapAttribution } from './mapAttribution'
 import { createRecordingContext, makeOverlayTestData, OVERLAY_TEST_OPTIONS, OVERLAY_TEST_SIZE } from './overlayTestContext'
 import { planPulseLayout } from './pulseLayout'
 import { STATS_LAYOUTS } from '../statsPosition'
@@ -12,37 +12,30 @@ import type { ShareVideoOptions, StatsArrangement } from '../types'
 
 const size = OVERLAY_TEST_SIZE
 
-describe('mapAttributionLines', () => {
-  it('credits the imagery, and the terrain only when it is drawn', () => {
-    const [imagery, terrain] = mapAttributionLines('satellite', true)
-    expect(imagery).toContain('Powered by Esri')
-    expect(imagery).toContain('Vantor')
-    expect(terrain).toBe('Terrain: Mapzen, USGS')
-    expect(mapAttributionLines('satellite', false)).toEqual([imagery])
+describe('mapAttributionText', () => {
+  it('credits only the data the satellite video uses', () => {
+    expect(mapAttributionText('satellite', false)).toBe('Esri, Vantor, Earthstar Geographics')
+    expect(mapAttributionText('satellite', true)).toBe('Esri, Vantor, Earthstar Geographics · Mapzen, USGS')
+    expect(mapAttributionText('satellite', false, true)).toBe('Esri, Vantor, Earthstar Geographics · © OpenStreetMap · © OpenMapTiles')
+    expect(mapAttributionText('satellite', true, true)).toBe('Esri, Vantor, Earthstar Geographics · © OpenStreetMap · © OpenMapTiles · Mapzen, USGS')
   })
 
-  it('credits OpenStreetMap, not Esri, on the standard map', () => {
-    const [imagery] = mapAttributionLines('standard', false)
-    expect(imagery).toContain('© OpenStreetMap contributors')
-    expect(imagery).toContain('OpenMapTiles')
-    expect(imagery).not.toContain('Esri')
+  it('credits OpenStreetMap once, and not Esri, on the standard map', () => {
+    expect(mapAttributionText('standard', false)).toBe('© OpenStreetMap · © OpenMapTiles')
+    expect(mapAttributionText('standard', true, true)).toBe('© OpenStreetMap · © OpenMapTiles · Mapzen, USGS')
   })
 })
 
 describe('drawMapAttribution', () => {
-  it('draws every line inside the reserved strip at the bottom', () => {
+  it('draws one line inside the reserved strip at the bottom', () => {
     const recording = createRecordingContext()
-    const lines = mapAttributionLines('satellite', true)
     drawMapAttribution(recording.ctx, 'satellite', true, OVERLAY_TEST_OPTIONS, size)
 
-    expect(recording.texts()).toEqual(lines)
-    const plan = planMapAttribution(size, lines.length)
+    expect(recording.texts()).toEqual([mapAttributionText('satellite', true)])
+    const plan = planMapAttribution(size)
     expect(plan.top).toBeGreaterThanOrEqual(size.height - MAP_ATTRIBUTION_RESERVE)
-    for (const call of recording.calls.filter(c => c.name === 'fillText')) {
-      const middle = call.args[2] as number
-      expect(middle - (plan.fontSize / 2)).toBeGreaterThanOrEqual(plan.top)
-      expect(middle + (plan.fontSize / 2)).toBeLessThanOrEqual(size.height)
-    }
+    expect(plan.middle - (plan.fontSize / 2)).toBeGreaterThanOrEqual(plan.top)
+    expect(plan.middle + (plan.fontSize / 2)).toBeLessThanOrEqual(size.height)
   })
 })
 
@@ -61,7 +54,7 @@ describe('the standard map backdrop', () => {
 
 /** The lowest thing each template draws (its title and top elements are far away); the bare flyover draws nothing. */
 describe('the attribution overlaps no template', () => {
-  const { top } = planMapAttribution(size, 2)
+  const { top } = planMapAttribution(size)
 
   it('flyoverHud: below the readouts', () => {
     const { readouts } = computeHudLayout(size)
@@ -111,15 +104,5 @@ describe('the attribution overlaps no template', () => {
     for (const stat of plan.stats) {
       expect(stat.valueBaseline).toBeLessThanOrEqual(top)
     }
-  })
-})
-
-describe('mapAttributionLines with names', () => {
-  it('credits OpenStreetMap over imagery, within two lines', () => {
-    const lines = mapAttributionLines('satellite', true, true)
-    expect(lines).toHaveLength(2)
-    expect(lines[1]).toContain('OpenStreetMap')
-    expect(mapAttributionLines('satellite', false, true)[1]).toContain('OpenStreetMap')
-    expect(mapAttributionLines('standard', true, true)).toEqual(mapAttributionLines('standard', true))
   })
 })

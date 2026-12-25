@@ -205,16 +205,17 @@ Trail Story 是一個獨立頁面，把走過的路線做成 3D 動畫影片並�
 
 ### 影片裡的圖資來源
 
-分享影片和 Trail Story 的每個 flyover 影格，最底部都有小字（`lib/shareVideo/flyover/mapAttribution.ts`）。標準地圖上墊半透明深色底。
+分享影片和 Trail Story 的每個 flyover 影格，最底部都有一行小字（`lib/shareVideo/flyover/mapAttribution.ts`），只列出影片有用到的圖資，用「·」隔開。標準地圖上墊半透明深色底。
 
 | 圖資 | 影片上的文字 | 依據 |
 |---|---|---|
-| 衛星影像 | Powered by Esri · Esri, Vantor, Earthstar Geographics, GIS User Community | [World_Imagery 服務的 copyrightText](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer?f=json)、[Esri 靜態地圖的標示要求](https://doc.arcgis.com/en/arcgis-online/reference/static-maps.htm) |
-| 標準地圖 | © OpenStreetMap contributors · © OpenMapTiles · OpenFreeMap | [OpenFreeMap](https://openfreemap.org/)、[OpenStreetMap](https://www.openstreetmap.org/copyright) |
-| 地名或山峰標記（衛星底圖，跟地形同一行） | Names: © OpenStreetMap, OpenMapTiles, OpenFreeMap | [OpenStreetMap](https://www.openstreetmap.org/copyright) |
-| 地形或等高線（開啟時） | Terrain: Mapzen, USGS | [Terrain Tiles 標示說明](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) |
+| 衛星影像 | Esri, Vantor, Earthstar Geographics | [World_Imagery 服務的 copyrightText](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer?f=json)、[Esri 靜態地圖的標示要求](https://doc.arcgis.com/en/arcgis-online/reference/static-maps.htm) |
+| 標準地圖 | © OpenStreetMap · © OpenMapTiles | [OpenFreeMap](https://openfreemap.org/)（可省略自己的名稱）、[OpenStreetMap 標示指引](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines) |
+| 地名或山峰標記（衛星底圖） | © OpenStreetMap · © OpenMapTiles | 同標準地圖 |
+| 地形或等高線（開啟時） | Mapzen, USGS | [Terrain Tiles 標示說明](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) |
 
-- **最底下 56px（短邊 1080 時）保留給這幾行字**；「空拍數據」的統計資訊往下拖時，最多停在這條線上方
+- **文字是縮短版**（使用者決定，減少佔用的空間）：Esri 的說明沒有提到影片能否縮短，因此保留主要來源名稱並全程顯示；完整來源寫在 info 面板
+- **最底下 32px（短邊 1080 時）保留給這行字**；「空拍數據」的統計資訊往下拖時，最多停在這條線上方
 - 輪播縮圖和沒有地圖的影片模板、分享圖片不加
 
 ### 輸出尺寸

@@ -132,7 +132,7 @@ beforeAll(() => {
 describe.each(Object.entries(CASES))('%s layout', (_name, layout) => {
   it.each(VIDEO_ASPECTS)('keeps its blocks inside a %s frame and apart from each other and the credits', (aspect) => {
     const size = FRAME_SIZES[aspect]
-    const credits = planMapAttribution(size, 2)
+    const credits = planMapAttribution(size)
     for (const language of ['en', 'zh'] as const) {
       for (const tMs of TIMES) {
         const areas = areasOf(layout, size, language, tMs)
