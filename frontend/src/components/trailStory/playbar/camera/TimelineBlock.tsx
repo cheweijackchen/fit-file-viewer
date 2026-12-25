@@ -8,8 +8,8 @@ import classes from './CameraTimeline.module.scss'
 
 /** A block narrower than this still gets this much to press on, and its handles start outside it. */
 const MIN_HIT_PX = 28
-/** From this width the seconds fit beside the number. */
-const SECONDS_WIDTH_PX = 58
+/** From this width the seconds fit between the handles: a two second view on a phone. */
+const SECONDS_WIDTH_PX = 44
 
 interface Props {
   id: string;
@@ -62,14 +62,15 @@ export function TimelineBlock({ id, index, left, width, range, totalMs, selected
     <div className={clsx(classes.view, selected && classes.selected)}>
       <div
         aria-hidden
-        className={clsx('pointer-events-none absolute inset-y-0.5 flex items-center justify-center gap-2 overflow-hidden rounded-md text-sm leading-none font-bold whitespace-nowrap', selected ? 'z-10' : 'z-2', classes.block)}
+        className={clsx('pointer-events-none absolute inset-y-0.5 flex flex-col items-center justify-center gap-1.5 overflow-hidden rounded-md text-sm leading-none font-bold whitespace-nowrap', selected ? 'z-10' : 'z-2', classes.block)}
         style={{
           left,
           width,
         }}
       >
         {width >= 10 && <span>{index}</span>}
-        {width >= SECONDS_WIDTH_PX && <span className="font-mono text-xs font-medium">{t('seconds', { value: hold })}</span>}
+        {/* Below the number: side by side, "1" and "2.0" read as 12.0. Not monospaced, which is too wide for a phone. */}
+        {width >= SECONDS_WIDTH_PX && <span className="text-xs leading-none font-medium tabular-nums">{t('seconds', { value: hold })}</span>}
       </div>
       <div
         role="button"
