@@ -1,6 +1,6 @@
 'use client'
 
-import { Tooltip, UnstyledButton } from '@mantine/core'
+import { Indicator, Tooltip, UnstyledButton } from '@mantine/core'
 import { IconChevronDown, IconChevronUp } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
@@ -52,14 +52,16 @@ export function TimelineTab({ expanded, count, unplaced, disabled, onToggle }: P
           aria-hidden
           size={16}
         />
-        {t('tab')}
-        {!expanded && count > 0 && (
-          <span
-            aria-hidden
-            data-testid="camera-views-dot"
-            className="ml-0.5 size-1.5 shrink-0 rounded-full bg-(--mantine-color-yellow-5)"
-          />
-        )}
+        {/* The dot floats on the text's corner and takes no width. */}
+        <Indicator
+          inline
+          color="yellow"
+          size={6}
+          zIndex={1}
+          disabled={expanded || count === 0}
+        >
+          {t('tab')}
+        </Indicator>
         {/* The space keeps the count apart from the tab text in the accessible name; flex drops it on screen. */}
         {' '}
         {count > 0 && <span className="sr-only">{t('tabCount', { count })}</span>}

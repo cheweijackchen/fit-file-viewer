@@ -15,7 +15,7 @@ function renderTab(expanded: boolean, count: number, unplaced = 0) {
   )
 }
 
-const dot = () => screen.queryByTestId('camera-views-dot')
+const dot = () => document.querySelector('.mantine-Indicator-indicator')
 
 describe('TimelineTab', () => {
   afterEach(cleanup)
@@ -23,7 +23,7 @@ describe('TimelineTab', () => {
   it('marks placed views with a dot while folded and gives screen readers the count', () => {
     renderTab(false, 2)
 
-    expect(dot()?.getAttribute('aria-hidden')).toBe('true')
+    expect(dot()).not.toBeNull()
     expect(screen.getByRole('button', { name: 'Camera views 2 views added' })).toBeTruthy()
   })
 
