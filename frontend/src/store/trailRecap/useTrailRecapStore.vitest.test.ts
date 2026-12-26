@@ -27,4 +27,35 @@ describe('useTrailRecapStore', () => {
     expect(state().route).toBeNull()
     expect(state().stage).toBe('upload')
   })
+
+  it('seeds the title and stats from the route', () => {
+    const route = createDemoTrailRoute('demo')
+    state().actions.setRoute(route)
+    expect(state().settings.titleText).toBe('demo')
+    expect(state().settings.statKeys).toContain('distance')
+    expect(state().settings.videoBackground).toBe('light')
+  })
+
+  it('opens and closes the preview of a template, keeping the choice', () => {
+    state().actions.setRoute(createDemoTrailRoute('demo'))
+    state().actions.openPreview('routeOnly')
+    expect(state().stage).toBe('preview')
+    state().actions.closePreview()
+    expect(state().stage).toBe('gallery')
+    expect(state().templateId).toBe('routeOnly')
+  })
+
+  it('merges setting changes and forgets them with a new route', () => {
+    state().actions.setRoute(createDemoTrailRoute('demo'))
+    state().actions.setFilter('video')
+    state().actions.selectTemplate('flyover')
+    state().actions.updateSettings({ showTitle: true })
+    expect(state().settings.showTitle).toBe(true)
+    expect(state().settings.titleText).toBe('demo')
+    state().actions.setRoute(createDemoTrailRoute('other'))
+    expect(state().settings.showTitle).toBe(false)
+    expect(state().settings.titleText).toBe('other')
+    expect(state().filter).toBe('all')
+    expect(state().templateId).toBeNull()
+  })
 })

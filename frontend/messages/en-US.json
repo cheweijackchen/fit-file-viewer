@@ -999,6 +999,29 @@
     },
     "route": {
       "change": "Change file"
+    },
+    "wall": {
+      "filterLabel": "Filter templates",
+      "filters": {
+        "all": "All",
+        "image": "Images",
+        "video": "Videos"
+      },
+      "kinds": {
+        "image": "Image",
+        "video": "Video",
+        "video3d": "3D video"
+      },
+      "mapFailed": "Map could not load",
+      "hidden": {
+        "elevation": "This route has no elevation data, so {count, plural, one {# template that needs it is} other {# templates that need it are}} hidden.",
+        "heartRate": "This route has no heart rate data, so {count, plural, one {# template that needs it is} other {# templates that need it are}} hidden.",
+        "both": "This route has no elevation or heart rate data, so {count, plural, one {# template that needs them is} other {# templates that need them are}} hidden.",
+        "other": "{count, plural, one {# template is} other {# templates are}} hidden because this route lacks the data."
+      }
+    },
+    "preview": {
+      "back": "Back to templates"
     }
   }
 }

@@ -4,7 +4,7 @@ import { Alert, SegmentedControl, Text } from '@mantine/core'
 import { useTranslations } from 'next-intl'
 import { type ReactNode, useMemo, useState } from 'react'
 import { getBackdropForText } from '@/lib/shareImage/color'
-import { getAvailableTemplates, getTemplateSize } from '@/lib/shareImage/templates'
+import { getAvailableTemplates, getShareRequirements, getTemplateSize } from '@/lib/shareImage/templates'
 import {
   SHARE_TEMPLATE_IDS,
   type ShareLabels,
@@ -27,8 +27,6 @@ import { ShareTemplateSlide } from './ShareTemplateSlide'
 import { ShareTextColorPicker } from './ShareTextColorPicker'
 import { ShareTitleControls } from './ShareTitleControls'
 
-const MIN_TRACK_POINTS = 2
-const MIN_ELEVATION_SAMPLES = 2
 const IMAGE_BACKGROUNDS: ImageBackgroundKind[] = ['transparent', 'photo']
 
 interface Props {
@@ -49,12 +47,7 @@ export function ImageSharePanel({ data, labels, settings, modeToggle, background
   const [selectedTemplate, setSelectedTemplate] = useState<ShareTemplateId | null>(null)
   const [backdrop, setBackdrop] = useState<PreviewBackdrop>('checker')
 
-  const availableTemplates = useMemo(() => getAvailableTemplates(SHARE_TEMPLATE_IDS, {
-    track: data.trackPoints.length >= MIN_TRACK_POINTS,
-    elevation: data.elevationSamples.length >= MIN_ELEVATION_SAMPLES,
-    distance: data.stats.distanceKm > 0,
-    stats: data.stats.distanceKm > 0 || data.stats.durationSec > 0,
-  }), [data])
+  const availableTemplates = useMemo(() => getAvailableTemplates(SHARE_TEMPLATE_IDS, getShareRequirements(data)), [data])
 
   const template = selectedTemplate && availableTemplates.includes(selectedTemplate)
     ? selectedTemplate

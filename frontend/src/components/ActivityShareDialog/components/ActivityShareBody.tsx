@@ -11,9 +11,10 @@ import {
   extractTrackPoints,
   extractTrackTimeline,
 } from '@/lib/shareImage/extract'
-import type { ShareLabels, ShareRenderData } from '@/lib/shareImage/types'
+import type { ShareRenderData } from '@/lib/shareImage/types'
 import { useFitDataStore } from '@/store/app/useFitDataStore'
 import { useBackgroundImage } from '../useBackgroundImage'
+import { useShareLabels } from '../useShareLabels'
 import { useShareSettings } from '../useShareSettings'
 import { ShareSheetSnapContext } from '../useShareSheetSnap'
 import { ImageSharePanel } from './ImageSharePanel'
@@ -58,18 +59,7 @@ export function ActivityShareBody({ onColorPickerOpenChange }: Props) {
 
   const settings = useShareSettings(data?.stats.activityName ?? '')
 
-  const labels = useMemo<ShareLabels>(() => ({
-    distance: t('labels.distance'),
-    ascent: t('labels.ascent'),
-    time: t('labels.time'),
-    avgPace: t('labels.avgPace'),
-    avgSpeed: t('labels.avgSpeed'),
-    avgHeartRate: t('labels.avgHeartRate'),
-    maxElevation: t('labels.maxElevation'),
-    pace: t('labels.pace'),
-    speed: t('labels.speed'),
-    heartRate: t('labels.heartRate'),
-  }), [t])
+  const labels = useShareLabels()
 
   if (!data) {
     return (

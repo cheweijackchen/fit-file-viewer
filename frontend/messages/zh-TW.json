@@ -999,6 +999,29 @@
     },
     "route": {
       "change": "換檔案"
+    },
+    "wall": {
+      "filterLabel": "篩選模板",
+      "filters": {
+        "all": "全部",
+        "image": "圖片",
+        "video": "影片"
+      },
+      "kinds": {
+        "image": "圖片",
+        "video": "影片",
+        "video3d": "3D 影片"
+      },
+      "mapFailed": "衛星圖沒有載入",
+      "hidden": {
+        "elevation": "這條路線沒有海拔資料，已收起需要它的 {count} 款模板。",
+        "heartRate": "這條路線沒有心率資料，已收起需要它的 {count} 款模板。",
+        "both": "這條路線沒有海拔與心率資料，已收起需要它們的 {count} 款模板。",
+        "other": "這條路線缺少資料，已收起 {count} 款模板。"
+      }
+    },
+    "preview": {
+      "back": "回到模板列表"
     }
   }
 }

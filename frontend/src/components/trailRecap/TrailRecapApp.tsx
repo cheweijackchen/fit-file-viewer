@@ -1,20 +1,23 @@
 'use client'
 
+import clsx from 'clsx'
 import { AppHeader } from '@/app/components/AppHeader'
 import { useTrailRecapStore } from '@/store/trailRecap/useTrailRecapStore'
-import { LoadedRoute } from './LoadedRoute'
+import { RouteWorkspace } from './RouteWorkspace'
 import { UploadStage } from './UploadStage'
 
 export function TrailRecapApp() {
   const route = useTrailRecapStore.use.route()
   const stage = useTrailRecapStore.use.stage()
+  const uploading = stage === 'upload' || !route
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    // After upload the page is one screen tall and the wall scrolls inside it.
+    <div className={clsx('flex flex-col', uploading ? 'min-h-dvh' : 'h-dvh overflow-hidden')}>
       <AppHeader />
-      {stage === 'upload' || !route
+      {uploading
         ? <UploadStage />
-        : <LoadedRoute route={route} />}
+        : <RouteWorkspace route={route} />}
     </div>
   )
 }
