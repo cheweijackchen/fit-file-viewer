@@ -4,9 +4,8 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import { getTranslations } from 'next-intl/server'
 import campBoots from '@/assets/camp-boots.webp'
+import { ISSUES_URL } from '@/constants/links'
 import AppLayout from '../../components/AppLayout'
-
-const ISSUES_URL = 'https://github.com/cheweijackchen/trail-kit/issues'
 
 const PARAGRAPHS = ['intro', 'origin', 'peaks', 'share', 'listening'] as const
 

@@ -1021,5 +1021,66 @@
       "body": "用起來卡卡的，或想到什麼好用的功能，都歡迎告訴我。",
       "button": "到 GitHub 留言"
     }
+  },
+  "tools": {
+    "title": "從出發前到下山後，都有工具陪你",
+    "intro": "不知道從哪個開始？看看哪個情境最像你現在的狀況。",
+    "jumpTo": "跳到分組",
+    "start": "開始使用",
+    "startLabel": "開始使用{tool}",
+    "closing": "有想要的工具嗎？",
+    "closingLink": "到 GitHub 告訴我",
+    "items": {
+      "hikingTrailPlanner": {
+        "title": "這條路線要排幾天？",
+        "summary": "把多天行程排好，先知道每天要走多久。",
+        "points": {
+          "first": "逐點選擇路點，排出每天的路線",
+          "second": "依自己的步速估算時間",
+          "third": "行程存在瀏覽器裡，隨時回來改"
+        },
+        "imageAlt": "多天行程中每天的路點與估算時間"
+      },
+      "trailMap": {
+        "title": "出發前，先看看地形",
+        "summary": "把 GPX 放上 3D 地圖，陡坡和稜線一眼就懂。",
+        "points": {
+          "first": "切換地形與衛星影像",
+          "second": "上傳 GPX 查看軌跡",
+          "third": "播放路線動畫"
+        },
+        "imageAlt": "衛星影像地圖上的登山軌跡"
+      },
+      "fitFileViewer": {
+        "title": "昨天那趟，到底有多硬？",
+        "summary": "打開手錶的紀錄，回頭看看身體和路線的變化。",
+        "points": {
+          "first": "心率區間與趨勢",
+          "second": "海拔變化",
+          "third": "GPS 軌跡"
+        },
+        "imageAlt": "一趟紀錄的數據、心率區間與軌跡地圖"
+      },
+      "peaksTracker": {
+        "title": "下一座，大家都還沒爬過的是？",
+        "summary": "記下爬過的百岳，約山友時有個依據。",
+        "points": {
+          "first": "在地圖和清單上勾選",
+          "second": "看看自己的完成進度",
+          "third": "分享成圖片給山友"
+        },
+        "imageAlt": "百岳完成進度清單與台灣地圖"
+      },
+      "trailStory": {
+        "title": "把整條路線飛一遍",
+        "summary": "把走過的路線做成 3D 動畫影片。",
+        "points": {
+          "first": "調整鏡頭與樣式",
+          "second": "加上這趟的數據",
+          "third": "輸出 MP4"
+        },
+        "imageAlt": "山行映像的樣式設定與影片預覽"
+      }
+    }
   }
 }

@@ -1021,5 +1021,66 @@
       "body": "If something feels clunky, or there's a tool you wish existed, I'd love to hear about it.",
       "button": "Open an issue on GitHub"
     }
+  },
+  "tools": {
+    "title": "A tool for every part of the hike",
+    "intro": "Not sure where to start? Pick the situation that sounds most like yours.",
+    "jumpTo": "Jump to a group",
+    "start": "Get started",
+    "startLabel": "Get started with {tool}",
+    "closing": "Wish there was a tool for something?",
+    "closingLink": "Tell me on GitHub",
+    "items": {
+      "hikingTrailPlanner": {
+        "title": "How many days will this trail take?",
+        "summary": "Lay out a multi-day trip and see how long each day will be.",
+        "points": {
+          "first": "Pick each day's route point by point",
+          "second": "Estimate times at your own pace",
+          "third": "Trips stay in your browser, ready to edit"
+        },
+        "imageAlt": "Waypoints and estimated times for each day of a multi-day trip"
+      },
+      "trailMap": {
+        "title": "See the terrain before you go",
+        "summary": "Put a GPX on a 3D map and spot the steep parts and ridgelines.",
+        "points": {
+          "first": "Switch between terrain and satellite",
+          "second": "Upload a GPX to view the track",
+          "third": "Play the route as an animation"
+        },
+        "imageAlt": "A hiking track on a satellite map"
+      },
+      "fitFileViewer": {
+        "title": "Just how hard was yesterday's hike?",
+        "summary": "Open the recording from your watch and see how you and the trail changed along the way.",
+        "points": {
+          "first": "Heart rate zones and trends",
+          "second": "Elevation changes",
+          "third": "GPS track"
+        },
+        "imageAlt": "Stats, heart rate zones and track map for one activity"
+      },
+      "peaksTracker": {
+        "title": "Which peak has nobody climbed yet?",
+        "summary": "Keep track of the 100 Peaks you've done, so planning with friends is easier.",
+        "points": {
+          "first": "Tick peaks off on the map or list",
+          "second": "See how far along you are",
+          "third": "Share your progress as an image"
+        },
+        "imageAlt": "100 Peaks progress list beside a map of Taiwan"
+      },
+      "trailStory": {
+        "title": "Fly over the whole route",
+        "summary": "Turn a route you've hiked into a 3D animated video.",
+        "points": {
+          "first": "Adjust the camera and style",
+          "second": "Add stats from your hike",
+          "third": "Export as MP4"
+        },
+        "imageAlt": "Trail Story style settings and video preview"
+      }
+    }
   }
 }
