@@ -3,9 +3,9 @@
 import { Button, Container, Text, Title } from '@mantine/core'
 import { IconArrowRight } from '@tabler/icons-react'
 import Image from 'next/image'
-import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import nanhuCirque from '@/assets/nanhu-cirque.webp'
+import { Link } from '@/i18n/navigation'
 
 export function LandingCTA() {
   const t = useTranslations('landing')
