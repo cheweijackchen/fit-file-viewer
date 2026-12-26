@@ -2,7 +2,7 @@ import { MantineProvider } from '@mantine/core'
 import type * as MantineHooks from '@mantine/hooks'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
-import { useMemo } from 'react'
+import { type ReactNode, useMemo } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDemoTrailRoute } from '@/lib/routeFile/demoRoute'
 import { loadShareFonts } from '@/lib/shareImage/resolveStyle'
@@ -14,6 +14,7 @@ import enUS from '../../../messages/en-US.json'
 import zhTW from '../../../messages/zh-TW.json'
 
 const view = vi.hoisted(() => ({ sideBySide: false }))
+const TRAIL_STORY_LINK = 'to Trail Story'
 
 vi.mock('@mantine/hooks', async importOriginal => ({
   ...await importOriginal<typeof MantineHooks>(),
@@ -38,8 +39,8 @@ vi.mock('./wall/TemplateWall', () => ({
 vi.mock('./editor/LiveVideo', () => ({ LiveVideo: () => null }))
 vi.mock('./editor/TemplatePager', () => ({ TemplatePager: () => null }))
 vi.mock('./editor/Playbar', () => ({ Playbar: () => null }))
-vi.mock('./editor/VideoSettings', () => ({ VideoSettings: () => null }))
-vi.mock('./editor/TrailStoryLink', () => ({ TrailStoryLink: () => null }))
+vi.mock('./editor/VideoSettings', () => ({ VideoSettings: ({ cameraFooter }: { cameraFooter?: ReactNode; }) => <>{cameraFooter}</> }))
+vi.mock('./editor/TrailStoryLink', () => ({ TrailStoryLink: () => <button type="button">{TRAIL_STORY_LINK}</button> }))
 vi.mock('./useTemplateRenderer', () => ({
   useTemplateRenderer: ({ templateId, title, fontsKey, labels }: Record<string, unknown>) => {
     // A new object for whatever would rebuild the real renderer.
@@ -185,6 +186,39 @@ describe('TrailRecapApp', () => {
       await click(button(preview.adjust))
       await back()
       expect(document.activeElement).toBe(button(preview.adjust))
+    })
+  })
+
+  describe('the settings button on desktops', () => {
+    it('stays once the video is made, with no other way back', async () => {
+      view.sideBySide = true
+      await renderApp()
+      await click(button(preview.make))
+      expect(queryButton(enUS['fit-file-viewer'].share.video.download)).not.toBeNull()
+      expect(screen.getAllByRole('button', { name: preview.adjust })).toHaveLength(1)
+      expect(queryButton('Adjust again')).toBeNull()
+      expect(queryButton(preview.finish)).toBeNull()
+      await click(button(preview.adjust))
+      await click(button(preview.done))
+      expect(document.activeElement).toBe(button(preview.adjust))
+    })
+  })
+
+  describe('the way to Trail Story', () => {
+    it.each([['phones', false], ['desktops', true]])('shows only among the settings on %s', async (_, sideBySide) => {
+      view.sideBySide = sideBySide
+      useTrailRecapStore.getState().actions.selectTemplate('flyover')
+      await renderApp()
+      if (!sideBySide) {
+        await click(button('pick'))
+        useTrailRecapStore.getState().actions.selectTemplate('flyover')
+        await settle()
+      }
+      expect(queryButton(TRAIL_STORY_LINK)).toBeNull()
+      await click(button(preview.adjust))
+      expect(queryButton(TRAIL_STORY_LINK)).not.toBeNull()
+      await click(button(preview.done))
+      expect(queryButton(TRAIL_STORY_LINK)).toBeNull()
     })
   })
 

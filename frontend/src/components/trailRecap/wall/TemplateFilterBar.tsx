@@ -4,7 +4,7 @@ import { Button } from '@mantine/core'
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import { filterTemplates, type TemplateFilter, type TrailRecapTemplateId } from '@/lib/trailRecap/templates'
-import { COMPACT_BUTTON } from './compactButton'
+import { COMPACT_BUTTON } from '../compactButton'
 import { FOCUS_RING } from '../focusRing'
 
 const FILTERS: TemplateFilter[] = ['all', 'image', 'video']

@@ -2,7 +2,7 @@
 
 import { Text } from '@mantine/core'
 import { useTranslations } from 'next-intl'
-import { useMemo } from 'react'
+import { type ReactNode, useMemo } from 'react'
 import { BackgroundControls } from '@/components/ActivityShareDialog/components/background/BackgroundControls'
 import { ShareColorPicker } from '@/components/ActivityShareDialog/components/ShareColorPicker'
 import { ShareOptionRow } from '@/components/ActivityShareDialog/components/ShareOptionRow'
@@ -30,11 +30,13 @@ interface Props {
   backgroundImage: BackgroundImageState;
   durationMs: number;
   statsBounds: StatsOffsetBounds | null;
+  /** Right below the camera distance, where the template offers it. */
+  cameraFooter?: ReactNode;
   onChange: (patch: Partial<TrailRecapSettings>) => void;
 }
 
 /** What each template offers follows from its definition. */
-export function VideoSettings({ template, data, labels, settings, backgroundImage, durationMs, statsBounds, onChange }: Props) {
+export function VideoSettings({ template, data, labels, settings, backgroundImage, durationMs, statsBounds, cameraFooter, onChange }: Props) {
   const t = useTranslations('fit-file-viewer.share')
   const availableStats = useMemo(() => getAvailableStatKeys(data.stats), [data])
 
@@ -102,6 +104,7 @@ export function VideoSettings({ template, data, labels, settings, backgroundImag
         template={template}
         settings={settings}
         statsBounds={statsBounds}
+        cameraFooter={cameraFooter}
         onChange={onChange}
       />
       <Text

@@ -116,6 +116,10 @@ export function TemplateEditor({
     return false
   })
 
+  const openAdjust = () => onAdjustingChange(true)
+  // Desktop has its own button beside the template name.
+  const actionsAdjust = sideBySide ? undefined : openAdjust
+
   const frame = getWallTemplateSize(templateId)
   const photoShown = !!photo && (imageId ? settings.imageBackground === 'photo' : !!video.template?.supportsBackground && settings.videoBackground === 'image')
   // On phones a drag changes the template unless the settings are open.
@@ -178,6 +182,10 @@ export function TemplateEditor({
           settings={settings}
           backgroundImage={backgroundImage}
           durationMs={video.durationMs}
+          // Trail Story has the map templates only.
+          cameraFooter={videoId && getTemplateKind(videoId) === 'video3d' && isTrailStoryTemplateId(videoId)
+            ? <TrailStoryLink templateId={videoId} />
+            : undefined}
           statsBounds={video.statsBounds}
           onChange={(patch) => {
             updateSettings(patch)
@@ -191,7 +199,7 @@ export function TemplateEditor({
       ? (
         <ImageActions
           output={image}
-          onAdjust={() => onAdjustingChange(true)}
+          onAdjust={actionsAdjust}
         />
       )
       : (
@@ -203,14 +211,11 @@ export function TemplateEditor({
               video.make()
             },
           }}
-          // Trail Story has the map templates only.
-          footer={videoId && getTemplateKind(videoId) === 'video3d' && isTrailStoryTemplateId(videoId)
-            ? <TrailStoryLink templateId={videoId} />
-            : undefined}
-          onAdjust={() => onAdjustingChange(true)}
+          onAdjust={actionsAdjust}
           onFinish={sideBySide ? undefined : onClose}
         />
       ),
+    onAdjust: openAdjust,
     onAdjustDone: () => onAdjustingChange(false),
   }
 

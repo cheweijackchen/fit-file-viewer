@@ -1,7 +1,9 @@
 'use client'
 
-import { Title } from '@mantine/core'
+import { Button, Title } from '@mantine/core'
+import { IconAdjustmentsHorizontal } from '@tabler/icons-react'
 import clsx from 'clsx'
+import { useTranslations } from 'next-intl'
 import { useRef } from 'react'
 import { isVideoTemplateId } from '@/lib/trailRecap/templates'
 import { ActionArea } from './ActionArea'
@@ -9,13 +11,16 @@ import { ColumnPreview } from './ColumnPreview'
 import type { EditorLayoutProps } from './layoutProps'
 import { SettingsPanel } from './SettingsPanel'
 import { useReturnToAdjust } from './useKeepFocus'
+import { COMPACT_BUTTON } from '../compactButton'
+import { FOCUS_RING } from '../focusRing'
 
 /**
  * Desktop: the column beside the template wall. While adjusting, picture and settings stand side by side if the
  * column (not the window) is wide enough, else the settings go below. The picture keeps its place in the tree, so
  * switching does not start it anew.
  */
-export function ColumnLayout({ view, templateId, templateName, live, playbar, settings, actions, onAdjustDone }: EditorLayoutProps) {
+export function ColumnLayout({ view, templateId, templateName, live, playbar, settings, actions, onAdjust, onAdjustDone }: EditorLayoutProps) {
+  const t = useTranslations('trail-recap.preview')
   const adjusting = view === 'adjust'
   const rootRef = useRef<HTMLElement>(null)
   useReturnToAdjust(rootRef, view)
@@ -41,12 +46,30 @@ export function ColumnLayout({ view, templateId, templateName, live, playbar, se
           {playbar && <div className="shrink-0">{playbar}</div>}
           {!adjusting && (
             <div className="flex shrink-0 flex-col gap-3">
-              <Title
-                order={2}
-                className="truncate text-center text-base!"
-              >
-                {templateName}
-              </Title>
+              <div className="flex items-center justify-between gap-3">
+                <Title
+                  order={2}
+                  className="min-w-0 truncate! text-base!"
+                >
+                  {templateName}
+                </Title>
+                {/* Kept while making, so the row does not change its height. */}
+                <Button
+                  data-opens-adjust
+                  variant="default"
+                  disabled={view === 'making'}
+                  className={clsx(COMPACT_BUTTON, FOCUS_RING, 'shrink-0 px-3!', view === 'making' && 'invisible')}
+                  leftSection={(
+                    <IconAdjustmentsHorizontal
+                      aria-hidden
+                      size={18}
+                    />
+                  )}
+                  onClick={onAdjust}
+                >
+                  {t('adjust')}
+                </Button>
+              </div>
               <ActionArea view={view}>{actions}</ActionArea>
             </div>
           )}

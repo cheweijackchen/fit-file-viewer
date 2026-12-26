@@ -13,6 +13,8 @@ export interface EditorLayoutProps {
   /** Null for images and while making. */
   playbar: ReactNode;
   settings: ReactNode;
+  /** The main actions; on phones also the button that opens the settings. */
   actions: ReactNode;
+  onAdjust: () => void;
   onAdjustDone: () => void;
 }

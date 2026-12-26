@@ -11,15 +11,14 @@ const ICON_SIZE = 18
 
 interface Props {
   output: VideoOutput;
-  onAdjust: () => void;
-  /** Leaves the finished video (phones); absent = offers the settings instead. */
+  /** Opens the settings; absent = the layout has its own button (desktop). */
+  onAdjust?: () => void;
+  /** Leaves the finished video (phones). */
   onFinish?: () => void;
-  /** Below the buttons while nothing is being made, e.g. a link to another tool. */
-  footer?: React.ReactNode;
 }
 
-/** Adjust and make the video, follow or cancel it, then download or share it. */
-export function VideoActions({ output, onAdjust, onFinish, footer }: Props) {
+/** Make the video, follow or cancel it, then download or share it. */
+export function VideoActions({ output, onAdjust, onFinish }: Props) {
   const t = useTranslations('trail-recap.preview')
   const tShare = useTranslations('fit-file-viewer.share')
   const { template, capability, making, done } = output
@@ -43,16 +42,6 @@ export function VideoActions({ output, onAdjust, onFinish, footer }: Props) {
     )
   }
 
-  const adjustButton = (
-    <ActionButton
-      opensAdjust
-      icon={<IconAdjustmentsHorizontal size={ICON_SIZE} />}
-      onClick={onAdjust}
-    >
-      {t(done ? 'backToAdjust' : 'adjust')}
-    </ActionButton>
-  )
-
   if (done) {
     return (
       <div className="flex w-full flex-wrap gap-2">
@@ -71,24 +60,29 @@ export function VideoActions({ output, onAdjust, onFinish, footer }: Props) {
             {tShare('systemShare')}
           </ActionButton>
         )}
-        {onFinish
-          ? (
-            <ActionButton
-              icon={<IconCheck size={ICON_SIZE} />}
-              onClick={onFinish}
-            >
-              {t('finish')}
-            </ActionButton>
-          )
-          : adjustButton}
-        {footer}
+        {onFinish && (
+          <ActionButton
+            icon={<IconCheck size={ICON_SIZE} />}
+            onClick={onFinish}
+          >
+            {t('finish')}
+          </ActionButton>
+        )}
       </div>
     )
   }
 
   return (
     <div className="flex w-full flex-wrap gap-2">
-      {adjustButton}
+      {onAdjust && (
+        <ActionButton
+          opensAdjust
+          icon={<IconAdjustmentsHorizontal size={ICON_SIZE} />}
+          onClick={onAdjust}
+        >
+          {t('adjust')}
+        </ActionButton>
+      )}
       <ActionButton
         primary
         icon={<IconMovie size={ICON_SIZE} />}
@@ -103,7 +97,6 @@ export function VideoActions({ output, onAdjust, onFinish, footer }: Props) {
           template={template}
         />
       )}
-      {footer}
     </div>
   )
 }

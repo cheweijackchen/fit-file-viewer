@@ -39,17 +39,18 @@ export function TrailStoryLink({ templateId }: Props) {
   return (
     <>
       <Button
-        variant="subtle"
+        variant="transparent"
         color="gray"
+        size="xs"
         rightSection={(
           <IconArrowRight
             aria-hidden
             size={16}
           />
         )}
-        // The label may wrap on narrow columns rather than be cut off.
-        className={clsx('h-auto! min-h-11 basis-full px-2! font-normal! text-(--mantine-color-gray-7)! dark:text-(--mantine-color-dark-1)!', FOCUS_RING)}
-        classNames={{ label: 'whitespace-normal text-center' }}
+        // The label may wrap on narrow panels rather than be cut off.
+        className={clsx('h-auto! min-h-11 max-w-full px-0! font-normal! text-(--mantine-color-gray-7)! hover:text-(--mantine-color-text)! dark:text-(--mantine-color-dark-1)! dark:hover:text-(--mantine-color-white)!', FOCUS_RING)}
+        classNames={{ label: 'whitespace-normal text-left' }}
         onClick={existingRoute ? confirm.open : open}
       >
         {t('link')}

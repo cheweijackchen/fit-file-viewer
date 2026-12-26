@@ -9,23 +9,26 @@ const ICON_SIZE = 18
 
 interface Props {
   output: ImageOutput;
-  onAdjust: () => void;
+  /** Opens the settings; absent = the layout has its own button (desktop). */
+  onAdjust?: () => void;
 }
 
-/** Adjust the image, then download, share or copy it. */
+/** Download, share or copy the image. */
 export function ImageActions({ output, onAdjust }: Props) {
   const t = useTranslations('trail-recap.preview')
   const tShare = useTranslations('fit-file-viewer.share')
 
   return (
     <div className="flex w-full flex-wrap gap-2">
-      <ActionButton
-        opensAdjust
-        icon={<IconAdjustmentsHorizontal size={ICON_SIZE} />}
-        onClick={onAdjust}
-      >
-        {t('adjust')}
-      </ActionButton>
+      {onAdjust && (
+        <ActionButton
+          opensAdjust
+          icon={<IconAdjustmentsHorizontal size={ICON_SIZE} />}
+          onClick={onAdjust}
+        >
+          {t('adjust')}
+        </ActionButton>
+      )}
       <ActionButton
         primary
         icon={<IconDownload size={ICON_SIZE} />}

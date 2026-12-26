@@ -6,7 +6,7 @@ import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import type { TrailRoute } from '@/lib/routeFile/buildRoute'
 import { buildStatSegments } from '@/lib/shareImage/summary'
-import { COMPACT_BUTTON } from './compactButton'
+import { COMPACT_BUTTON } from '../compactButton'
 import { FOCUS_RING } from '../focusRing'
 
 interface Props {
