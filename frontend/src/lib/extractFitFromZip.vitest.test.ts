@@ -139,6 +139,43 @@ describe('extractFitFromZip', () => {
     expect(() => extractFitFromZip(forged)).toThrow(ZipUnreadableError)
   })
 
+  it.each([
+    ['with a declared size', false],
+    ['with a data descriptor', true],
+  ])('stops reading junk after the final deflate block (%s)', (_, descriptor) => {
+    // One empty final block, then padding up to the upload limit that never produces output.
+    const compressed = new Uint8Array(MAX_FILE_SIZE_IN_BYTES - 1024)
+    compressed.set([3, 0])
+    const zip = buildZip('junk.fit', compressed, 1000)
+    if (descriptor) {
+      const view = new DataView(zip.buffer)
+      view.setUint16(6, 8, true)
+      view.setUint32(18, 0, true)
+      view.setUint32(22, 0, true)
+    }
+    const start = performance.now()
+    expect(() => extractFitFromZip(zip)).toThrow(expect.objectContaining({
+      name: 'ZipUnreadableError',
+      cause: expect.objectContaining({ message: expect.stringContaining('stopped producing output') }),
+    }))
+    expect(performance.now() - start).toBeLessThan(1000)
+  })
+
+  it('extracts an incompressible entry of exactly the size limit', () => {
+    let seed = 1
+    const payload = new Uint8Array(MAX_FILE_SIZE_IN_BYTES).map(() => {
+      seed = (seed * 48271) % 2147483647
+      return seed >> 8
+    })
+    const zip = fflate.zipSync({
+      'readme.txt': payload.subarray(0, 2 * 1024 * 1024),
+      'big.fit': payload,
+    }, { level: 1 })
+    const { data } = extractFitFromZip(zip)
+    expect(data).toHaveLength(MAX_FILE_SIZE_IN_BYTES)
+    expect(data[data.length - 1]).toBe(payload[payload.length - 1])
+  })
+
   it('extracts the .fit content and file name', () => {
     const zip = fflate.zipSync({ 'activity.fit': bytes(1, 2, 3, 4) })
     const result = extractFitFromZip(zip)

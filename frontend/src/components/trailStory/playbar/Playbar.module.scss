@@ -1,0 +1,71 @@
+@function white($percent) {
+  @return color-mix(in srgb, var(--mantine-color-white) $percent, transparent);
+}
+
+/* Dark glass over the map in both color schemes; light glass clear enough to see through is unreadable. */
+.bar {
+  --ts-muted: #{white(80%)};
+  --ts-inset: #{white(18%)};
+  --ts-unplayed: #{white(40%)};
+  --ts-ridge: #{white(90%)};
+  --ts-soft: color-mix(in srgb, var(--mantine-color-yellow-6) 35%, transparent);
+
+  color: var(--mantine-color-white);
+  background: color-mix(in srgb, var(--mantine-color-black) 40%, transparent);
+  border: 1px solid #{white(20%)};
+  backdrop-filter: blur(2px);
+}
+
+.block {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--ts-muted);
+  background: linear-gradient(to right, var(--ts-soft) calc(var(--fill, 0) * 100%), var(--ts-inset) calc(var(--fill, 0) * 100%));
+}
+
+.played {
+  transform-origin: left;
+  transform: scaleX(var(--fill, 0));
+}
+
+.range {
+  --progress: 0%;
+
+  appearance: none;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  cursor: pointer;
+  background: linear-gradient(to right, var(--mantine-color-yellow-5) var(--progress), var(--ts-unplayed) var(--progress)) center / 100% 4px no-repeat;
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  &::-webkit-slider-thumb {
+    appearance: none;
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--mantine-color-yellow-5);
+    border: 3px solid var(--mantine-color-white);
+    box-shadow: var(--mantine-shadow-sm);
+  }
+
+  &::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--mantine-color-yellow-5);
+    border: 3px solid var(--mantine-color-white);
+  }
+}

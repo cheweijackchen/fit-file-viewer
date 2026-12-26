@@ -94,6 +94,73 @@ describe('createFlyoverHudOverlay', () => {
     expect(Math.min(...sizes)).toBeGreaterThanOrEqual(((11 / 405) * 1080) - 1e-9)
   })
 
+  describe('the closing averages', () => {
+    const data = makeOverlayTestData({
+      timeline: true,
+      heartRate: true 
+    })
+    const outroAt = (share: number) => segments.travelEnd + ((segments.outroEnd - segments.travelEnd) * share)
+
+    it('shows the live labels while travelling', () => {
+      const texts = drawAt(data, midTravel, 0.5).texts()
+      expect(texts).toEqual(expect.arrayContaining(['Pace', 'HR']))
+      expect(texts).not.toContain('Avg pace')
+      expect(texts).not.toContain('Avg HR')
+    })
+
+    it('replaces them with the average labels and values on the hold', () => {
+      const texts = drawAt(data, segments.holdEnd, 1).texts()
+      expect(texts).toEqual(expect.arrayContaining(['Avg pace', '10:00', 'Avg HR', '138']))
+      expect(texts).not.toContain('Pace')
+      expect(texts).not.toContain('HR')
+    })
+
+    it('shows the average speed instead of the heart rate when there is none', () => {
+      const texts = drawAt(makeOverlayTestData({
+        timeline: true,
+        heartRate: false 
+      }), segments.holdEnd, 1).texts()
+      expect(texts).toEqual(expect.arrayContaining(['Avg pace', 'Avg speed', '06.0']))
+      expect(texts).not.toContain('Speed')
+    })
+
+    it('draws the switching texts partly transparent', () => {
+      const alphaOf = (tMs: number, label: string) => {
+        const recording = createRecordingContext()
+        const ctx = recording.ctx
+        const stack: number[] = []
+        const alphas: number[] = []
+        // The recording context does not restore properties by itself, so the alpha is tracked here.
+        Object.assign(ctx, {
+          save: () => stack.push(ctx.globalAlpha),
+          restore: () => {
+            ctx.globalAlpha = stack.pop() ?? 1
+          },
+          fillText: (text: string) => {
+            if (text === label) {
+              alphas.push(ctx.globalAlpha)
+            }
+          },
+        })
+        createFlyoverHudOverlay()({
+          data,
+          options: OVERLAY_TEST_OPTIONS,
+          size: OVERLAY_TEST_SIZE,
+          durationMs: DURATION_MS 
+        }).draw(ctx, tMs, {
+          progress: 1,
+          bearingDeg: 48,
+          markerAlpha: 1 
+        })
+        expect(alphas).toHaveLength(1)
+        return alphas[0]
+      }
+      expect(alphaOf(outroAt(0.25), 'Pace')).toBeCloseTo(0.5)
+      expect(alphaOf(outroAt(0.75), 'Avg pace')).toBeCloseTo(0.5)
+      expect(alphaOf(segments.holdEnd, 'Avg pace')).toBe(1)
+    })
+  })
+
   describe('the frame around the moving point and its climb', () => {
     const data = makeOverlayTestData({
       timeline: true,

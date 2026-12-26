@@ -1,0 +1,233 @@
+@function yellow($percent) {
+  @return color-mix(in srgb, var(--mantine-color-yellow-5) $percent, transparent);
+}
+
+@function white($percent) {
+  @return color-mix(in srgb, var(--mantine-color-white) $percent, transparent);
+}
+
+.scroller {
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
+.ruler {
+  cursor: pointer;
+  touch-action: none;
+  border-bottom: 1px solid #{white(25%)};
+}
+
+.tick {
+  border-left: 1px solid #{white(45%)};
+}
+
+.track {
+  cursor: pointer;
+  touch-action: pan-x;
+  background: #{white(10%)};
+}
+
+.dim {
+  background: color-mix(in srgb, var(--mantine-color-black) 55%, transparent);
+}
+
+.rampIn {
+  background: #{yellow(35%)};
+  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+}
+
+.rampOut {
+  background: #{yellow(35%)};
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+}
+
+.turn {
+  background: #{yellow(22%)};
+}
+
+.hit {
+  cursor: pointer;
+  touch-action: pan-x;
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-color-white);
+  }
+
+  &[aria-pressed='true'] {
+    cursor: grab;
+    touch-action: none;
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+}
+
+.block {
+  color: var(--mantine-color-black);
+  background: #{yellow(80%)};
+}
+
+.selected .block {
+  background: var(--mantine-color-yellow-5);
+  box-shadow: inset 0 0 0 3px var(--mantine-color-white);
+}
+
+.handle {
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.handle:focus-visible {
+  outline: 2px solid var(--mantine-color-white);
+}
+
+/* What can be pressed lights up. Nothing changes size in the layout, and nothing stays lit after a tap. */
+.block,
+.grip,
+.suggestionChip,
+.suggestionLine {
+  transition: background-color 120ms, border-color 120ms, box-shadow 120ms, transform 120ms;
+}
+
+@media (hover: hover) {
+  /* Paler, with an orange ring: the selected view keeps its strong fill and thick white ring. */
+  .view:not(.selected):has(> .hit:hover) > .block {
+    background: var(--mantine-color-yellow-2);
+    box-shadow: 0 0 0 2px var(--mantine-color-orange-6);
+  }
+
+  .selected:has(> .hit:hover) > .block {
+    background: var(--mantine-color-yellow-3);
+  }
+
+  .handle:hover .grip {
+    background: var(--mantine-color-yellow-1);
+    transform: scaleX(1.8);
+  }
+
+  .suggestion:has(> .mark:not([aria-disabled='true']):hover) {
+    .suggestionChip {
+      color: var(--mantine-color-white);
+      background: var(--mantine-color-cyan-9);
+      border-color: var(--mantine-color-white);
+    }
+
+    .suggestionLine {
+      border-left: 3px solid var(--mantine-color-cyan-1);
+    }
+  }
+}
+
+.view:not(.selected):has(> .hit:active) > .block {
+  background: var(--mantine-color-yellow-6);
+}
+
+.view:has(> .hit:focus-visible) > .block {
+  box-shadow: 0 0 0 2px var(--mantine-color-white);
+}
+
+.handle:active .grip,
+.handle:focus-visible .grip {
+  background: var(--mantine-color-yellow-3);
+  transform: scaleX(1.8);
+}
+
+.mark:not([aria-disabled='true']):active .suggestionChip {
+  color: var(--mantine-color-white);
+  background: var(--mantine-color-cyan-8);
+}
+
+.mark:focus-visible {
+  outline: none;
+
+  .suggestionChip {
+    outline: 2px solid var(--mantine-color-white);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .block,
+  .grip,
+  .suggestionChip,
+  .suggestionLine {
+    transition: none;
+  }
+}
+
+.bubble {
+  color: var(--mantine-color-black);
+  background: var(--mantine-color-white);
+}
+
+.grip {
+  background: var(--mantine-color-white);
+  box-shadow: 0 0 0 1px var(--mantine-color-black);
+}
+
+.playhead {
+  background: var(--mantine-color-white);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--mantine-color-black) 60%, transparent);
+}
+
+/* A short ring that fades, to point the timeline out. */
+.highlight {
+  box-shadow: inset 0 0 0 3px var(--mantine-color-yellow-5);
+  animation: highlight 1.6s ease-in forwards;
+}
+
+@keyframes highlight {
+  from {
+    background: #{yellow(30%)};
+    opacity: 1;
+  }
+
+  to {
+    background: transparent;
+    opacity: 0;
+  }
+}
+
+/* The ring stays put and then goes, with nothing moving or fading. */
+@media (prefers-reduced-motion: reduce) {
+  .highlight {
+    animation-timing-function: step-end;
+  }
+}
+
+.action:active {
+  background-color: var(--action-active);
+}
+
+/* White on the hovered red, which the resting light red would not stand out against. */
+.delete {
+  --button-hover-color: var(--mantine-color-white);
+
+  &:active {
+    color: var(--mantine-color-white);
+  }
+}
+
+/* Over the glass of `.bar`, which it shares with the playbar. */
+@media (hover: hover) {
+  .tab:enabled:hover {
+    background: color-mix(in srgb, var(--mantine-color-gray-7) 85%, transparent);
+  }
+}
+
+.tab:enabled:active {
+  background: color-mix(in srgb, var(--mantine-color-gray-6) 90%, transparent);
+}
+
+/* Dashed and cyan: unlike the views and their turns, a suggestion is not part of the video. */
+.suggestionLine {
+  border-left: 2px dashed var(--mantine-color-cyan-3);
+  transform: translateX(-1px);
+}
+
+.suggestionChip {
+  color: var(--mantine-color-cyan-1);
+  background: color-mix(in srgb, var(--mantine-color-black) 80%, transparent);
+  border: 1px dashed var(--mantine-color-cyan-3);
+}

@@ -1,7 +1,7 @@
 import { type Box, decimateIndices, fitMinimap, pickInkColor, type Point, shrinkToFit, slantedPlate, walkedUpTo } from './broadcastGeometry'
 import { FLYOVER_BROADCAST_MAX_STATS } from './constants'
 import type { FlyoverOverlay, FlyoverOverlayFactory } from './flyoverOverlay'
-import { createOverlaySampler, projectTrack, roundedRectPath } from './flyoverOverlayKit'
+import { canvasScale, createOverlaySampler, projectTrack, roundedRectPath } from './flyoverOverlayKit'
 import { overlayShadeColor, overlayTextColor, setFont } from './flyoverStatsText'
 import { withAlpha } from '../../shareImage/color'
 import { formatShareDuration, truncateText } from '../../shareImage/format'
@@ -10,13 +10,16 @@ import { fillFixedTextRight, measureFixedText } from '../templates/fixedWidthTex
 import { resolveKeyedStats } from '../templates/routeAnimation'
 import { easeOutCubic, phaseProgress } from '../timeline'
 import type { VideoContext2D } from '../types'
+import { frameUnit } from '../videoSize'
 
 /** The layout is drawn in a 405 x 720 design space and scaled to the frame. */
 const DESIGN_WIDTH = 405
 const MARGIN = 16
 const TOP = 20
-const BOTTOM = 36
+export const BROADCAST_BOTTOM = 36
 const MINIMAP_SIZE = 112
+/** A square frame has less height to spare for the map in its corner. */
+const SQUARE_MINIMAP_SIZE = 100
 const MINIMAP_PADDING = 14
 const MINIMAP_POINTS = 400
 const PLATE_PAD_LEFT = 18
@@ -97,17 +100,19 @@ function drawPlayIcon(ctx: VideoContext2D, box: Box, color: string) {
  */
 export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
   return ({ data, options, size, durationMs }): FlyoverOverlay => {
-    const sampler = createOverlaySampler(data, durationMs)
+    const sampler = createOverlaySampler(data, durationMs, options)
     const points = projectTrack(data)
     const keyed = resolveKeyedStats(data, options).slice(0, FLYOVER_BROADCAST_MAX_STATS)
     const liveStats = createLiveStats(keyed, options.labels, sampler.series)
-    const scale = size.width / DESIGN_WIDTH
+    const scale = frameUnit(size, DESIGN_WIDTH)
+    const designWidth = size.width / scale
     const designHeight = size.height / scale
+    const minimapSize = size.width === size.height ? SQUARE_MINIMAP_SIZE : MINIMAP_SIZE
     const minimapBox: Box = {
-      x: DESIGN_WIDTH - MARGIN - MINIMAP_SIZE,
+      x: designWidth - MARGIN - minimapSize,
       y: TOP,
-      width: MINIMAP_SIZE,
-      height: MINIMAP_SIZE 
+      width: minimapSize,
+      height: minimapSize 
     }
     const fit = fitMinimap(points, minimapBox, MINIMAP_PADDING)
     // The thinned-out line keeps the original index of every point, so the walked part can be cut where the dot is.
@@ -141,7 +146,7 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
       const barHeight = keyed.length > 0 ? 3 + 9 + barFont + 10 + 2 : 0
       const barBox: Box = {
         x: 0,
-        y: designHeight - BOTTOM - barHeight,
+        y: designHeight - BROADCAST_BOTTOM - barHeight,
         width: BAR_WIDTH,
         height: barHeight 
       }
@@ -172,7 +177,7 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
           } 
         }
         if (!bar) {
-          platePlan.box.y = designHeight - BOTTOM - height
+          platePlan.box.y = designHeight - BROADCAST_BOTTOM - height
         }
       }
       return {
@@ -283,21 +288,37 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
     }
 
     return {
+      occupied(ctx) {
+        plan ??= planLayout(ctx)
+        const { timer, minimap, plate, bar } = plan
+        const timerBox = {
+          x: timer.badge.x,
+          y: timer.badge.y,
+          width: timer.clock.x + timer.clock.width - timer.badge.x,
+          height: timer.badge.height,
+        }
+        const boxes = [timerBox, minimap, ...(plate ? [plate.box] : []), ...(bar ? [bar.box] : [])]
+        return boxes.map(box => ({
+          left: box.x * scale,
+          top: box.y * scale,
+          right: (box.x + box.width) * scale,
+          bottom: (box.y + box.height) * scale,
+        }))
+      },
       draw(ctx, tMs, { progress }) {
         plan ??= planLayout(ctx)
         const p = plan
         const dark = overlayShadeColor(options, PLATE_ALPHA)
         const text = textColor
         const slide = 1 - easeOutCubic(phaseProgress(tMs, 0, SLIDE_MS))
-        const sample = sampler.sampleAt(progress)
+        const sample = sampler.sampleAt(progress, tMs)
         const elapsed = sample ? sample.elapsedSec : data.stats.durationSec * progress
 
         ctx.save()
         ctx.scale(p.scale, p.scale)
         ctx.textBaseline = 'alphabetic'
         // Shadow blur ignores the transform: scale it by canvas / video width like the kit's text shadow (preview canvases are smaller).
-        const canvasWidth = ctx.canvas?.width
-        const shadowScale = p.scale * (typeof canvasWidth === 'number' && canvasWidth > 0 ? canvasWidth / size.width : 1)
+        const shadowScale = p.scale * canvasScale(ctx, size.width)
         ctx.shadowColor = shadowColor
         ctx.shadowBlur = SHADOW_BLUR * shadowScale
         ctx.shadowOffsetY = SHADOW_OFFSET_Y * shadowScale
@@ -369,9 +390,9 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
           ctx.restore()
           const layers = liveStats.frameAt({
             started: tMs >= sampler.segments.introEnd,
-            finished: tMs >= sampler.segments.travelEnd,
-            segment: sampler.segmentAt(progress),
-            swap: phaseProgress(tMs, sampler.segments.travelEnd, sampler.segments.outroEnd),
+            finished: tMs >= sampler.closing.startMs,
+            segment: sampler.segmentAt(progress, tMs),
+            swap: phaseProgress(tMs, sampler.closing.startMs, sampler.closing.endMs),
           })
           const baseline = p.bar.box.y + 3 + 9 + p.bar.font
           p.bar.stats.forEach((stat, i) => drawStat(ctx, stat, layers[i], BAR_PAD_LEFT, baseline, p.bar?.font ?? BAR_FONT))

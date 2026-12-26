@@ -1,15 +1,12 @@
-import { interpolateElevation } from './flyoverOverlayKit'
+import { interpolateElevation, type OverlaySampler } from './flyoverOverlayKit'
 import { cumulativeAscent } from './hudMath'
-import { formatShareDistanceKm, formatShareDuration } from '../../shareImage/format'
-import type { ShareLabels, ShareRenderData } from '../../shareImage/types'
+import { formatShareDistanceKm } from '../../shareImage/format'
+import type { ShareRenderData } from '../../shareImage/types'
 import type { ActivitySample } from '../activitySeries'
-import { formatVideoPace, formatVideoSpeed } from '../videoStatFormat'
-
-export interface HudCell {
-  label: string;
-  value: string;
-  unit: string;
-}
+import { createLiveStats, type LiveFrameState, type LiveStats, type StatLayer } from '../liveStats'
+import { resolveKeyedStats } from '../templates/routeAnimation'
+import { phaseProgress } from '../timeline'
+import type { ShareStatKey, ShareVideoOptions } from '../types'
 
 /** What the HUD shows at one moment of the flight. */
 export interface HudReadings {
@@ -19,47 +16,92 @@ export interface HudReadings {
   totalKm: number;
   /** Climbed so far; null when it is not known at all. */
   ascentM: number | null;
-  cells: HudCell[];
+  /** Text layers of every readout cell. */
+  cells: StatLayer[][];
 }
 
-/** Live readings at `progress` (0..1 of the route flown); `sample` is the activity series there, null without a timeline. */
-export function resolveHudReadings(
+/**
+ * Returns the readings at video time `tMs`, `progress` being the share (0..1) of the route flown. With a per-point
+ * timeline the three cells are live and turn into the activity averages at the end (see createLiveStats); without one
+ * they show the distance and ascent reached so far.
+ */
+export function createHudReadings(
   data: ShareRenderData,
-  labels: ShareLabels,
+  options: ShareVideoOptions,
+  sampler: OverlaySampler,
+): (tMs: number, progress: number) => HudReadings {
+  const { series, segmentAt, segments, closing } = sampler
+  const thirdKey: ShareStatKey = data.stats.avgHeartRate !== null ? 'avgHeartRate' : 'speed'
+  const liveStats = series
+    ? createLiveStats(resolveKeyedStats(data, {
+      ...options,
+      statKeys: ['duration', 'pace', thirdKey],
+    }), options.labels, series)
+    : null
+  function liveCells(stats: LiveStats, tMs: number, progress: number): StatLayer[][] {
+    const state: LiveFrameState = {
+      // The intro already shows the values of the first sample instead of `--`.
+      started: true,
+      finished: tMs >= closing.startMs,
+      segment: segmentAt(progress, tMs),
+      swap: phaseProgress(tMs, closing.startMs, closing.endMs),
+    }
+    const cells = stats.frameAt(state)
+    if (!state.finished || tMs >= segments.travelEnd) {
+      return cells
+    }
+    // With nothing after the travel the averages come in while the point still moves; the clock (first cell) runs on.
+    const [clock] = stats.frameAt({
+      ...state,
+      finished: false,
+    })
+    return [clock, ...cells.slice(1)]
+  }
+  return (tMs, progress) => {
+    const sample = sampler.sampleAt(progress, tMs)
+    const readings = resolveHudPosition(data, progress, sample)
+    return {
+      ...readings,
+      cells: liveStats
+        ? liveCells(liveStats, tMs, progress)
+        : progressCells(options.labels, readings),
+    }
+  }
+}
+
+function resolveHudPosition(
+  data: ShareRenderData,
   progress: number,
   sample: ActivitySample | null,
-): HudReadings {
-  const totalKm = data.stats.distanceKm
+): Omit<HudReadings, 'cells'> {
   const profileEndKm = data.elevationSamples.at(-1)?.distanceKm ?? 0
   const profileKm = progress * profileEndKm
-  const distanceKm = sample?.distanceKm ?? (progress * totalKm)
-  const altitudeM = sample?.altitudeM ?? interpolateElevation(data.elevationSamples, profileKm)
-  const ascentM = sample
-    ? sample.ascentM
-    : profileAscent(data, progress, profileKm, profileEndKm)
-  const hasHeartRate = data.stats.avgHeartRate !== null
   return {
-    altitudeM,
-    distanceKm,
-    totalKm,
-    ascentM,
-    cells: sample
-      ? timelineCells(labels, sample, hasHeartRate)
-      : [
-        {
-          label: labels.distance,
-          value: formatShareDistanceKm(distanceKm),
-          unit: 'km',
-        },
-        ...(ascentM === null
-          ? []
-          : [{
-            label: labels.ascent,
-            value: String(Math.round(ascentM)),
-            unit: 'm',
-          }]),
-      ],
+    altitudeM: sample?.altitudeM ?? interpolateElevation(data.elevationSamples, profileKm),
+    distanceKm: sample?.distanceKm ?? (progress * data.stats.distanceKm),
+    totalKm: data.stats.distanceKm,
+    ascentM: sample ? sample.ascentM : profileAscent(data, progress, profileKm, profileEndKm),
   }
+}
+
+/** Cells of an activity without a timeline: only the distance and ascent can be known along the way. */
+function progressCells(labels: ShareVideoOptions['labels'], { distanceKm, ascentM }: Omit<HudReadings, 'cells'>): StatLayer[][] {
+  const distance = {
+    label: labels.distance,
+    value: formatShareDistanceKm(distanceKm),
+    unit: 'km',
+  }
+  const ascent = ascentM === null
+    ? []
+    : [{
+      label: labels.ascent,
+      value: String(Math.round(ascentM)),
+      unit: 'm',
+    }]
+  return [distance, ...ascent].map(item => [{
+    item,
+    alpha: 1,
+  }])
 }
 
 /**
@@ -77,31 +119,4 @@ function profileAscent(data: ShareRenderData, progress: number, profileKm: numbe
     return (cumulativeAscent(samples, profileKm) / rawTotal) * official
   }
   return Math.min(1, Math.max(0, progress)) * official
-}
-
-function timelineCells(labels: ShareLabels, sample: ActivitySample, hasHeartRate: boolean): HudCell[] {
-  const last: HudCell = hasHeartRate
-    ? {
-      label: labels.heartRate,
-      value: sample.heartRate === null ? '--' : String(Math.round(sample.heartRate)),
-      unit: 'bpm',
-    }
-    : {
-      label: labels.speed,
-      value: formatVideoSpeed(sample.speedKmh),
-      unit: 'km/h',
-    }
-  return [
-    {
-      label: labels.time,
-      value: formatShareDuration(sample.elapsedSec),
-      unit: '',
-    },
-    {
-      label: labels.pace,
-      value: formatVideoPace(sample.paceSecPerKm),
-      unit: '/km',
-    },
-    last,
-  ]
 }

@@ -56,6 +56,9 @@ function hasZipSignature(bytes: Uint8Array): boolean {
 /** Zip bytes fed to the decompressor per push; see the bound estimate below. */
 const PUSH_CHUNK_SIZE = 16 * 1024
 
+/** Entry input accepted in a row without any output. A real stream emits at least every 64 KiB. */
+const MAX_STALLED_BYTES = 1024 * 1024
+
 /**
  * Extracts the first .fit entry of a zip archive. Errors from fflate (corrupt,
  * encrypted, unsupported compression) are wrapped in ZipUnreadableError.
@@ -72,9 +75,10 @@ const PUSH_CHUNK_SIZE = 16 * 1024
  * most 258 bytes, so the maximum ratio is ~1032:1 and one 16 KiB chunk yields
  * at most ~16 MiB of output (memory and work). Total work is therefore about
  * MAX_FILE_SIZE_IN_BYTES + 16 MiB of inflation, regardless of zip size.
- * Not covered: junk after the final deflate block produces no output, so the
- * counter cannot stop it; fflate re-copies its input buffer per push, but the
- * 5 MB upload cap keeps that well under a second.
+ * Junk after the final deflate block and runs of empty blocks produce no output,
+ * so the counter cannot stop them (and fflate re-copies the junk on every push);
+ * MAX_STALLED_BYTES does. Empty blocks interleaved with occasional output still
+ * get through: they cost a few seconds at most for a file of the upload limit.
  *
  * When the entry's header declares a size (no data descriptor), the actual
  * output must match it, otherwise the archive is reported as unreadable.
@@ -86,6 +90,7 @@ export function extractFitFromZip(zipBytes: Uint8Array): ExtractedFit {
   let streamError: unknown
   let finished = false
   let total = 0
+  let stalledBytes = 0
   const parts: Uint8Array[] = []
 
   const unzip = new Unzip((file) => {
@@ -134,7 +139,15 @@ export function extractFitFromZip(zipBytes: Uint8Array): ExtractedFit {
   try {
     for (let offset = 0; offset < zipBytes.length && !finished; offset += PUSH_CHUNK_SIZE) {
       const end = Math.min(offset + PUSH_CHUNK_SIZE, zipBytes.length)
+      const totalBefore = total
       unzip.push(zipBytes.subarray(offset, end), end === zipBytes.length)
+      if (foundName !== undefined && !finished) {
+        stalledBytes = total > totalBefore ? 0 : stalledBytes + (end - offset)
+        if (stalledBytes > MAX_STALLED_BYTES) {
+          streamError = new Error('Archive entry stopped producing output')
+          finished = true
+        }
+      }
     }
   } catch (error) {
     throw new ZipUnreadableError(error)

@@ -15,6 +15,12 @@ describe('computeHudLayout', () => {
     expect(layout.altitude.tape.width).toBeCloseTo(62 * 8 / 3)
   })
 
+  it('moves only the marker frame when the camera keeps the point elsewhere', () => {
+    const centered = computeHudLayout(SIZE, 0.5)
+    expect(centered.marker.centerY).toBe(SIZE.height / 2)
+    expect(centered.readouts).toEqual(layout.readouts)
+  })
+
   it('puts the marker frame where the flyover keeps the moving point', () => {
     expect(layout.marker.centerX).toBe(540)
     expect(layout.marker.centerY).toBeCloseTo(SIZE.height * FLYOVER_MARKER_SCREEN_Y)

@@ -136,6 +136,35 @@ describe('encodeShareVideo', () => {
     expect(mocks.cancel).toHaveBeenCalledTimes(1)
   })
 
+  it('draws the full-size frame and scales it down for a smaller output', async () => {
+    const sizes: string[] = []
+    const drawImage = vi.fn()
+    vi.stubGlobal('OffscreenCanvas', class {
+      constructor(public width: number, public height: number) {
+        sizes.push(`${width}x${height}`)
+      }
+
+      getContext() {
+        return { drawImage }
+      }
+    })
+    const { renderer } = makeRenderer(200)
+    await encodeShareVideo({
+      template: {
+        ...template,
+        outputSize: {
+          width: 2,
+          height: 2,
+        },
+      },
+      renderer,
+    })
+
+    expect(sizes).toEqual(['2x2', '4x4'])
+    expect(drawImage).toHaveBeenCalledTimes(3)
+    expect(drawImage.mock.calls[0].slice(1)).toEqual([0, 0, 2, 2])
+  })
+
   it('derives the frame count from the renderer duration', async () => {
     const { renderer, drawFrame } = makeRenderer(2500)
     await encodeShareVideo({

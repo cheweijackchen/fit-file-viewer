@@ -1,4 +1,4 @@
-import type { FlyoverCameraDistance } from '../types'
+import type { FlyoverCameraDistance, FlyoverPartId, FlyoverPartSeconds } from '../types'
 
 /** Fixed length (seconds) of every part except the travel, which takes the rest of the video. */
 export const FLYOVER_INTRO_SECONDS = 2
@@ -9,6 +9,41 @@ export const FLYOVER_FLAT_TRANSITION_SECONDS = 1.5
 export const FLYOVER_FLAT_HOLD_SECONDS = 3
 /** If the travel would get shorter than this, the four fixed parts are shortened proportionally. */
 export const FLYOVER_MIN_TRAVEL_SECONDS = 6
+
+/** Default length of every part around the travel. */
+export const FLYOVER_DEFAULT_PART_SECONDS: Readonly<FlyoverPartSeconds> = {
+  intro: FLYOVER_INTRO_SECONDS,
+  outro: FLYOVER_OUTRO_SECONDS,
+  flat: FLYOVER_FLAT_TRANSITION_SECONDS,
+  hold: FLYOVER_FLAT_HOLD_SECONDS,
+}
+/** Range (seconds) the user may pick for each part; leaving a part out is a separate switch. */
+export const FLYOVER_PART_RANGES: Record<FlyoverPartId, { min: number; max: number; }> = {
+  intro: {
+    min: 1,
+    max: 6,
+  },
+  outro: {
+    min: 1,
+    max: 6,
+  },
+  flat: {
+    min: 1,
+    max: 4,
+  },
+  hold: {
+    min: 1,
+    max: 8,
+  },
+}
+export const FLYOVER_PART_STEP_SECONDS = 0.5
+
+/** Length of the overlay's closing swap (live values → totals) when there is no outro to carry it. */
+export const FLYOVER_CLOSING_MAX_SECONDS = 2.5
+/** With nothing after the travel, the swap starts this long before the end of the video... */
+export const FLYOVER_CLOSING_TAIL_SECONDS = 2
+/** ...and everything is final this long before the end, so the last frames show the finished state. */
+export const FLYOVER_CLOSING_REST_SECONDS = 0.5
 
 /** Video length range (seconds) the user can pick. */
 export const FLYOVER_DURATION_SECONDS = {
@@ -28,6 +63,26 @@ export const FLYOVER_PITCH = {
   outroEnd: 45,
   /** Top-down. */
   flat: 0,
+} as const
+
+/** Range (degrees from straight down) the user may pick for the travel's follow pitch; absent = `FLYOVER_PITCH.follow`. */
+export const FLYOVER_FOLLOW_PITCH_RANGE = {
+  min: 40,
+  max: 75,
+} as const
+
+/**
+ * Sky and horizon fog, for templates that let the user pick the pitch and for flat maps. Colors belong to the video
+ * picture, so they do not follow the UI theme.
+ */
+export const FLYOVER_SKY = {
+  'sky-color': '#7fb0e0',
+  'horizon-color': '#dce9f4',
+  'fog-color': '#cbd9e6',
+  'sky-horizon-blend': 0.8,
+  'horizon-fog-blend': 0.6,
+  'fog-ground-blend': 0.6,
+  'atmosphere-blend': 0,
 } as const
 
 /** The outro slowly orbits this many degrees (clockwise) around the whole route. */
@@ -146,3 +201,9 @@ export const FLYOVER_PRELOAD_POINT_TIMEOUT_MS = 2000
 
 /** Stats the broadcast stats bar fits (it is a single row); the template's stats picker is limited to this. */
 export const FLYOVER_BROADCAST_MAX_STATS = 3
+
+/**
+ * Route line widths are designed for a 1920 px tall 9:16 frame, then scaled with the real canvas height and the camera's
+ * height above ground. Other frame shapes pass the height a 9:16 frame of the same pixels per unit would have.
+ */
+export const FLYOVER_LINE_REFERENCE_HEIGHT = 1920

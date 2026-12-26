@@ -7,5 +7,5 @@ import type { ShareRenderData } from '../../shareImage/types'
  * heart rate at the share of the route the camera has flown by then (not a linear share of the travel time).
  */
 export function createPulseBeatClock(data: ShareRenderData, sampler: OverlaySampler, durationMs: number): BeatClock {
-  return createBeatClock(durationMs, tMs => sampler.sampleAt(sampler.progressAt(tMs))?.heartRate ?? data.stats.avgHeartRate ?? 0)
+  return createBeatClock(durationMs, tMs => sampler.sampleAt(sampler.progressAt(tMs), tMs)?.heartRate ?? data.stats.avgHeartRate ?? 0)
 }

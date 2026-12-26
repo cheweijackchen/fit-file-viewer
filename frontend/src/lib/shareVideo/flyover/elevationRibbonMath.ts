@@ -1,5 +1,6 @@
 import { interpolateElevation } from './flyoverOverlayKit'
 import type { ElevationSample } from '../../shareImage/types'
+import { frameUnit, isPortrait } from '../videoSize'
 
 export interface ProfilePoint {
   x: number;
@@ -29,10 +30,25 @@ export interface RibbonLayout {
   /** Plot rectangle of the profile. */
   chart: Rect;
   axisBaseline: number;
-  title: { x: number; baseline: number; subBaseline: number; };
+  title: { x: number; baseline: number; subBaseline: number; maxWidth: number; };
 }
 
 const DESIGN_WIDTH = 405
+/** Card width (design units) in a landscape frame, where it sits in the bottom left corner. */
+const LANDSCAPE_CARD_WIDTH = 290
+/** Plot height and room above it for the peak label: the 9:16 card would take half of a shorter frame. */
+const PORTRAIT_PLOT = {
+  chartHeight: 96,
+  peakGap: 24,
+}
+const SQUARE_PLOT = {
+  chartHeight: 44,
+  peakGap: 18,
+}
+const LANDSCAPE_PLOT = {
+  chartHeight: 72,
+  peakGap: 20,
+}
 const PROFILE_POINTS = 120
 /** Share of the plot height kept free above the peak and below the lowest point. */
 const PLOT_TOP_PAD = 0.04
@@ -93,7 +109,9 @@ export function profilePoints(elevations: readonly number[], range: ElevationRan
 
 /** Card, chart and text positions for a frame; the design is drawn at 405 wide and scaled by `width / 405`. */
 export function planRibbonLayout(size: { width: number; height: number; }, hasTitle: boolean): RibbonLayout {
-  const u = size.width / DESIGN_WIDTH
+  const u = frameUnit(size, DESIGN_WIDTH)
+  const landscape = size.width > size.height
+  const plot = isPortrait(size) ? PORTRAIT_PLOT : (landscape ? LANDSCAPE_PLOT : SQUARE_PLOT)
   const margin = 16 * u
   const pad = {
     x: 16 * u,
@@ -101,12 +119,12 @@ export function planRibbonLayout(size: { width: number; height: number; }, hasTi
     bottom: 12 * u 
   }
   const headerHeight = 34 * u
-  const chartHeight = 96 * u
+  const chartHeight = plot.chartHeight * u
   /** Room between header and plot for the peak label. */
-  const peakGap = 24 * u
+  const peakGap = plot.peakGap * u
   const axisHeight = 14 * u
   const axisGap = 10 * u
-  const cardWidth = size.width - (margin * 2)
+  const cardWidth = landscape ? LANDSCAPE_CARD_WIDTH * u : size.width - (margin * 2)
   const cardHeight = pad.top + headerHeight + peakGap + chartHeight + axisGap + axisHeight + pad.bottom
   const card = {
     x: margin,
@@ -130,6 +148,8 @@ export function planRibbonLayout(size: { width: number; height: number; }, hasTi
     axisBaseline: chart.y + chart.height + axisGap + (axisHeight * 0.8),
     title: {
       x: 22 * u,
+      // A landscape frame keeps the title over its card, clear of the route.
+      maxWidth: landscape ? cardWidth : size.width - (44 * u),
       baseline: hasTitle ? (22 + 20) * u : 0,
       subBaseline: hasTitle ? (22 + 20 + 20) * u : (22 + 14) * u,
     },

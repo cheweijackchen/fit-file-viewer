@@ -1,0 +1,5 @@
+/* The shadow darkens everything outside the frame; the stage clips it. */
+.mask {
+  box-shadow: 0 0 0 200vmax color-mix(in srgb, var(--mantine-color-black) 50%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--mantine-color-white) 80%, transparent);
+}

@@ -24,7 +24,7 @@ export function createFlyoverStatsState(
   durationMs: number,
 ): FlyoverStatsState {
   const stats = resolveKeyedStats(data, options)
-  const { series, path, segments } = createOverlaySampler(data, durationMs)
+  const { series, segmentAt, segments, closing } = createOverlaySampler(data, durationMs, options)
   const liveStats = createLiveStats(stats, options.labels, series)
   return {
     stats,
@@ -32,9 +32,9 @@ export function createFlyoverStatsState(
     layersAt(tMs, progress) {
       return liveStats.frameAt({
         started: tMs >= segments.introEnd,
-        finished: tMs >= segments.travelEnd,
-        segment: path.segmentAt(progress),
-        swap: phaseProgress(tMs, segments.travelEnd, segments.outroEnd),
+        finished: tMs >= closing.startMs,
+        segment: segmentAt(progress, tMs),
+        swap: phaseProgress(tMs, closing.startMs, closing.endMs),
       })
     },
   }

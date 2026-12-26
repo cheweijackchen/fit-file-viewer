@@ -111,7 +111,10 @@ export interface HudVisibility {
 /** How visible each HUD group is at `tMs` of the five-part timeline. */
 export function hudVisibility(tMs: number, segments: FlyoverSegments): HudVisibility {
   const base = phaseProgress(tMs, 0, segments.introEnd * INTRO_FADE_SHARE)
-  const leaving = 1 - phaseProgress(tMs, segments.outroEnd, segments.flatTransitionEnd)
+  // Without a flat view the compass has nothing to leave for.
+  const leaving = segments.flatTransitionEnd > segments.outroEnd
+    ? 1 - phaseProgress(tMs, segments.outroEnd, segments.flatTransitionEnd)
+    : 1
   const fade = Math.min(FRAME_FADE_MS, (segments.travelEnd - segments.introEnd) / 2)
   const frame = phaseProgress(tMs, segments.introEnd, segments.introEnd + fade)
     * (1 - phaseProgress(tMs, segments.travelEnd - fade, segments.travelEnd))

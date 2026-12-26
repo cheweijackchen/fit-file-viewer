@@ -2,6 +2,7 @@ import { FLYOVER_DURATION, FLYOVER_VIDEO_SIZE } from './flyover'
 import { FLYOVER_DEFAULT_CAMERA_DISTANCE } from '../flyover/constants'
 import { createFlyoverRenderer } from '../flyover/flyoverRenderer'
 import { getFlyoverDefaultDurationMs } from '../flyover/flyoverTimeline'
+import { hudFraming } from '../flyover/framing'
 import { createFlyoverHudOverlay } from '../flyover/hudOverlay'
 import type { VideoTemplate } from '../types'
 
@@ -27,7 +28,8 @@ export const flyoverHudTemplate: VideoTemplate = {
       durationMs: Math.min(FLYOVER_DURATION.maxMs, Math.max(FLYOVER_DURATION.minMs, options.durationMs)),
       cameraDistance: options.cameraDistance ?? FLYOVER_DEFAULT_CAMERA_DISTANCE,
     },
-    size: FLYOVER_VIDEO_SIZE,
+    size: options.frameSize ?? FLYOVER_VIDEO_SIZE,
+    framing: hudFraming,
     createOverlay,
   }),
 }

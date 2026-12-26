@@ -1,7 +1,7 @@
-import { travelProgress } from './flyoverCamera'
 import { overlayShadeColor } from './flyoverStatsText'
-import { computeFlyoverSegments, type FlyoverSegments } from './flyoverTimeline'
+import { computeFlyoverSegments, type FlyoverClosingWindow, type FlyoverSegments, getClosingWindow } from './flyoverTimeline'
 import { createLocalFrame, toLocal } from './geo'
+import { createTravelPacing } from './travelPacing'
 import type { ElevationSample, ShareRenderData } from '../../shareImage/types'
 import { type ActivitySample, type ActivitySeries, createActivitySeries } from '../activitySeries'
 import { createPathProgress, type PathPoint, type PathProgress, type PathSegmentPosition } from '../pathProgress'
@@ -36,13 +36,31 @@ export function drawScrim(ctx: VideoContext2D, scrim: ScrimPlan, options: ShareV
   ctx.fillRect(scrim.cx - scrim.radius, scrim.cy - scrim.radius, scrim.radius * 2, scrim.radius * 2)
 }
 
+/** Canvas width of the video frame, for contexts where the frame is only part of the canvas. */
+const frameWidths = new WeakMap<VideoContext2D, number>()
+
+/** Runs `draw` with the video frame declared to be `frameWidth` canvas pixels wide instead of the whole canvas. */
+export function withFrameWidth(ctx: VideoContext2D, frameWidth: number, draw: () => void) {
+  frameWidths.set(ctx, frameWidth)
+  try {
+    draw()
+  } finally {
+    frameWidths.delete(ctx)
+  }
+}
+
+/** Canvas pixels per video unit (preview canvases are smaller than the video). */
+export function canvasScale(ctx: VideoContext2D, videoWidth: number): number {
+  const width = frameWidths.get(ctx) ?? ctx.canvas?.width
+  return typeof width === 'number' && width > 0 ? width / videoWidth : 1
+}
+
 /**
  * Sets the drop shadow every overlay text uses. Shadow blur ignores the transform, so it follows the canvas / video
  * width ratio (preview canvases are smaller). Call inside `ctx.save()` / `ctx.restore()`.
  */
 export function applyTextShadow(ctx: VideoContext2D, options: ShareVideoOptions, videoWidth: number) {
-  const canvasWidth = ctx.canvas?.width
-  const scale = typeof canvasWidth === 'number' && canvasWidth > 0 ? canvasWidth / videoWidth : 1
+  const scale = canvasScale(ctx, videoWidth)
   ctx.shadowColor = overlayShadeColor(options, SHADOW_ALPHA)
   ctx.shadowBlur = SHADOW_BLUR * scale
   ctx.shadowOffsetY = SHADOW_OFFSET_Y * scale
@@ -61,20 +79,29 @@ export function projectTrack(data: ShareRenderData): PathPoint[] {
 export interface OverlaySampler {
   /** Time points of the five-part timeline (intro, travel, outro) of this video length. */
   segments: FlyoverSegments;
+  /** When the live values turn into the closing ones. */
+  closing: FlyoverClosingWindow;
   /** Projected route; `path.pointAt(progress)` is the moving point in local meters. */
   path: PathProgress;
   /** Activity series scaled to the official totals; null when the file has no per-point timeline. */
   series: ActivitySeries | null;
-  /** Share (0..1) of the route the camera has flown at video time `tMs`, with the same speed ramps as the camera. */
+  /** Share (0..1) of the route the camera has flown at video time `tMs`, paced the same way as the camera. */
   progressAt: (tMs: number) => number;
-  /** Segment of the track at `progress` (0..1 of the route flown). */
-  segmentAt: (progress: number) => PathSegmentPosition;
-  /** Sample (time, distance, altitude, heart rate…) at `progress`; null without a timeline. */
-  sampleAt: (progress: number) => ActivitySample | null;
+  /**
+   * Segment of the track at `progress` (0..1 of the route flown). Pass the video time for readings: when pacing by
+   * time they follow the clock at `tMs`, which runs on while the point stands still.
+   */
+  segmentAt: (progress: number, tMs?: number) => PathSegmentPosition;
+  /** Sample (time, distance, altitude, heart rate…) there; null without a timeline. */
+  sampleAt: (progress: number, tMs?: number) => ActivitySample | null;
 }
 
 /** Everything an overlay needs to read the activity at a given route progress. */
-export function createOverlaySampler(data: ShareRenderData, durationMs: number): OverlaySampler {
+export function createOverlaySampler(
+  data: ShareRenderData,
+  durationMs: number,
+  timing: Pick<ShareVideoOptions, 'flyoverParts' | 'travelPacing'> = {},
+): OverlaySampler {
   const series = data.timeline && data.timeline.length === data.trackPoints.length
     ? createActivitySeries(data.timeline, {
       distanceKm: data.stats.distanceKm,
@@ -84,19 +111,24 @@ export function createOverlaySampler(data: ShareRenderData, durationMs: number):
     })
     : null
   const path = createPathProgress(projectTrack(data))
-  const segmentAt = (progress: number) => path.segmentAt(progress)
-  const segments = computeFlyoverSegments(durationMs)
+  const segments = computeFlyoverSegments(durationMs, timing.flyoverParts)
+  const pacing = createTravelPacing(data, timing.travelPacing)
+  const tauAt = (tMs: number) => clamp01((tMs - segments.introEnd) / Math.max(1, segments.travelEnd - segments.introEnd))
+  const segmentAt = (progress: number, tMs?: number) => (
+    (tMs === undefined ? null : pacing.positionAt(tauAt(tMs))) ?? path.segmentAt(progress)
+  )
   return {
     segments,
-    progressAt: tMs => travelProgress(clamp01((tMs - segments.introEnd) / Math.max(1, segments.travelEnd - segments.introEnd))),
+    closing: getClosingWindow(segments),
+    progressAt: tMs => pacing.progressAt(tauAt(tMs)),
     path,
     series,
     segmentAt,
-    sampleAt(progress) {
+    sampleAt(progress, tMs) {
       if (!series) {
         return null
       }
-      const { index, local } = segmentAt(progress)
+      const { index, local } = segmentAt(progress, tMs)
       return series.sampleAt(index, local)
     },
   }

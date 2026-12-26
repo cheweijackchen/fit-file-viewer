@@ -1,6 +1,7 @@
 import { FLYOVER_DEFAULT_CAMERA_DISTANCE, FLYOVER_DURATION_SECONDS } from '../flyover/constants'
 import { createFlyoverRenderer } from '../flyover/flyoverRenderer'
 import { getFlyoverDefaultDurationMs } from '../flyover/flyoverTimeline'
+import { bareFraming } from '../flyover/framing'
 import type { VideoDurationRange, VideoTemplate } from '../types'
 
 export const FLYOVER_DURATION: VideoDurationRange = {
@@ -35,6 +36,7 @@ export const flyoverTemplate: VideoTemplate = {
       durationMs: Math.min(FLYOVER_DURATION.maxMs, Math.max(FLYOVER_DURATION.minMs, options.durationMs)),
       cameraDistance: options.cameraDistance ?? FLYOVER_DEFAULT_CAMERA_DISTANCE 
     },
-    size: FLYOVER_VIDEO_SIZE,
+    size: options.frameSize ?? FLYOVER_VIDEO_SIZE,
+    framing: bareFraming,
   }),
 }

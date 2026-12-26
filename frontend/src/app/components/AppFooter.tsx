@@ -23,6 +23,10 @@ const navColumns: NavColumn[] = [
         href: '/fit-file-viewer'
       },
       {
+        key: 'trailStory',
+        href: '/trail-story'
+      },
+      {
         key: 'gpxConverter',
         href: '#'
       },

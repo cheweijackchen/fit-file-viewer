@@ -40,6 +40,7 @@ export interface MountainPeak {
   readonly coordinate: Coordinate;
 }
 
+/** Summit coordinates: © OpenStreetMap contributors (ODbL), https://www.openstreetmap.org/copyright */
 export const Taiwan100MountainPeak = {
   P001: {
     rank: 1,
@@ -47,8 +48,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3952,
     category: MountainCategory.YushanGroup,
     coordinate: {
-      lat: 23.4700,
-      lng: 120.9572
+      lat: 23.46999,
+      lng: 120.95727
     }
   },
   P002: {
@@ -57,8 +58,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3886,
     category: MountainCategory.XueshanGroup,
     coordinate: {
-      lat: 24.3853,
-      lng: 121.2320
+      lat: 24.3834,
+      lng: 121.2318
     }
   },
   P003: {
@@ -67,8 +68,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3869,
     category: MountainCategory.YushanGroup,
     coordinate: {
-      lat: 23.4714,
-      lng: 120.9673
+      lat: 23.47074,
+      lng: 120.96519
     }
   },
   P004: {
@@ -77,8 +78,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3858,
     category: MountainCategory.YushanGroup,
     coordinate: {
-      lat: 23.4876,
-      lng: 120.9594
+      lat: 23.48757,
+      lng: 120.9595
     }
   },
   P005: {
@@ -87,8 +88,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3844,
     category: MountainCategory.YushanGroup,
     coordinate: {
-      lat: 23.4532,
-      lng: 120.9545
+      lat: 23.44659,
+      lng: 120.95895
     }
   },
   P006: {
@@ -97,8 +98,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3805,
     category: MountainCategory.South2,
     coordinate: {
-      lat: 23.4952,
-      lng: 121.0594
+      lat: 23.49685,
+      lng: 121.05746
     }
   },
   P007: {
@@ -107,8 +108,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3785,
     category: MountainCategory.MaboTraverse,
     coordinate: {
-      lat: 23.5181,
-      lng: 121.0663
+      lat: 23.5204,
+      lng: 121.06711
     }
   },
   P008: {
@@ -117,8 +118,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3742,
     category: MountainCategory.North1,
     coordinate: {
-      lat: 24.3642,
-      lng: 121.3934
+      lat: 24.36181,
+      lng: 121.43938
     }
   },
   P009: {
@@ -127,8 +128,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3709,
     category: MountainCategory.YushanGroup,
     coordinate: {
-      lat: 23.4442,
-      lng: 120.9551
+      lat: 23.4391,
+      lng: 120.96335
     }
   },
   P010: {
@@ -137,8 +138,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3705,
     category: MountainCategory.North1,
     coordinate: {
-      lat: 24.3142,
-      lng: 121.4194
+      lat: 24.31022,
+      lng: 121.41627
     }
   },
   P011: {
@@ -147,8 +148,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3703,
     category: MountainCategory.XueshanGroup,
     coordinate: {
-      lat: 24.4172,
-      lng: 121.2423
+      lat: 24.41471,
+      lng: 121.2404
     }
   },
   P012: {
@@ -157,8 +158,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3668,
     category: MountainCategory.South1,
     coordinate: {
-      lat: 23.2273,
-      lng: 120.9092
+      lat: 23.22818,
+      lng: 120.91174
     }
   },
   P013: {
@@ -167,8 +168,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3642,
     category: MountainCategory.South2,
     coordinate: {
-      lat: 23.4772,
-      lng: 121.0544
+      lat: 23.47398,
+      lng: 121.03848
     }
   },
   P014: {
@@ -177,8 +178,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3632,
     category: MountainCategory.North1,
     coordinate: {
-      lat: 24.3634,
-      lng: 121.4054
+      lat: 24.36559,
+      lng: 121.45085
     }
   },
   P015: {
@@ -187,8 +188,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3619,
     category: MountainCategory.South3,
     coordinate: {
-      lat: 23.6334,
-      lng: 121.1345
+      lat: 23.62681,
+      lng: 121.09187
     }
   },
   P016: {
@@ -197,8 +198,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3607,
     category: MountainCategory.QilaiGroup,
     coordinate: {
-      lat: 24.1183,
-      lng: 121.3323
+      lat: 24.11834,
+      lng: 121.33455
     }
   },
   P017: {
@@ -207,8 +208,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3603,
     category: MountainCategory.South2,
     coordinate: {
-      lat: 23.2843,
-      lng: 120.9594
+      lat: 23.28436,
+      lng: 120.99245
     }
   },
   P018: {
@@ -217,8 +218,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3594,
     category: MountainCategory.XueshanGroup,
     coordinate: {
-      lat: 24.3314,
-      lng: 121.1513
+      lat: 24.34093,
+      lng: 121.2005
     }
   },
   P019: {
@@ -227,8 +228,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3564,
     category: MountainCategory.South2,
     coordinate: {
-      lat: 23.3853,
-      lng: 121.0334
+      lat: 23.35373,
+      lng: 120.97579
     }
   },
   P020: {
@@ -237,8 +238,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3560,
     category: MountainCategory.QilaiGroup,
     coordinate: {
-      lat: 24.1023,
-      lng: 121.3214
+      lat: 24.08646,
+      lng: 121.32326
     }
   },
   P021: {
@@ -247,8 +248,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3546,
     category: MountainCategory.MaboTraverse,
     coordinate: {
-      lat: 23.5113,
-      lng: 121.1114
+      lat: 23.52157,
+      lng: 121.11717
     }
   },
   P022: {
@@ -257,8 +258,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3536,
     category: MountainCategory.North1,
     coordinate: {
-      lat: 24.3854,
-      lng: 121.3723
+      lat: 24.38367,
+      lng: 121.43726
     }
   },
   P023: {
@@ -267,8 +268,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3530,
     category: MountainCategory.XueshanGroup,
     coordinate: {
-      lat: 24.3033,
-      lng: 121.0872
+      lat: 24.33078,
+      lng: 121.12119
     }
   },
   P024: {
@@ -278,7 +279,7 @@ export const Taiwan100MountainPeak = {
     category: MountainCategory.Wuling4,
     coordinate: {
       lat: 24.4283,
-      lng: 121.2644
+      lng: 121.26677
     }
   },
   P025: {
@@ -287,8 +288,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3518,
     category: MountainCategory.YushanGroup,
     coordinate: {
-      lat: 23.4734,
-      lng: 120.9413
+      lat: 23.47187,
+      lng: 120.93373
     }
   },
   P026: {
@@ -297,8 +298,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3510,
     category: MountainCategory.XueshanGroup,
     coordinate: {
-      lat: 24.3163,
-      lng: 121.1074
+      lat: 24.35963,
+      lng: 121.14072
     }
   },
   P027: {
@@ -307,8 +308,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3496,
     category: MountainCategory.South2,
     coordinate: {
-      lat: 23.2984,
-      lng: 121.0063
+      lat: 23.29719,
+      lng: 121.02866
     }
   },
   P028: {
@@ -317,8 +318,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3492,
     category: MountainCategory.DabaGroup,
     coordinate: {
-      lat: 24.4564,
-      lng: 121.2584
+      lat: 24.45774,
+      lng: 121.258
     }
   },
   P029: {
@@ -327,8 +328,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3475,
     category: MountainCategory.North1,
     coordinate: {
-      lat: 24.3292,
-      lng: 121.3943
+      lat: 24.3477,
+      lng: 121.43476
     }
   },
   P030: {
@@ -337,8 +338,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3468,
     category: MountainCategory.South3,
     coordinate: {
-      lat: 23.6493,
-      lng: 121.1344
+      lat: 23.64865,
+      lng: 121.08157
     }
   },
   P031: {
@@ -347,8 +348,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3451,
     category: MountainCategory.North2,
     coordinate: {
-      lat: 24.2644,
-      lng: 121.3624
+      lat: 24.25536,
+      lng: 121.38471
     }
   },
   P032: {
@@ -357,8 +358,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3449,
     category: MountainCategory.North1,
     coordinate: {
-      lat: 24.3224,
-      lng: 121.3965
+      lat: 24.34239,
+      lng: 121.43783
     }
   },
   P033: {
@@ -367,8 +368,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3443,
     category: MountainCategory.MaboTraverse,
     coordinate: {
-      lat: 23.5134,
-      lng: 121.1963
+      lat: 23.48373,
+      lng: 121.17397
     }
   },
   P034: {
@@ -377,8 +378,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3422,
     category: MountainCategory.HehuanGroup,
     coordinate: {
-      lat: 24.1814,
-      lng: 121.2813
+      lat: 24.18151,
+      lng: 121.28159
     }
   },
   P035: {
@@ -387,8 +388,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3421,
     category: MountainCategory.HehuanGroup,
     coordinate: {
-      lat: 24.1374,
-      lng: 121.2854
+      lat: 24.13567,
+      lng: 121.28111
     }
   },
   P036: {
@@ -397,8 +398,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3418,
     category: MountainCategory.DabaGroup,
     coordinate: {
-      lat: 24.4523,
-      lng: 121.2523
+      lat: 24.4556,
+      lng: 121.25212
     }
   },
   P037: {
@@ -407,8 +408,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3417,
     category: MountainCategory.HehuanGroup,
     coordinate: {
-      lat: 24.1432,
-      lng: 121.2723
+      lat: 24.14261,
+      lng: 121.2712
     }
   },
   P038: {
@@ -417,8 +418,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3383,
     category: MountainCategory.YushanGroup,
     coordinate: {
-      lat: 23.4192,
-      lng: 120.9304
+      lat: 23.42924,
+      lng: 120.92494
     }
   },
   P039: {
@@ -427,8 +428,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3371,
     category: MountainCategory.Zhongheng4Spicy,
     coordinate: {
-      lat: 24.2132,
-      lng: 121.3484
+      lat: 24.21358,
+      lng: 121.34719
     }
   },
   P040: {
@@ -437,8 +438,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3369,
     category: MountainCategory.GanzhuowanGroup,
     coordinate: {
-      lat: 23.8123,
-      lng: 121.1092
+      lat: 23.83453,
+      lng: 121.11585
     }
   },
   P041: {
@@ -447,8 +448,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3358,
     category: MountainCategory.QilaiGroup,
     coordinate: {
-      lat: 24.0624,
-      lng: 121.2874
+      lat: 24.0613,
+      lng: 121.27997
     }
   },
   P042: {
@@ -457,8 +458,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3356,
     category: MountainCategory.South2,
     coordinate: {
-      lat: 23.3653,
-      lng: 121.0374
+      lat: 23.34589,
+      lng: 121.01058
     }
   },
   P043: {
@@ -467,8 +468,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3349,
     category: MountainCategory.NenggaoGroup,
     coordinate: {
-      lat: 23.9572,
-      lng: 121.2673
+      lat: 23.96537,
+      lng: 121.27811
     }
   },
   P044: {
@@ -477,8 +478,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3345,
     category: MountainCategory.XueshanGroup,
     coordinate: {
-      lat: 24.3632,
-      lng: 121.2214
+      lat: 24.35997,
+      lng: 121.24815
     }
   },
   P045: {
@@ -487,8 +488,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3342,
     category: MountainCategory.Zhongheng4Spicy,
     coordinate: {
-      lat: 24.2014,
-      lng: 121.1113
+      lat: 24.20268,
+      lng: 121.10896
     }
   },
   P046: {
@@ -497,8 +498,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3335,
     category: MountainCategory.South2,
     coordinate: {
-      lat: 23.4933,
-      lng: 121.0114
+      lat: 23.4902,
+      lng: 121.0096
     }
   },
   P047: {
@@ -507,8 +508,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3331,
     category: MountainCategory.XinkangTraverse,
     coordinate: {
-      lat: 23.3424,
-      lng: 121.1964
+      lat: 23.31659,
+      lng: 121.12762
     }
   },
   P048: {
@@ -517,8 +518,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3325,
     category: MountainCategory.Wuling4,
     coordinate: {
-      lat: 24.4324,
-      lng: 121.3023
+      lat: 24.43264,
+      lng: 121.30489
     }
   },
   P049: {
@@ -527,8 +528,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3325,
     category: MountainCategory.South3,
     coordinate: {
-      lat: 23.5934,
-      lng: 121.2134
+      lat: 23.6004,
+      lng: 121.21344
     }
   },
   P050: {
@@ -537,8 +538,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3314,
     category: MountainCategory.XueshanGroup,
     coordinate: {
-      lat: 24.3123,
-      lng: 121.1842
+      lat: 24.30663,
+      lng: 121.188
     }
   },
   P051: {
@@ -547,8 +548,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3310,
     category: MountainCategory.XueshanGroup,
     coordinate: {
-      lat: 24.3754,
-      lng: 121.1593
+      lat: 24.38194,
+      lng: 121.17512
     }
   },
   P052: {
@@ -557,8 +558,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3303,
     category: MountainCategory.Wuling4,
     coordinate: {
-      lat: 24.4362,
-      lng: 121.2824
+      lat: 24.4311,
+      lng: 121.28815
     }
   },
   P053: {
@@ -567,8 +568,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3297,
     category: MountainCategory.DabaGroup,
     coordinate: {
-      lat: 24.4714,
-      lng: 121.2353
+      lat: 24.46998,
+      lng: 121.24361
     }
   },
   P054: {
@@ -577,8 +578,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3295,
     category: MountainCategory.South1,
     coordinate: {
-      lat: 23.0454,
-      lng: 120.8872
+      lat: 23.05115,
+      lng: 120.87418
     }
   },
   P055: {
@@ -587,8 +588,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3284,
     category: MountainCategory.GanzhuowanGroup,
     coordinate: {
-      lat: 23.8643,
-      lng: 121.1342
+      lat: 23.87605,
+      lng: 121.13896
     }
   },
   P056: {
@@ -597,8 +598,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3283,
     category: MountainCategory.QilaiGroup,
     coordinate: {
-      lat: 24.0864,
-      lng: 121.4114
+      lat: 24.07907,
+      lng: 121.421
     }
   },
   P057: {
@@ -607,8 +608,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3279,
     category: MountainCategory.South2,
     coordinate: {
-      lat: 23.4194,
-      lng: 121.0542
+      lat: 23.39136,
+      lng: 120.99808
     }
   },
   P058: {
@@ -617,8 +618,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3276,
     category: MountainCategory.MaboTraverse,
     coordinate: {
-      lat: 23.4912,
-      lng: 121.2223
+      lat: 23.46321,
+      lng: 121.19261
     }
   },
   P059: {
@@ -627,8 +628,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3275,
     category: MountainCategory.South3,
     coordinate: {
-      lat: 23.5854,
-      lng: 121.2003
+      lat: 23.57928,
+      lng: 121.19604
     }
   },
   P060: {
@@ -637,8 +638,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3272,
     category: MountainCategory.North2,
     coordinate: {
-      lat: 24.2392,
-      lng: 121.3194
+      lat: 24.24437,
+      lng: 121.35166
     }
   },
   P061: {
@@ -647,8 +648,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3265,
     category: MountainCategory.Other,
     coordinate: {
-      lat: 23.5852,
-      lng: 120.9632
+      lat: 23.57733,
+      lng: 120.96252
     }
   },
   P062: {
@@ -657,8 +658,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3262,
     category: MountainCategory.NenggaoGroup,
     coordinate: {
-      lat: 23.9964,
-      lng: 121.2582
+      lat: 23.99232,
+      lng: 121.26024
     }
   },
   P063: {
@@ -667,8 +668,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3258,
     category: MountainCategory.GanzhuowanGroup,
     coordinate: {
-      lat: 23.8732,
-      lng: 121.1634
+      lat: 23.85188,
+      lng: 121.18551
     }
   },
   P064: {
@@ -677,8 +678,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3253,
     category: MountainCategory.XueshanGroup,
     coordinate: {
-      lat: 24.2953,
-      lng: 121.1684
+      lat: 24.29549,
+      lng: 121.17032
     }
   },
   P065: {
@@ -687,8 +688,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3250,
     category: MountainCategory.Zhongheng4Spicy,
     coordinate: {
-      lat: 24.1624,
-      lng: 121.3283
+      lat: 24.14923,
+      lng: 121.34301
     }
   },
   P066: {
@@ -697,8 +698,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3249,
     category: MountainCategory.South1,
     coordinate: {
-      lat: 23.1552,
-      lng: 120.9082
+      lat: 23.15164,
+      lng: 120.87612
     }
   },
   P067: {
@@ -707,8 +708,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3245,
     category: MountainCategory.South3,
     coordinate: {
-      lat: 23.5354,
-      lng: 121.1462
+      lat: 23.58672,
+      lng: 121.15326
     }
   },
   P068: {
@@ -717,8 +718,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3241,
     category: MountainCategory.GanzhuowanGroup,
     coordinate: {
-      lat: 23.8642,
-      lng: 121.1553
+      lat: 23.8629,
+      lng: 121.16021
     }
   },
   P069: {
@@ -727,8 +728,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3239,
     category: MountainCategory.YushanGroup,
     coordinate: {
-      lat: 23.4832,
-      lng: 120.9254
+      lat: 23.47558,
+      lng: 120.91766
     }
   },
   P070: {
@@ -737,8 +738,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3237,
     category: MountainCategory.HehuanGroup,
     coordinate: {
-      lat: 24.1502,
-      lng: 121.2852
+      lat: 24.15242,
+      lng: 121.28455
     }
   },
   P071: {
@@ -747,8 +748,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3231,
     category: MountainCategory.South3,
     coordinate: {
-      lat: 23.5412,
-      lng: 121.0974
+      lat: 23.59101,
+      lng: 121.05715
     }
   },
   P072: {
@@ -757,8 +758,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3222,
     category: MountainCategory.Nanheng3,
     coordinate: {
-      lat: 23.2512,
-      lng: 120.9234
+      lat: 23.25194,
+      lng: 120.94124
     }
   },
   P073: {
@@ -767,8 +768,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3211,
     category: MountainCategory.North1,
     coordinate: {
-      lat: 24.3432,
-      lng: 121.4323
+      lat: 24.34823,
+      lng: 121.48564
     }
   },
   P074: {
@@ -777,8 +778,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3208,
     category: MountainCategory.South2,
     coordinate: {
-      lat: 23.4534,
-      lng: 121.0342
+      lat: 23.43273,
+      lng: 121.0132
     }
   },
   P075: {
@@ -787,8 +788,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3201,
     category: MountainCategory.XueshanGroup,
     coordinate: {
-      lat: 24.3822,
-      lng: 121.2683
+      lat: 24.38873,
+      lng: 121.27196
     }
   },
   P076: {
@@ -797,8 +798,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3184,
     category: MountainCategory.QilaiGroup,
     coordinate: {
-      lat: 24.0382,
-      lng: 121.2852
+      lat: 24.03935,
+      lng: 121.28593
     }
   },
   P077: {
@@ -807,8 +808,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3176,
     category: MountainCategory.Nanheng3,
     coordinate: {
-      lat: 23.2682,
-      lng: 120.9412
+      lat: 23.27099,
+      lng: 120.95948
     }
   },
   P078: {
@@ -817,8 +818,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3174,
     category: MountainCategory.South1,
     coordinate: {
-      lat: 23.1852,
-      lng: 120.8984
+      lat: 23.18553,
+      lng: 120.9113
     }
   },
   P079: {
@@ -827,8 +828,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3173,
     category: MountainCategory.XueshanGroup,
     coordinate: {
-      lat: 24.3164,
-      lng: 121.0543
+      lat: 24.33648,
+      lng: 121.07806
     }
   },
   P080: {
@@ -837,8 +838,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3168,
     category: MountainCategory.North2,
     coordinate: {
-      lat: 24.2542,
-      lng: 121.3032
+      lat: 24.2587,
+      lng: 121.30987
     }
   },
   P081: {
@@ -847,8 +848,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3158,
     category: MountainCategory.North2,
     coordinate: {
-      lat: 24.2882,
-      lng: 121.3653
+      lat: 24.29048,
+      lng: 121.38986
     }
   },
   P082: {
@@ -857,8 +858,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3145,
     category: MountainCategory.HehuanGroup,
     coordinate: {
-      lat: 24.1832,
-      lng: 121.2412
+      lat: 24.17764,
+      lng: 121.24454
     }
   },
   P083: {
@@ -867,8 +868,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3141,
     category: MountainCategory.North1,
     coordinate: {
-      lat: 24.3872,
-      lng: 121.3552
+      lat: 24.38016,
+      lng: 121.41749
     }
   },
   P084: {
@@ -877,8 +878,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3133,
     category: MountainCategory.Wuling4,
     coordinate: {
-      lat: 24.4602,
-      lng: 121.3142
+      lat: 24.44978,
+      lng: 121.32122
     }
   },
   P085: {
@@ -887,8 +888,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3115,
     category: MountainCategory.Nanheng3,
     coordinate: {
-      lat: 23.2424,
-      lng: 120.9002
+      lat: 23.26274,
+      lng: 120.90002
     }
   },
   P086: {
@@ -897,8 +898,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3112,
     category: MountainCategory.DabaGroup,
     coordinate: {
-      lat: 24.4842,
-      lng: 121.2012
+      lat: 24.45948,
+      lng: 121.2162
     }
   },
   P087: {
@@ -907,8 +908,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3110,
     category: MountainCategory.NenggaoGroup,
     coordinate: {
-      lat: 23.9072,
-      lng: 121.2852
+      lat: 23.90748,
+      lng: 121.27487
     }
   },
   P088: {
@@ -917,8 +918,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3106,
     category: MountainCategory.QilaiGroup,
     coordinate: {
-      lat: 24.1022,
-      lng: 121.3684
+      lat: 24.10471,
+      lng: 121.38827
     }
   },
   P089: {
@@ -927,8 +928,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3101,
     category: MountainCategory.QilaiGroup,
     coordinate: {
-      lat: 24.0862,
-      lng: 121.4423
+      lat: 24.09946,
+      lng: 121.46653
     }
   },
   P090: {
@@ -937,8 +938,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3092,
     category: MountainCategory.Other,
     coordinate: {
-      lat: 22.6282,
-      lng: 120.7574
+      lat: 22.62706,
+      lng: 120.76138
     }
   },
   P091: {
@@ -947,8 +948,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3081,
     category: MountainCategory.Other,
     coordinate: {
-      lat: 23.6932,
-      lng: 120.9462
+      lat: 23.69401,
+      lng: 120.94722
     }
   },
   P092: {
@@ -957,8 +958,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3070,
     category: MountainCategory.South2,
     coordinate: {
-      lat: 23.4352,
-      lng: 121.0492
+      lat: 23.40601,
+      lng: 121.02681
     }
   },
   P093: {
@@ -967,8 +968,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3069,
     category: MountainCategory.QilaiGroup,
     coordinate: {
-      lat: 24.0952,
-      lng: 121.4052
+      lat: 24.1248,
+      lng: 121.44563
     }
   },
   P094: {
@@ -977,8 +978,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3068,
     category: MountainCategory.NenggaoGroup,
     coordinate: {
-      lat: 23.8742,
-      lng: 121.2652
+      lat: 23.87271,
+      lng: 121.26611
     }
   },
   P095: {
@@ -987,8 +988,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3060,
     category: MountainCategory.NenggaoGroup,
     coordinate: {
-      lat: 23.9312,
-      lng: 121.2722
+      lat: 23.93908,
+      lng: 121.2731
     }
   },
   P096: {
@@ -997,8 +998,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3035,
     category: MountainCategory.Zhongheng4Spicy,
     coordinate: {
-      lat: 24.2112,
-      lng: 121.3702
+      lat: 24.20869,
+      lng: 121.37973
     }
   },
   P097: {
@@ -1007,8 +1008,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3026,
     category: MountainCategory.XinkangTraverse,
     coordinate: {
-      lat: 23.2722,
-      lng: 121.1442
+      lat: 23.23312,
+      lng: 121.07871
     }
   },
   P098: {
@@ -1017,8 +1018,8 @@ export const Taiwan100MountainPeak = {
     elevation: 3022,
     category: MountainCategory.MaboTraverse,
     coordinate: {
-      lat: 23.5412,
-      lng: 121.0542
+      lat: 23.54838,
+      lng: 121.03249
     }
   },
   P099: {
@@ -1027,8 +1028,8 @@ export const Taiwan100MountainPeak = {
     elevation: 2999,
     category: MountainCategory.Other,
     coordinate: {
-      lat: 23.7312,
-      lng: 121.2382
+      lat: 23.72451,
+      lng: 121.23957
     }
   },
   P100: {
@@ -1037,8 +1038,8 @@ export const Taiwan100MountainPeak = {
     elevation: 2981,
     category: MountainCategory.YushanGroup,
     coordinate: {
-      lat: 23.4352,
-      lng: 120.9752
+      lat: 23.45063,
+      lng: 120.98862
     }
   }
 } as const

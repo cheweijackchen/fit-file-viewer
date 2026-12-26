@@ -1,6 +1,6 @@
 import type { FlyoverOverlay, FlyoverOverlayFactory } from './flyoverOverlay'
 import { drawOverlay } from './flyoverStatsDraw'
-import { type OverlayPlan, planOverlay } from './flyoverStatsLayout'
+import { overlayAreas, type OverlayPlan, planOverlay } from './flyoverStatsLayout'
 import { createFlyoverStatsState } from './flyoverStatsState'
 import type { ShareRenderData } from '../../shareImage/types'
 import { NO_STATS_OFFSET, resolveStatsPlacement, STATS_LAYOUTS } from '../statsPosition'
@@ -14,17 +14,22 @@ export function createFlyoverStatsOverlay(): FlyoverOverlayFactory {
   return ({ data, options, size, durationMs }): FlyoverOverlay => {
     const state = createFlyoverStatsState(data, options, durationMs)
     let plan: OverlayPlan | null = null
+    function inputFor(ctx: VideoContext2D) {
+      const placement = resolveStatsPlacement(STATS_LAYOUTS, options.statsArrangement, options.statsPosition)
+      return {
+        ctx,
+        layout: placement.arrangement,
+        position: placement.position,
+        options,
+        size,
+        state,
+      }
+    }
+    const planFor = (ctx: VideoContext2D) => (plan ??= planOverlay(inputFor(ctx)))
     return {
+      occupied: ctx => overlayAreas(inputFor(ctx), planFor(ctx)),
       draw(ctx, tMs, { progress }) {
-        const placement = resolveStatsPlacement(STATS_LAYOUTS, options.statsArrangement, options.statsPosition)
-        plan ??= planOverlay({
-          ctx,
-          layout: placement.arrangement,
-          position: placement.position,
-          options,
-          size,
-          state 
-        })
+        const plan = planFor(ctx)
         if (!plan.title && plan.stats.length === 0) {
           return
         }

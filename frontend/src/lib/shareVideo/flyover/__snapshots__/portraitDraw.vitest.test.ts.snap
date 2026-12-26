@@ -1,0 +1,13 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`9:16 drawing > is unchanged for broadcast > broadcast 1`] = `"9510d40a"`;
+
+exports[`9:16 drawing > is unchanged for elevation > elevation 1`] = `"a085feef"`;
+
+exports[`9:16 drawing > is unchanged for hud > hud 1`] = `"13922ff3"`;
+
+exports[`9:16 drawing > is unchanged for pulse > pulse 1`] = `"24030a9"`;
+
+exports[`9:16 drawing > is unchanged for stats column > stats column 1`] = `"ce4499f0"`;
+
+exports[`9:16 drawing > is unchanged for stats row > stats row 1`] = `"5b5e3b9a"`;

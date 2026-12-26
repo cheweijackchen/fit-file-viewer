@@ -1,0 +1,10 @@
+.root {
+  --ts-surface: var(--mantine-color-body);
+  --ts-canvas: light-dark(var(--mantine-color-stone-0), var(--mantine-color-dark-8));
+  --ts-inset: light-dark(var(--mantine-color-stone-1), var(--mantine-color-dark-6));
+  --ts-border: light-dark(var(--mantine-color-stone-2), var(--mantine-color-dark-4));
+  --ts-muted: light-dark(var(--mantine-color-stone-7), var(--mantine-color-dark-1));
+  --ts-soft: light-dark(var(--mantine-color-yellow-1), color-mix(in srgb, var(--mantine-color-yellow-9) 35%, transparent));
+  --ts-unplayed: light-dark(var(--mantine-color-stone-3), var(--mantine-color-dark-3));
+  --ts-ridge: light-dark(var(--mantine-color-stone-7), var(--mantine-color-dark-0));
+}

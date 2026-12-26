@@ -3,6 +3,7 @@ import { createFlyoverBroadcastOverlay } from '../flyover/broadcastOverlay'
 import { FLYOVER_BROADCAST_MAX_STATS, FLYOVER_DEFAULT_CAMERA_DISTANCE } from '../flyover/constants'
 import { createFlyoverRenderer } from '../flyover/flyoverRenderer'
 import { getFlyoverDefaultDurationMs } from '../flyover/flyoverTimeline'
+import { broadcastFraming } from '../flyover/framing'
 import type { VideoTemplate } from '../types'
 
 const createOverlay = createFlyoverBroadcastOverlay()
@@ -28,7 +29,8 @@ export const flyoverBroadcastTemplate: VideoTemplate = {
       durationMs: Math.min(FLYOVER_DURATION.maxMs, Math.max(FLYOVER_DURATION.minMs, options.durationMs)),
       cameraDistance: options.cameraDistance ?? FLYOVER_DEFAULT_CAMERA_DISTANCE,
     },
-    size: FLYOVER_VIDEO_SIZE,
+    size: options.frameSize ?? FLYOVER_VIDEO_SIZE,
+    framing: broadcastFraming,
     createOverlay,
   }),
 }
