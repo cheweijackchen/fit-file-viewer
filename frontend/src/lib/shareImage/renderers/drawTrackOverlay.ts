@@ -1,5 +1,5 @@
 import { measureTrack } from '../projection'
-import { buildShareStatItems, COLUMN_SUPPLEMENT_PRIORITY, pickSupplementalStat } from '../statItems'
+import { buildShareStatItems, COLUMN_SUPPLEMENT_PRIORITY, pickSupplementalStat, presentStats } from '../statItems'
 import { SHARE_CANVAS_HEIGHT, type ShareDrawOptions, type ShareRenderData } from '../types'
 import {
   CONTENT_WIDTH,
@@ -29,13 +29,13 @@ export function drawTrackOverlay(ctx: CanvasRenderingContext2D, data: ShareRende
   }, options)
 
   const items = buildShareStatItems(data.stats, options.labels)
-  const rows = [
+  const rows = presentStats([
     items.distance,
     items.ascent,
     items.time,
-    ...(items.avgSpeed ? [items.avgSpeed] : []),
+    items.avgSpeed,
     pickSupplementalStat(items, COLUMN_SUPPLEMENT_PRIORITY),
-  ]
+  ])
   const valueSize = fitStatValueSize(ctx, options, rows, CONTENT_WIDTH, {
     base: 96,
     min: 48

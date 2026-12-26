@@ -7,6 +7,7 @@ import type { ShareLabels, ShareRenderData } from '@/lib/shareImage/types'
 import { getAvailableVideoTemplates, VIDEO_TEMPLATES } from '@/lib/shareVideo/templates'
 import type { ShareVideoTemplateId } from '@/lib/shareVideo/types'
 import { VideoShareEditor } from './VideoShareEditor'
+import type { BackgroundImageState } from '../../useBackgroundImage'
 import type { ShareSettings } from '../../useShareSettings'
 import { useVideoCapability } from '../../useVideoCapability'
 
@@ -15,6 +16,7 @@ interface Props {
   labels: ShareLabels;
   settings: ShareSettings;
   modeToggle: ReactNode;
+  backgroundImage: BackgroundImageState;
   onColorPickerOpenChange?: (opened: boolean) => void;
 }
 
@@ -25,7 +27,7 @@ const UNSUPPORTED_REASON_KEYS = {
 } as const
 
 /** Video mode: picks the template and gates the editor on browser encoding support. */
-export function VideoSharePanel({ data, labels, settings, modeToggle, onColorPickerOpenChange }: Props) {
+export function VideoSharePanel({ data, labels, settings, modeToggle, backgroundImage, onColorPickerOpenChange }: Props) {
   const t = useTranslations('fit-file-viewer.share')
   const templateIds = useMemo(() => getAvailableVideoTemplates(data), [data])
   const [selectedId, setSelectedId] = useState<ShareVideoTemplateId | null>(null)
@@ -79,6 +81,7 @@ export function VideoSharePanel({ data, labels, settings, modeToggle, onColorPic
       labels={labels}
       settings={settings}
       modeToggle={modeToggle}
+      backgroundImage={backgroundImage}
       templateIds={templateIds}
       template={template}
       onTemplateChange={setSelectedId}

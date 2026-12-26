@@ -85,9 +85,11 @@ export function extractShareStats(fitData: ParsedFit, fileName?: string, fallbac
     ? session.total_distance
     : findLastPositiveDistance(records)
 
+  const maxElevationM = findMaxElevationM(records)
+  // Without any altitude a total of 0 only means "not measured".
   const ascentM = isPositiveNumber(session?.total_ascent)
     ? convertFitDataLength(session.total_ascent, 'm')
-    : 0
+    : (maxElevationM === null ? null : 0)
 
   const firstTimestamp = toValidDate(records[0]?.timestamp)
   const lastTimestamp = toValidDate(records[records.length - 1]?.timestamp)
@@ -98,15 +100,17 @@ export function extractShareStats(fitData: ParsedFit, fileName?: string, fallbac
       : 0)
 
   const speedKmh = session?.enhanced_avg_speed ?? session?.avg_speed
+  // Pace and speed are derived from time, so they are unknown without it.
+  const hasTime = durationSec > 0
 
   return {
     distanceKm,
     ascentM,
     durationSec,
-    maxElevationM: findMaxElevationM(records),
+    maxElevationM,
     avgHeartRate: isPositiveNumber(session?.avg_heart_rate) ? Math.round(session.avg_heart_rate) : null,
-    avgPaceSecPerKm: calcPaceSecPerKm(speedKmh, distanceKm, durationSec),
-    avgSpeedKmh: calcAvgSpeedKmh(speedKmh, distanceKm, durationSec),
+    avgPaceSecPerKm: hasTime ? calcPaceSecPerKm(speedKmh, distanceKm, durationSec) : null,
+    avgSpeedKmh: hasTime ? calcAvgSpeedKmh(speedKmh, distanceKm, durationSec) : null,
     activityName: getActivityName(fileName, fallbackName),
   }
 }

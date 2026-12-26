@@ -361,7 +361,7 @@ export function createRouteAnimationRenderer(
     ? createActivitySeries(data.timeline, {
       distanceKm: data.stats.distanceKm,
       durationSec: data.stats.durationSec,
-      ascentM: data.stats.ascentM,
+      ascentM: data.stats.ascentM ?? 0,
       maxElevationM: data.stats.maxElevationM,
     })
     : null

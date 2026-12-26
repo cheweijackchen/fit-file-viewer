@@ -441,6 +441,22 @@
         "light": "淺色",
         "checker": "透明"
       },
+      "backdropHint": "只影響預覽，下載的圖片仍是透明背景。",
+      "background": {
+        "label": "背景",
+        "options": {
+          "transparent": "透明",
+          "light": "淺色",
+          "dark": "深色",
+          "photo": "照片"
+        },
+        "loading": "正在讀取照片",
+        "replace": "更換",
+        "zoom": "縮放",
+        "blur": "模糊",
+        "reset": "重設",
+        "dragHint": "拖曳移動照片，雙指或滾輪縮放。"
+      },
       "labels": {
         "distance": "距離",
         "ascent": "總爬升",
@@ -457,6 +473,7 @@
       "download": "下載 PNG",
       "systemShare": "分享",
       "hint": "圖片為透明背景，可疊在你的照片上使用。",
+      "hintPhoto": "下載的圖片會包含背景照片。",
       "noData": "此檔案沒有 GPS 軌跡或海拔資料，無法產生分享圖。",
       "errors": {
         "renderFailed": "圖片產生失敗，請稍後再試。",
@@ -516,12 +533,6 @@
         "stats": "顯示的數據（最多 {max} 項）",
         "duration": "影片長度",
         "durationValue": "{seconds} 秒",
-        "background": "背景",
-        "backgrounds": {
-          "light": "淺色",
-          "dark": "深色",
-          "image": "照片"
-        },
         "trackPosition": "軌跡位置",
         "play": "播放預覽",
         "pause": "暫停預覽",
@@ -559,12 +570,6 @@
           "reset": "重設",
           "unit": "單位：影片畫面像素（1080 × 1920）"
         },
-        "image": "背景照片",
-        "chooseImage": "選擇照片",
-        "replaceImage": "更換照片",
-        "zoom": "縮放",
-        "resetImage": "重設",
-        "dragHint": "拖曳移動照片，雙指或滾輪縮放。",
         "hint": "影片會在瀏覽器內逐格產生，需要幾秒鐘；建立後若更改任何設定，需要重新建立。",
         "create": "建立影片",
         "creating": "正在建立影片",

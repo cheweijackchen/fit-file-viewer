@@ -441,6 +441,22 @@
         "light": "Light",
         "checker": "Transparent"
       },
+      "backdropHint": "Preview only. The downloaded image stays transparent.",
+      "background": {
+        "label": "Background",
+        "options": {
+          "transparent": "Transparent",
+          "light": "Light",
+          "dark": "Dark",
+          "photo": "Photo"
+        },
+        "loading": "Reading photo",
+        "replace": "Replace",
+        "zoom": "Zoom",
+        "blur": "Blur",
+        "reset": "Reset",
+        "dragHint": "Drag to move the photo; pinch or scroll to zoom."
+      },
       "labels": {
         "distance": "DISTANCE",
         "ascent": "ELEVATION GAIN",
@@ -457,6 +473,7 @@
       "download": "Download PNG",
       "systemShare": "Share",
       "hint": "The image has a transparent background. Place it over your photo.",
+      "hintPhoto": "The downloaded image includes the background photo.",
       "noData": "This file has no GPS track or elevation data, so no share image can be created.",
       "errors": {
         "renderFailed": "Failed to create the image. Please try again.",
@@ -516,12 +533,6 @@
         "stats": "Stats to show (up to {max})",
         "duration": "Video length",
         "durationValue": "{seconds} s",
-        "background": "Background",
-        "backgrounds": {
-          "light": "Light",
-          "dark": "Dark",
-          "image": "Photo"
-        },
         "trackPosition": "Route position",
         "play": "Play preview",
         "pause": "Pause preview",
@@ -559,12 +570,6 @@
           "reset": "Reset",
           "unit": "Units: video pixels (1080 × 1920)"
         },
-        "image": "Background photo",
-        "chooseImage": "Choose photo",
-        "replaceImage": "Replace photo",
-        "zoom": "Zoom",
-        "resetImage": "Reset",
-        "dragHint": "Drag to reposition the photo; pinch or scroll to zoom.",
         "hint": "The video is rendered frame by frame in your browser. Creating it takes a few seconds; changing any option afterwards means creating it again.",
         "create": "Create video",
         "creating": "Creating video",

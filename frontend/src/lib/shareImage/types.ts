@@ -1,3 +1,5 @@
+import type { BackgroundTransform } from '../shareVideo/types'
+
 export interface GeoPoint {
   lat: number;
   lng: number;
@@ -17,7 +19,9 @@ export interface Box {
 
 export interface ShareStats {
   distanceKm: number;
-  ascentM: number;
+  /** Null when the activity has no elevation data; 0 is a real, flat route. */
+  ascentM: number | null;
+  /** 0 when the activity has no time data. */
   durationSec: number;
   maxElevationM: number | null;
   avgHeartRate: number | null;
@@ -124,6 +128,17 @@ export interface ShareDrawOptions {
   labels: ShareLabels;
   /** Optional title line (activity name or custom text); null = hidden. */
   title: string | null;
+  /** Drawn under the template, covering the canvas; absent = transparent background. */
+  backgroundPhoto?: ShareBackgroundPhoto | null;
+}
+
+export interface ShareBackgroundPhoto {
+  image: CanvasImageSource;
+  imageWidth: number;
+  imageHeight: number;
+  transform: BackgroundTransform;
+  /** 0 (sharp, default) .. 1 (strongest). */
+  blur?: number;
 }
 
 export const SHARE_CANVAS_WIDTH = 1080

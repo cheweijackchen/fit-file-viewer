@@ -1,4 +1,4 @@
-import { buildShareStatItems } from '../statItems'
+import { buildShareStatItems, presentStats } from '../statItems'
 import type { ShareDrawOptions, ShareRenderData } from '../types'
 import {
   CONTENT_WIDTH,
@@ -16,7 +16,7 @@ const CENTER_X = MARGIN_X + (CONTENT_WIDTH / 2)
 
 export function drawTrackStatsColumn(ctx: CanvasRenderingContext2D, data: ShareRenderData, options: ShareDrawOptions) {
   const items = buildShareStatItems(data.stats, options.labels)
-  const rows = [items.distance, items.ascent, items.time]
+  const rows = presentStats([items.distance, items.ascent, items.time])
   const valueSize = fitStatValueSize(ctx, options, rows, CONTENT_WIDTH, {
     base: 120,
     min: 56 

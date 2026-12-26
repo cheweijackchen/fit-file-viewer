@@ -18,7 +18,8 @@ const STAT_PRIORITY: ShareStatKey[] = [
 export function getAvailableStatKeys(stats: ShareStats): ShareStatKey[] {
   const available: Record<ShareStatKey, boolean> = {
     distance: stats.distanceKm > 0,
-    ascent: stats.ascentM > 0,
+    // A measured 0 m is a value; null is missing data (same rule as the image templates).
+    ascent: stats.ascentM !== null,
     duration: stats.durationSec > 0,
     pace: stats.avgPaceSecPerKm !== null && stats.avgPaceSecPerKm > 0,
     speed: stats.avgSpeedKmh !== null && stats.avgSpeedKmh > 0,
@@ -29,7 +30,7 @@ export function getAvailableStatKeys(stats: ShareStats): ShareStatKey[] {
 }
 
 export function isHikingActivity(stats: ShareStats): boolean {
-  if (!(stats.distanceKm > 0) || !(stats.ascentM > 0)) {
+  if (!(stats.distanceKm > 0) || stats.ascentM === null || !(stats.ascentM > 0)) {
     return false
   }
   return stats.ascentM / stats.distanceKm >= HIKING_ASCENT_M_PER_KM

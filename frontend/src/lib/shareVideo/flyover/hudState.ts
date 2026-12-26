@@ -80,7 +80,9 @@ function resolveHudPosition(
     altitudeM: sample?.altitudeM ?? interpolateElevation(data.elevationSamples, profileKm),
     distanceKm: sample?.distanceKm ?? (progress * data.stats.distanceKm),
     totalKm: data.stats.distanceKm,
-    ascentM: sample ? sample.ascentM : profileAscent(data, progress, profileKm, profileEndKm),
+    ascentM: data.stats.ascentM === null
+      ? null
+      : (sample ? sample.ascentM : profileAscent(data, progress, profileKm, profileEndKm)),
   }
 }
 
@@ -113,7 +115,7 @@ function profileAscent(data: ShareRenderData, progress: number, profileKm: numbe
   if (samples.length < 2) {
     return null
   }
-  const official = Number.isFinite(data.stats.ascentM) ? Math.max(0, data.stats.ascentM) : 0
+  const official = Number.isFinite(data.stats.ascentM) ? Math.max(0, data.stats.ascentM ?? 0) : 0
   const rawTotal = cumulativeAscent(samples, profileEndKm)
   if (rawTotal > 0) {
     return (cumulativeAscent(samples, profileKm) / rawTotal) * official

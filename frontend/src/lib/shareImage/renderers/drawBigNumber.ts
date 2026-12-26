@@ -18,6 +18,7 @@ const SUBLINE_CAP_RATIO = 0.8
 /** One huge distance number, a small line with ascent and time underneath. */
 export function drawBigNumber(ctx: CanvasRenderingContext2D, data: ShareRenderData, options: ShareDrawOptions) {
   const { stats } = data
+  // Offered only with a distance (see SHARE_TEMPLATE_REQUIREMENTS).
   const distance = {
     value: formatShareDistanceKm(stats.distanceKm),
     unit: 'km',

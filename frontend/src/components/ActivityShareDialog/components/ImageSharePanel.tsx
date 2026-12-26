@@ -12,9 +12,11 @@ import {
   type ShareTemplateId,
   type ShareTextColorId,
 } from '@/lib/shareImage/types'
+import type { BackgroundImageState } from '../useBackgroundImage'
 import { useShareExport } from '../useShareExport'
 import { useSharePreparation } from '../useSharePreparation'
-import type { ShareSettings } from '../useShareSettings'
+import type { ImageBackgroundKind, ShareSettings } from '../useShareSettings'
+import { BackgroundControls } from './background/BackgroundControls'
 import { ShareActionBar } from './ShareActionBar'
 import { ShareColorPicker } from './ShareColorPicker'
 import { ShareEditorLayout } from './ShareEditorLayout'
@@ -27,19 +29,22 @@ import { ShareTitleControls } from './ShareTitleControls'
 
 const MIN_TRACK_POINTS = 2
 const MIN_ELEVATION_SAMPLES = 2
+const IMAGE_BACKGROUNDS: ImageBackgroundKind[] = ['transparent', 'photo']
 
 interface Props {
   data: ShareRenderData;
   labels: ShareLabels;
   settings: ShareSettings;
   modeToggle: ReactNode;
+  backgroundImage: BackgroundImageState;
   onColorPickerOpenChange?: (opened: boolean) => void;
 }
 
 /** Static image templates (PNG with transparent background). */
-export function ImageSharePanel({ data, labels, settings, modeToggle, onColorPickerOpenChange }: Props) {
+export function ImageSharePanel({ data, labels, settings, modeToggle, backgroundImage, onColorPickerOpenChange }: Props) {
   const t = useTranslations('fit-file-viewer.share')
-  const { color, textColor, setColor, setTextColor, title, liveTitle } = settings
+  const { color, textColor, setColor, setTextColor, title, liveTitle, imageBackground, setImageBackground } = settings
+  const photo = imageBackground === 'photo' ? backgroundImage.photo : null
 
   const [selectedTemplate, setSelectedTemplate] = useState<ShareTemplateId | null>(null)
   const [backdrop, setBackdrop] = useState<PreviewBackdrop>('checker')
@@ -72,6 +77,7 @@ export function ImageSharePanel({ data, labels, settings, modeToggle, onColorPic
     color,
     textColor,
     labels,
+    photo,
     title,
     liveTitle,
     createFile,
@@ -93,6 +99,8 @@ export function ImageSharePanel({ data, labels, settings, modeToggle, onColorPic
     )
   }
 
+  const frame = getTemplateSize(template)
+
   return (
     <ShareEditorLayout
       headerLabel={carouselItems.find(item => item.id === template)?.label}
@@ -110,6 +118,14 @@ export function ImageSharePanel({ data, labels, settings, modeToggle, onColorPic
               labels={labels}
               title={title}
               backdrop={backdrop}
+              photo={photo}
+              selected={id === template}
+              onPan={id === template && photo
+                ? (deltaX, deltaY, previewSize) => backgroundImage.pan(deltaX, deltaY, previewSize, frame)
+                : undefined}
+              onZoom={id === template && photo
+                ? (scale, anchor, previewSize) => backgroundImage.zoomAt(scale, anchor, previewSize, frame)
+                : undefined}
             />
           )}
           labelAction={modeToggle}
@@ -139,23 +155,39 @@ export function ImageSharePanel({ data, labels, settings, modeToggle, onColorPic
                   onChange={handleTextColorChange}
                 />
               </ShareOptionRow>
-              <ShareOptionRow label={t('backdrop')}>
-                <SegmentedControl
-                  size="xs"
-                  value={backdrop}
-                  data={(['dark', 'light', 'checker'] as const).map(id => ({
-                    value: id,
-                    label: t(`backdrops.${id}`) 
-                  }))}
-                  onChange={value => setBackdrop(value as PreviewBackdrop)}
-                />
-              </ShareOptionRow>
+              <BackgroundControls
+                options={IMAGE_BACKGROUNDS}
+                value={imageBackground}
+                photoValue="photo"
+                background={backgroundImage}
+                frame={frame}
+                onChange={setImageBackground}
+              />
+              {imageBackground === 'transparent' && (
+                <div className="flex flex-col gap-1">
+                  <ShareOptionRow label={t('backdrop')}>
+                    <SegmentedControl
+                      size="xs"
+                      value={backdrop}
+                      data={(['dark', 'light', 'checker'] as const).map(id => ({
+                        value: id,
+                        label: t(`backdrops.${id}`)
+                      }))}
+                      onChange={value => setBackdrop(value as PreviewBackdrop)}
+                    />
+                  </ShareOptionRow>
+                  <Text
+                    size="xs"
+                    c="dimmed"
+                  >{t('backdropHint')}</Text>
+                </div>
+              )}
             </div>
           </div>
           <Text
             size="xs"
             c="dimmed"
-          >{t('hint')}</Text>
+          >{t(photo ? 'hintPhoto' : 'hint')}</Text>
         </>
       )}
       actions={(

@@ -9,6 +9,7 @@ import { BEAT_PEAK, traceAt } from './pulseWave'
 import { PULSE_ZONE_COUNT, type PulseColors, resolvePulseColors, zoneCode } from './pulseZones'
 import { withAlpha } from '../../shareImage/color'
 import { formatShareDistanceKm, formatShareDuration, truncateText } from '../../shareImage/format'
+import type { ShareRenderData } from '../../shareImage/types'
 import type { ShareVideoOptions, VideoContext2D } from '../types'
 
 const HEART_PATH = 'M19.5 12.6 12 20l-7.5-7.4A5 5 0 1 1 12 6a5 5 0 1 1 7.5 6.6Z'
@@ -146,6 +147,12 @@ function drawTrace(ctx: VideoContext2D, layout: PulseLayout, options: ShareVideo
   ctx.restore()
 }
 
+/** Elapsed time and distance under the title; the time is left out when the activity has none. */
+function headerText(data: ShareRenderData, elapsedSec: number, distanceKm: number): string {
+  const distance = `${formatShareDistanceKm(distanceKm)} km`
+  return data.stats.durationSec > 0 ? `${formatShareDuration(elapsedSec)} · ${distance}` : distance
+}
+
 /**
  * Heart-rate overlay: a trace that scrolls at the pace of the live heart rate, the big reading with its zone pill and
  * a five-part zone bar. Activities without heart rate show the pace instead and no trace.
@@ -164,7 +171,7 @@ export function createFlyoverPulseOverlay(): FlyoverOverlayFactory {
     function occupied(ctx: VideoContext2D): Rect[] {
       const { title, subtitle, value, zones, ecg, pill } = layout
       const zoneRight = zones.x + (zones.cellWidth * PULSE_ZONE_COUNT) + (zones.gap * (PULSE_ZONE_COUNT - 1))
-      const time = `${formatShareDuration(data.stats.durationSec)} · ${formatShareDistanceKm(data.stats.distanceKm)} km`
+      const time = headerText(data, data.stats.durationSec, data.stats.distanceKm)
       setFont(ctx, 500, subtitle.size, options.fonts.numeric)
       let width = ctx.measureText(time).width
       if (options.title) {
@@ -202,7 +209,7 @@ export function createFlyoverPulseOverlay(): FlyoverOverlayFactory {
         }, options, size.width)
         ctx.fillStyle = overlayTextColor(options)
         applyTextShadow(ctx, options, size.width)
-        drawHeader(ctx, layout, options, `${formatShareDuration(elapsed)} · ${formatShareDistanceKm(distance)} km`)
+        drawHeader(ctx, layout, options, headerText(data, elapsed, distance))
         heartPath ??= new Path2D(HEART_PATH)
         drawReadout(ctx, layout, options, colors, readout, heartPath)
         if (heartView) {

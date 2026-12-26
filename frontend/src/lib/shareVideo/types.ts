@@ -43,6 +43,8 @@ export type VideoBackground =
     imageWidth: number;
     imageHeight: number;
     transform: BackgroundTransform;
+    /** 0 (sharp, default) .. 1 (strongest). */
+    blur?: number;
   }
 
 export type VideoBackgroundKind = VideoBackground['kind']

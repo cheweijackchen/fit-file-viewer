@@ -6,7 +6,7 @@ export interface StatSegment {
   unit?: string;
 }
 
-/** Distance, ascent and time as display segments; zero-valued stats are omitted. */
+/** Distance, ascent and time as display segments; stats without data are omitted (a real 0 m ascent stays). */
 export function buildStatSegments(stats: Pick<ShareStats, 'distanceKm' | 'ascentM' | 'durationSec'>): StatSegment[] {
   const segments: StatSegment[] = []
   if (stats.distanceKm > 0) {
@@ -15,7 +15,7 @@ export function buildStatSegments(stats: Pick<ShareStats, 'distanceKm' | 'ascent
       unit: 'km' 
     })
   }
-  if (stats.ascentM > 0) {
+  if (stats.ascentM !== null) {
     segments.push({
       value: `+${formatShareMeters(stats.ascentM)}`,
       unit: 'm' 

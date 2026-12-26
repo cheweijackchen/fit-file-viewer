@@ -1,5 +1,7 @@
+import { backgroundBlurRadius, getBlurredImage } from './backgroundBlur'
 import { clamp01 } from './timeline'
 import type { BackgroundTransform, VideoBackground, VideoBackgroundColors } from './types'
+import type { ShareBackgroundPhoto } from '../shareImage/types'
 
 export const MIN_BACKGROUND_ZOOM = 1
 export const MAX_BACKGROUND_ZOOM = 4
@@ -81,6 +83,17 @@ export function computeCoverRect(
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 
+/** Draws the photo covering the frame (frame units), blurred when `photo.blur` is above 0. */
+export function drawCoverPhoto(ctx: Ctx, photo: ShareBackgroundPhoto, frameSize: { width: number; height: number; }) {
+  const { image, imageWidth, imageHeight, transform } = photo
+  const rect = computeCoverRect(imageWidth, imageHeight, frameSize.width, frameSize.height, transform)
+  const radius = backgroundBlurRadius(photo.blur ?? 0, frameSize.width, frameSize.height)
+  const source = radius > 0 && rect.width > 0
+    ? getBlurredImage(image, imageWidth, imageHeight, radius * (imageWidth / rect.width))
+    : image
+  ctx.drawImage(source, rect.x, rect.y, rect.width, rect.height)
+}
+
 export function drawVideoBackground(
   ctx: Ctx,
   background: VideoBackground,
@@ -91,14 +104,7 @@ export function drawVideoBackground(
   if (background.kind === 'image') {
     ctx.fillStyle = colors.dark
     ctx.fillRect(0, 0, frameSize.width, frameSize.height)
-    const rect = computeCoverRect(
-      background.imageWidth,
-      background.imageHeight,
-      frameSize.width,
-      frameSize.height,
-      background.transform,
-    )
-    ctx.drawImage(background.image, rect.x, rect.y, rect.width, rect.height)
+    drawCoverPhoto(ctx, background, frameSize)
   } else {
     ctx.fillStyle = background.kind === 'light' ? colors.light : colors.dark
     ctx.fillRect(0, 0, frameSize.width, frameSize.height)

@@ -131,18 +131,18 @@ describe('new stats extraction', () => {
 describe('supplemental stat selection', () => {
   it('prefers heart rate, then max elevation (grid only), then pace', () => {
     const full = buildShareStatItems(makeStats(), LABELS)
-    expect(pickSupplementalStat(full, COLUMN_SUPPLEMENT_PRIORITY).label).toBe('H')
+    expect(pickSupplementalStat(full, COLUMN_SUPPLEMENT_PRIORITY)?.label).toBe('H')
 
     const noHr = buildShareStatItems(makeStats({ avgHeartRate: null }), LABELS)
-    expect(pickSupplementalStat(noHr, COLUMN_SUPPLEMENT_PRIORITY).label).toBe('P')
-    expect(pickSupplementalStat(noHr, GRID_SUPPLEMENT_PRIORITY).label).toBe('M')
+    expect(pickSupplementalStat(noHr, COLUMN_SUPPLEMENT_PRIORITY)?.label).toBe('P')
+    expect(pickSupplementalStat(noHr, GRID_SUPPLEMENT_PRIORITY)?.label).toBe('M')
 
     const bare = buildShareStatItems(makeStats({
       avgHeartRate: null,
       maxElevationM: null,
       avgPaceSecPerKm: null 
     }), LABELS)
-    expect(pickSupplementalStat(bare, GRID_SUPPLEMENT_PRIORITY).value).toBe('--')
+    expect(pickSupplementalStat(bare, GRID_SUPPLEMENT_PRIORITY)).toBeNull()
   })
 })
 

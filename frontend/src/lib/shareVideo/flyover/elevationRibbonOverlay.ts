@@ -15,11 +15,12 @@ export function createElevationRibbonOverlay(): FlyoverOverlayFactory {
     const layout = planRibbonLayout(size, options.title !== null && options.title !== '')
     const hasProfile = data.elevationSamples.length > 0 && reader.totalKm > 0
     const profile = hasProfile ? prepareRibbonProfile(layout, data, reader.totalKm) : null
-    const ascentM = hasAscentTransition(data.stats.ascentM) ? data.stats.ascentM : null
+    const official = data.stats.ascentM ?? undefined
+    const ascentM = hasAscentTransition(official) ? official : null
     return {
       occupied(ctx) {
         const { card } = layout
-        const header = ribbonHeaderArea(ctx, layout, formatShareDuration(data.stats.durationSec), options)
+        const header = ribbonHeaderArea(ctx, layout, data.stats.durationSec > 0 ? formatShareDuration(data.stats.durationSec) : '', options)
         return profile
           ? [header, {
             left: card.x,

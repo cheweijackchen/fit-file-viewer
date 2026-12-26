@@ -13,6 +13,7 @@ import {
 } from '@/lib/shareImage/extract'
 import type { ShareLabels, ShareRenderData } from '@/lib/shareImage/types'
 import { useFitDataStore } from '@/store/app/useFitDataStore'
+import { useBackgroundImage } from '../useBackgroundImage'
 import { useShareSettings } from '../useShareSettings'
 import { ShareSheetSnapContext } from '../useShareSheetSnap'
 import { ImageSharePanel } from './ImageSharePanel'
@@ -29,6 +30,8 @@ export function ActivityShareBody({ onColorPickerOpenChange }: Props) {
   const fitData = useFitDataStore.use.fitData()
   const fileName = useFitDataStore.use.fileName()
   const [mode, setMode] = useState<ShareMode>('image')
+  // Held here so both modes use the same photo; released when the dialog body unmounts.
+  const backgroundImage = useBackgroundImage()
   const [sheetSnap, setSheetSnap] = useState<SheetSnap>(DEFAULT_SHEET_SNAP)
   const sheetSnapValue = useMemo(() => ({
     snap: sheetSnap,
@@ -92,6 +95,7 @@ export function ActivityShareBody({ onColorPickerOpenChange }: Props) {
               data={data}
               labels={labels}
               settings={settings}
+              backgroundImage={backgroundImage}
               modeToggle={modeToggle}
               onColorPickerOpenChange={onColorPickerOpenChange}
             />
@@ -101,6 +105,7 @@ export function ActivityShareBody({ onColorPickerOpenChange }: Props) {
               data={data}
               labels={labels}
               settings={settings}
+              backgroundImage={backgroundImage}
               modeToggle={modeToggle}
               onColorPickerOpenChange={onColorPickerOpenChange}
             />

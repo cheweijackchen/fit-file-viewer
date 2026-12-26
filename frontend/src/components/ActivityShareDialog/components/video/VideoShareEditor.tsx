@@ -19,19 +19,20 @@ import type {
   VideoTemplate,
   VideoTrackPosition,
 } from '@/lib/shareVideo/types'
-import { useBackgroundImage } from '../../useBackgroundImage'
+import type { BackgroundImageState } from '../../useBackgroundImage'
 import { useShareExport } from '../../useShareExport'
 import { useShareFontsReady } from '../../useShareFontsReady'
 import type { ShareSettings } from '../../useShareSettings'
 import { useVideoExport } from '../../useVideoExport'
 import { useVideoRenderers } from '../../useVideoRenderers'
+import { BackgroundControls } from '../background/BackgroundControls'
 import { ShareColorPicker } from '../ShareColorPicker'
 import { ShareEditorLayout } from '../ShareEditorLayout'
 import { ShareLockedRegion } from '../ShareLockedRegion'
 import { ShareOptionRow } from '../ShareOptionRow'
 import { ShareTemplateCarousel } from '../ShareTemplateCarousel'
+import { ShareTextColorPicker } from '../ShareTextColorPicker'
 import { ShareTitleControls } from '../ShareTitleControls'
-import { VideoBackgroundControls } from './VideoBackgroundControls'
 import { VideoCameraDistanceControls } from './VideoCameraDistanceControls'
 import { VideoExportBar } from './VideoExportBar'
 import { VideoPreview } from './VideoPreview'
@@ -42,12 +43,14 @@ import { VideoTrackPositionControls } from './VideoTrackPositionControls'
 
 const VIDEO_MIME_TYPE = 'video/mp4'
 const DURATION_MARK_SECONDS = [6, 10, 20, 30]
+const VIDEO_BACKGROUNDS: VideoBackgroundKind[] = ['light', 'dark', 'image']
 
 interface Props {
   data: ShareRenderData;
   labels: ShareLabels;
   settings: ShareSettings;
   modeToggle: ReactNode;
+  backgroundImage: BackgroundImageState;
   templateIds: ShareVideoTemplateId[];
   template: VideoTemplate;
   onTemplateChange: (id: ShareVideoTemplateId) => void;
@@ -55,11 +58,10 @@ interface Props {
 }
 
 /** Options, live preview and export of the video templates. Any option change invalidates a created video. */
-export function VideoShareEditor({ data, labels, settings, modeToggle, templateIds, template, onTemplateChange, onColorPickerOpenChange }: Props) {
+export function VideoShareEditor({ data, labels, settings, modeToggle, backgroundImage, templateIds, template, onTemplateChange, onColorPickerOpenChange }: Props) {
   const t = useTranslations('fit-file-viewer.share')
-  const { color, setColor, textColor, setTextColor, title } = settings
+  const { color, setColor, textColor, setTextColor, title, videoBackground: backgroundKind, setVideoBackground } = settings
 
-  const [backgroundKind, setBackgroundKind] = useState<VideoBackgroundKind>('light')
   const [trackPosition, setTrackPosition] = useState<VideoTrackPosition>('center')
   const [cameraDistance, setCameraDistance] = useState<FlyoverCameraDistance>('standard')
   // Templates have different position choices, so each remembers its own.
@@ -77,8 +79,7 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
   const draftMs = draft?.id === template.id ? draft.ms : durationMs
   const statsLayouts = template.statsLayouts
   const statsPlacement = statsLayouts ? resolveStatsPlacementChoice(statsLayouts, statsPlacements[template.id]) : undefined
-  const backgroundImage = useBackgroundImage(template.size)
-  const { image } = backgroundImage
+  const { photo } = backgroundImage
 
   const availableStats = useMemo(() => getAvailableStatKeys(data.stats), [data])
   const statKeys = useMemo(() => {
@@ -87,17 +88,14 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
   }, [selectedStats, availableStats, data])
 
   const background = useMemo<VideoBackground>(() => {
-    if (backgroundKind === 'image' && image) {
+    if (backgroundKind === 'image' && photo) {
       return {
         kind: 'image',
-        image: image.bitmap,
-        imageWidth: image.width,
-        imageHeight: image.height,
-        transform: image.transform,
+        ...photo,
       }
     }
     return { kind: backgroundKind === 'light' ? 'light' : 'dark' }
-  }, [backgroundKind, image])
+  }, [backgroundKind, photo])
 
   // Light → dark text, dark → white text; only a photo lets the user choose.
   const effectiveTextColor: ShareTextColorId = backgroundKind === 'light'
@@ -140,6 +138,7 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
     setFile,
   })
   const encoding = state.status === 'encoding'
+  const photoAdjustable = template.supportsBackground && backgroundKind === 'image' && !!photo && !encoding
 
   // Everything that changes the output is locked while encoding (only Cancel in the action bar stays usable).
   const lockedModeToggle = (
@@ -175,8 +174,12 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
                     template={slideTemplate}
                     renderer={renderers?.[slideTemplate.id] ?? null}
                     paused={encoding}
-                    onPan={template.supportsBackground && backgroundKind === 'image' && image && !encoding ? backgroundImage.pan : undefined}
-                    onZoom={template.supportsBackground && backgroundKind === 'image' && image && !encoding ? backgroundImage.zoomAt : undefined}
+                    onPan={photoAdjustable
+                      ? (deltaX, deltaY, previewSize) => backgroundImage.pan(deltaX, deltaY, previewSize, template.size)
+                      : undefined}
+                    onZoom={photoAdjustable
+                      ? (scale, anchor, previewSize) => backgroundImage.zoomAt(scale, anchor, previewSize, template.size)
+                      : undefined}
                   />
                 )
                 : (
@@ -294,19 +297,23 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, templateI
                 />
               </ShareOptionRow>
               {template.supportsBackground && (
-                <VideoBackgroundControls
-                  kind={backgroundKind}
-                  hasImage={!!image}
-                  loadingImage={backgroundImage.loading}
-                  zoom={image?.transform.zoom ?? 1}
-                  textColor={textColor}
-                  showTextColor={template.showsText}
-                  onKindChange={setBackgroundKind}
-                  onImageSelect={file => void backgroundImage.loadFile(file)}
-                  onZoomChange={backgroundImage.setZoom}
-                  onReset={backgroundImage.resetTransform}
-                  onTextColorChange={setTextColor}
+                <BackgroundControls
+                  options={VIDEO_BACKGROUNDS}
+                  value={backgroundKind}
+                  photoValue="image"
+                  background={backgroundImage}
+                  frame={template.size}
+                  onChange={setVideoBackground}
                 />
+              )}
+              {/* Light / dark pick the text color automatically; only a photo lets the user choose. */}
+              {template.supportsBackground && backgroundKind === 'image' && template.showsText && (
+                <ShareOptionRow label={t('textColor')}>
+                  <ShareTextColorPicker
+                    value={textColor}
+                    onChange={setTextColor}
+                  />
+                </ShareOptionRow>
               )}
             </div>
           </div>
