@@ -3,6 +3,7 @@
 import { notifications } from '@mantine/notifications'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { isPhotoTooLarge, MAX_PHOTO_BYTES } from '@/lib/shareImage/imageSize'
 import type { ShareBackgroundPhoto } from '@/lib/shareImage/types'
 import { clampBackgroundTransform, DEFAULT_BACKGROUND_TRANSFORM } from '@/lib/shareVideo/background'
 import { clampBlur, releaseBlurredImages } from '@/lib/shareVideo/backgroundBlur'
@@ -25,7 +26,15 @@ export interface BackgroundPhoto extends ShareBackgroundPhoto {
   name: string;
 }
 
+/** Refuses, before decoding, a photo that would take too much memory. */
+async function checkPhotoLimits(file: File): Promise<void> {
+  if (file.size > MAX_PHOTO_BYTES || isPhotoTooLarge(new Uint8Array(await file.arrayBuffer()))) {
+    throw new Error('Background photo is too large')
+  }
+}
+
 async function decodeImage(file: File): Promise<ImageBitmap> {
+  await checkPhotoLimits(file)
   const original = await createImageBitmap(file)
   const longSide = Math.max(original.width, original.height)
   if (longSide <= MAX_BACKGROUND_IMAGE_SIDE) {

@@ -57,20 +57,39 @@ export function getWallTemplateSize(id: TrailRecapTemplateId): { width: number; 
   return isVideoTemplateId(id) ? VIDEO_TEMPLATES[id].size : getTemplateSize(id)
 }
 
-export function getWallTemplates(data: ShareRenderData) {
-  const heartRate = hasHeartRate(data)
-  const available = new Set<TrailRecapTemplateId>([
+function availableTemplates(data: ShareRenderData, heartRate: boolean): Set<TrailRecapTemplateId> {
+  return new Set<TrailRecapTemplateId>([
     ...getAvailableTemplates(SHARE_TEMPLATE_IDS, getShareRequirements(data)),
     // Without heart rate the pulse template falls back to pace; Trail Recap leaves it out instead.
     ...getAvailableVideoTemplates(data).filter(id => id !== 'flyoverPulse' || heartRate),
   ])
+}
+
+export function getWallTemplates(data: ShareRenderData) {
+  const heartRate = hasHeartRate(data)
+  const available = availableTemplates(data, heartRate)
   const templateIds = WALL_TEMPLATE_ORDER.filter(id => available.has(id))
+  // The profile runs over the distance, so it can be missing although the altitude is there.
+  const noElevation = !getShareRequirements(data).elevation
+    && (data.stats.distanceKm > 0 || data.stats.maxElevationM === null)
+  // What elevation and heart rate would not bring back is missing for another reason.
+  const restored = availableTemplates(noElevation
+    ? {
+      ...data,
+      elevationSamples: [0, 1].map(distanceKm => ({
+        distanceKm,
+        elevationM: 0,
+      })),
+    }
+    : data, true)
   const reasons: HiddenReason[] = []
-  if (!getShareRequirements(data).elevation) {
-    reasons.push('elevation')
-  }
-  if (!heartRate) {
-    reasons.push('heartRate')
+  if (restored.size === WALL_TEMPLATE_ORDER.length) {
+    if (noElevation) {
+      reasons.push('elevation')
+    }
+    if (!heartRate) {
+      reasons.push('heartRate')
+    }
   }
   return {
     templateIds,

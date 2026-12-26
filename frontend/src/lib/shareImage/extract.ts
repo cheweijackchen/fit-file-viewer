@@ -27,6 +27,10 @@ function isPositiveNumber(value: unknown): value is number {
   return typeof value === 'number' && isFinite(value) && value > 0
 }
 
+function finiteOrNull(value: unknown): number | null {
+  return typeof value === 'number' && isFinite(value) ? value : null
+}
+
 /** Last finite positive `distance` of the records (the final record may lack the field). */
 export function findLastPositiveDistance(records: { distance?: number; }[]): number {
   for (let i = records.length - 1; i >= 0; i--) {
@@ -86,10 +90,11 @@ export function extractShareStats(fitData: ParsedFit, fileName?: string, fallbac
     : findLastPositiveDistance(records)
 
   const maxElevationM = findMaxElevationM(records)
-  // Without any altitude a total of 0 only means "not measured".
-  const ascentM = isPositiveNumber(session?.total_ascent)
-    ? convertFitDataLength(session.total_ascent, 'm')
-    : (maxElevationM === null ? null : 0)
+  const totalAscent = finiteOrNull(session?.total_ascent)
+  // Never estimated here. Without any altitude a total of 0 only means "not measured".
+  const ascentM = totalAscent !== null && (totalAscent > 0 || (totalAscent === 0 && maxElevationM !== null))
+    ? convertFitDataLength(totalAscent, 'm')
+    : null
 
   const firstTimestamp = toValidDate(records[0]?.timestamp)
   const lastTimestamp = toValidDate(records[records.length - 1]?.timestamp)
@@ -134,10 +139,6 @@ export function extractTrackPoints(fitData: ParsedFit, maxPoints = MAX_TRACK_POI
     lat: records[i].position_lat as number,
     lng: records[i].position_long as number,
   }))
-}
-
-function finiteOrNull(value: unknown): number | null {
-  return typeof value === 'number' && isFinite(value) ? value : null
 }
 
 /**

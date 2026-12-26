@@ -165,6 +165,42 @@ describe('GPX structure checks', () => {
   })
 })
 
+describe('GPX time elements', () => {
+  const DEPTH = 2000
+  const NESTED = `${'<time>'.repeat(DEPTH)}${'x'.repeat(2_000_000)}${'</time>'.repeat(DEPTH)}`
+
+  it('handles deeply nested time elements in linear time', () => {
+    const source = gpx(trk(point(24, 121, NESTED) + point(24.01, 121)))
+    const nodeRead = vi.spyOn(Node.prototype, 'textContent', 'get')
+    const started = performance.now()
+    const parsed = parseTrailGpx(source)
+    expect(performance.now() - started).toBeLessThan(20_000)
+    // Reading a nested element once per level would be thousands of reads of the whole text.
+    expect(nodeRead.mock.calls.length).toBeLessThan(100)
+    expect(parsed.tracks[0].points.every(p => !p.time)).toBe(true)
+    nodeRead.mockRestore()
+  }, 60_000)
+
+  it('treats a time with child elements or an overlong text as missing', () => {
+    const source = gpx(trk(
+      point(24, 121, '<time><a>2026-01-01T00:00:00Z</a></time>')
+      + point(24.01, 121, `<time>2026-01-01T00:00:00Z${' '.repeat(5)}${'0'.repeat(100)}</time>`),
+    ))
+    expect(parseTrailGpx(source).tracks[0].points.every(p => !p.time)).toBe(true)
+  })
+
+  it('keeps ordinary times, and Garmin extensions', () => {
+    const source = `<?xml version="1.0"?><gpx version="1.1" creator="t" xmlns="http://www.topografix.com/GPX/1/1" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xmlns:x="urn:x">${trk(
+      point(24, 121, '<time>2026-01-01T00:00:00.000+08:00</time><extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>120</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions>')
+      + point(24.01, 121, '<x:time><![CDATA[2026-01-01T00:00:10Z]]></x:time>') + point(24.02, 121, '<time>2026-01-01T00:00:20Z</time>'),
+    )}</gpx>`
+    const [first, , last] = parseTrailGpx(source).tracks[0].points
+    expect(first.time).toEqual(new Date('2025-12-31T16:00:00Z'))
+    expect(first.extensions).toEqual({ 'gpxtpx:TrackPointExtension': { 'gpxtpx:hr': 120 } })
+    expect(last.time).toEqual(new Date('2026-01-01T00:00:20Z'))
+  })
+})
+
 describe('route name', () => {
   const nameOf = async (name: string) => (await load(gpx(trk(twoPoints)), name)).name
 

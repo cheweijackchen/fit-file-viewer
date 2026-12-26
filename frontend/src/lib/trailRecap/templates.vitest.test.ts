@@ -54,6 +54,37 @@ describe('getWallTemplates', () => {
   })
 })
 
+describe('getWallTemplates without distance', () => {
+  const noDistance: ShareRenderData = {
+    ...withHeartRate(demo),
+    stats: {
+      ...demo.stats,
+      distanceKm: 0,
+    },
+    elevationSamples: [],
+  }
+
+  it('does not blame elevation for templates left out for the missing distance', () => {
+    // The altitude is there (maxElevationM); only the profile over distance cannot be built.
+    const { hidden } = getWallTemplates(noDistance)
+    expect(hidden.count).toBeGreaterThan(0)
+    expect(hidden.reasons).toEqual([])
+  })
+
+  it('gives no specific reason when the distance is one of several', () => {
+    const { templateIds, hidden } = getWallTemplates({
+      ...noDistance,
+      timeline: demo.timeline,
+      stats: {
+        ...noDistance.stats,
+        maxElevationM: null,
+      },
+    })
+    expect(templateIds).not.toContain('bigNumber')
+    expect(hidden.reasons).toEqual([])
+  })
+})
+
 describe('filterTemplates', () => {
   it.each([['all', 20], ['image', 11], ['video', 9]] as const)('keeps the %s templates', (filter, count) => {
     expect(filterTemplates(WALL_TEMPLATE_ORDER, filter)).toHaveLength(count)

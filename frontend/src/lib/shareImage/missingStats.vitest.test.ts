@@ -95,7 +95,7 @@ describe('missing data', () => {
     }, () => ({ altitude: 0.1 })))
     expect(stats.avgPaceSecPerKm).toBeNull()
     expect(stats.avgSpeedKmh).toBeNull()
-    expect(getAvailableStatKeys(stats)).toEqual(['distance', 'ascent', 'maxElevation'])
+    expect(getAvailableStatKeys(stats)).toEqual(['distance', 'maxElevation'])
   })
 
   it('keeps time but no ascent without elevation', () => {
@@ -119,6 +119,22 @@ describe('missing data', () => {
       trackPoints: [],
       elevationSamples: [],
     })).toEqual(expect.arrayContaining(['0', 'A']))
+  })
+
+  it('has no ascent when the session states none, even with altitude', () => {
+    const stats = extractShareStats(fit({ total_distance: 5 }, () => ({ altitude: 0.1 })))
+    expect(stats.ascentM).toBeNull()
+    expect(stats.maxElevationM).toBe(100)
+    expect(getAvailableStatKeys(stats)).not.toContain('ascent')
+    expect(drawnTexts('trackStats', {
+      stats,
+      trackPoints: [],
+      elevationSamples: [],
+    })).not.toContain('A')
+  })
+
+  it.each([NaN, Infinity, -1])('ignores a total ascent of %s', (total) => {
+    expect(extractShareStats(fit({ total_ascent: total }, () => ({ altitude: 0.1 }))).ascentM).toBeNull()
   })
 
   const zeroLike = /(^|\s)(\+?0|0\.00|0:00:00|--)(\s|$)/

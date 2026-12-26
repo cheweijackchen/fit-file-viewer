@@ -26,6 +26,9 @@ function drawHeader(ctx: VideoContext2D, layout: PulseLayout, options: ShareVide
     setFont(ctx, 700, layout.title.size, options.fonts.text)
     ctx.fillText(truncateText(options.title, (layout.zones.cellWidth * 5) + (layout.zones.gap * 4), v => ctx.measureText(v).width), layout.title.x, layout.title.baseline)
   }
+  if (!subtitle) {
+    return
+  }
   ctx.save()
   ctx.globalAlpha *= MUTED_ALPHA
   setFont(ctx, 500, layout.subtitle.size, options.fonts.numeric)
@@ -147,10 +150,12 @@ function drawTrace(ctx: VideoContext2D, layout: PulseLayout, options: ShareVideo
   ctx.restore()
 }
 
-/** Elapsed time and distance under the title; the time is left out when the activity has none. */
+/** Elapsed time and distance under the title; each is left out when the activity has none. */
 function headerText(data: ShareRenderData, elapsedSec: number, distanceKm: number): string {
-  const distance = `${formatShareDistanceKm(distanceKm)} km`
-  return data.stats.durationSec > 0 ? `${formatShareDuration(elapsedSec)} · ${distance}` : distance
+  return [
+    data.stats.durationSec > 0 ? formatShareDuration(elapsedSec) : null,
+    data.stats.distanceKm > 0 ? `${formatShareDistanceKm(distanceKm)} km` : null,
+  ].filter(part => part !== null).join(' · ')
 }
 
 /**
@@ -163,6 +168,8 @@ export function createFlyoverPulseOverlay(): FlyoverOverlayFactory {
     const layout = planPulseLayout(size)
     const colors = resolvePulseColors()
     const heartView = hasHeartRate(data)
+    // Without heart rate the reading is the pace, which without a distance may not exist at all.
+    const hasReading = heartView || data.stats.distanceKm > 0 || data.stats.avgPaceSecPerKm !== null
     const { closing } = sampler
     // Built on the first draw (Path2D is a browser API), then reused by every frame.
     let heartPath: Path2D | null = null
@@ -178,17 +185,19 @@ export function createFlyoverPulseOverlay(): FlyoverOverlayFactory {
         setFont(ctx, 700, title.size, options.fonts.text)
         width = Math.max(width, ctx.measureText(truncateText(options.title, zoneRight - zones.x, v => ctx.measureText(v).width)).width)
       }
-      return [{
+      const header = {
         left: title.x,
         top: options.title ? title.baseline - title.size : subtitle.baseline - subtitle.size,
         right: title.x + width,
-        bottom: subtitle.baseline,
-      }, {
+        bottom: time ? subtitle.baseline : title.baseline,
+      }
+      const reading = {
         left: zones.x,
         top: Math.min(pill.top, value.baseline - value.size),
         right: Math.max(zoneRight, clock ? ecg.endX + ecg.dotRadius : 0),
         bottom: clock ? ecg.baselineY + ecg.trough + ecg.dotRadius : value.baseline,
-      }]
+      }
+      return [...(options.title || time ? [header] : []), ...(hasReading ? [reading] : [])]
     }
     return {
       occupied,
@@ -200,18 +209,22 @@ export function createFlyoverPulseOverlay(): FlyoverOverlayFactory {
         const distance = sample?.distanceKm ?? (progress * data.stats.distanceKm)
         ctx.save()
         ctx.textBaseline = 'alphabetic'
-        drawScrim(ctx, {
-          kind: 'linear',
-          top: layout.scrimTop,
-          bottom: size.height,
-          strongEnd: 'bottom',
-          alpha: SCRIM_ALPHA 
-        }, options, size.width)
+        if (hasReading) {
+          drawScrim(ctx, {
+            kind: 'linear',
+            top: layout.scrimTop,
+            bottom: size.height,
+            strongEnd: 'bottom',
+            alpha: SCRIM_ALPHA 
+          }, options, size.width)
+        }
         ctx.fillStyle = overlayTextColor(options)
         applyTextShadow(ctx, options, size.width)
         drawHeader(ctx, layout, options, headerText(data, elapsed, distance))
-        heartPath ??= new Path2D(HEART_PATH)
-        drawReadout(ctx, layout, options, colors, readout, heartPath)
+        if (hasReading) {
+          heartPath ??= new Path2D(HEART_PATH)
+          drawReadout(ctx, layout, options, colors, readout, heartPath)
+        }
         if (heartView) {
           drawZones(ctx, layout, colors, readout.zone)
         }

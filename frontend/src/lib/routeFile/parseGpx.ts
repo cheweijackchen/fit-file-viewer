@@ -10,8 +10,22 @@ const POINT_PARENTS: Readonly<Record<string, string>> = {
   trkpt: 'trk',
   rtept: 'rte',
 }
+/** An xsd:dateTime is far shorter. */
+const MAX_TIME_LENGTH = 64
 const CONTAINERS: ReadonlySet<string> = new Set(['trk', 'rte', 'wpt', 'trkpt', 'rtept'])
 const POINTS: ReadonlySet<string> = new Set(['wpt', 'trkpt', 'rtept'])
+
+/**
+ * A `time` holds text only. Elements inside it are refused unread: reading `textContent` of every level of a deep nest
+ * costs depth x text length.
+ */
+function isUsableTime(element: Element): boolean {
+  if (element.firstElementChild) {
+    return false
+  }
+  const value = element.textContent?.trim() ?? ''
+  return value.length <= MAX_TIME_LENGTH && isPlausibleTime(new Date(value))
+}
 
 /**
  * One pass over the document before gpxjs: it searches the whole subtree of every track and point,
@@ -39,8 +53,11 @@ function sanitizeDocument(doc: Document, maxPoints: number): void {
       if (POINTS.has(name) && ++points > maxPoints) {
         throw new TrailRouteError('too-many-points')
       }
-    } else if (name === 'time' && !isPlausibleTime(new Date(element.textContent?.trim() ?? ''))) {
-      badTimes.push(element)
+    } else if (name === 'time') {
+      if (!isUsableTime(element)) {
+        badTimes.push(element)
+      }
+      continue
     }
 
     for (let child = element.firstElementChild; child; child = child.nextElementSibling) {
