@@ -9,10 +9,12 @@
     },
     "header": {
       "brand": "TrailKit",
-      "tools": "Tools",
+      "groups": {
+        "plan": "Plan",
+        "track": "Track",
+        "share": "Share"
+      },
       "about": "About",
-      "blog": "Blog",
-      "community": "Community",
       "getStarted": "Get Started",
       "navigation": "Navigation",
       "language": "Language",
@@ -22,7 +24,6 @@
         "dark": "Dark"
       },
       "toolsDropdown": {
-        "title": "Tools",
         "fitFileViewer": {
           "title": "FIT File Viewer",
           "description": "Analyze your Garmin FIT activity files"

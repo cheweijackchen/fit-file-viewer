@@ -9,10 +9,12 @@
     },
     "header": {
       "brand": "TrailKit",
-      "tools": "工具",
+      "groups": {
+        "plan": "規劃",
+        "track": "紀錄",
+        "share": "分享"
+      },
       "about": "關於",
-      "blog": "部落格",
-      "community": "社群",
       "getStarted": "立即開始",
       "navigation": "導覽",
       "language": "語言",
@@ -22,7 +24,6 @@
         "dark": "深色"
       },
       "toolsDropdown": {
-        "title": "工具",
         "fitFileViewer": {
           "title": "FIT 檔案檢視器",
           "description": "分析你的 Garmin FIT 活動檔案"

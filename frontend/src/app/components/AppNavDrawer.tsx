@@ -1,22 +1,17 @@
 'use client'
 
 import {
-  Box,
   Button,
   Center,
-  Collapse,
   Divider,
   Drawer,
   ScrollArea,
   SegmentedControl,
   Stack,
   Text,
-  UnstyledButton,
 } from '@mantine/core'
 import { useComputedColorScheme, useMantineColorScheme } from '@mantine/core'
-import { useDisclosure } from '@mantine/hooks'
-import { IconChevronDown, IconMoon, IconSun } from '@tabler/icons-react'
-import clsx from 'clsx'
+import { IconMoon, IconSun } from '@tabler/icons-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -24,16 +19,16 @@ import { useLocale } from 'next-intl'
 import { useSwitchLocale } from '@/hooks/useSwitchLocale'
 import type { Locale } from '@/i18n/routing'
 import classes from './AppHeader.module.scss'
+import { DrawerToolGroup } from './DrawerToolGroup'
+import { TOOL_GROUPS } from './toolGroups'
 
 interface Props {
   opened: boolean;
   onClose: () => void;
-  toolLinks: React.ReactNode;
 }
 
-export function AppNavDrawer({ opened, onClose, toolLinks }: Props) {
+export function AppNavDrawer({ opened, onClose }: Props) {
   const t = useTranslations('landing')
-  const [toolsOpened, { toggle: toggleTools }] = useDisclosure(false)
 
   const locale = useLocale() as Locale
   const switchLocale = useSwitchLocale()
@@ -87,24 +82,12 @@ export function AppNavDrawer({ opened, onClose, toolLinks }: Props) {
               mih="calc(100vh - 80px)"
               gap={0}
             >
-              <UnstyledButton
-                className={clsx(classes.link, 'max-lg:w-full')}
-                onClick={toggleTools}
-              >
-                <Center inline>
-                  <Box
-                    component="span"
-                    mr={5}
-                  >
-                    {t('header.tools')}
-                  </Box>
-                  <IconChevronDown
-                    size={16}
-                    color="var(--mantine-color-yellow-5)"
-                  />
-                </Center>
-              </UnstyledButton>
-              <Collapse in={toolsOpened}>{toolLinks}</Collapse>
+              {TOOL_GROUPS.map(group => (
+                <DrawerToolGroup
+                  key={group.key}
+                  group={group}
+                />
+              ))}
 
               <Button
                 component="a"
@@ -116,27 +99,6 @@ export function AppNavDrawer({ opened, onClose, toolLinks }: Props) {
               >
                 {t('header.about')}
               </Button>
-              <Button
-                component="a"
-                href="#"
-                variant="subtle"
-                c="bright"
-                className={classes.link}
-                onClick={e => e.preventDefault()}
-              >
-                {t('header.blog')}
-              </Button>
-              <Button
-                component="a"
-                href="#"
-                variant="subtle"
-                c="bright"
-                className={classes.link}
-                onClick={e => e.preventDefault()}
-              >
-                {t('header.community')}
-              </Button>
-
               <div className="mt-auto">
                 <Divider my="sm" />
 
