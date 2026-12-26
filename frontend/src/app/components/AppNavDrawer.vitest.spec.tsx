@@ -66,19 +66,19 @@ describe('AppNavDrawer', () => {
     ['Plan', ['/en-US/hiking-trail-planner', '/en-US/map']],
     ['Track', ['/en-US/fit-file-viewer', '/en-US/peaks']],
     ['Share', ['/en-US/trail-story']],
-  ])('expands only the %s tools', (name, hrefs) => {
+  ])('shows the %s tools by default and collapses only that group', (name, hrefs) => {
     window.history.replaceState(null, '', '/en-US')
     renderDrawer()
     const toggle = screen.getByRole('button', { name })
-    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    const panel = toggle.nextElementSibling as HTMLElement
+    const links = within(panel).getAllByRole('link')
+    expect(links.map(link => link.getAttribute('href'))).toEqual(hrefs)
 
     fireEvent.click(toggle)
 
-    expect(toggle.getAttribute('aria-expanded')).toBe('true')
-    const panel = toggle.nextElementSibling as HTMLElement
-    const links = within(panel).getAllByRole('link', { hidden: true })
-    expect(links.map(link => link.getAttribute('href'))).toEqual(hrefs)
-    expect(screen.getAllByRole('button', { expanded: true })).toEqual([toggle])
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.getAllByRole('button', { expanded: true })).toHaveLength(2)
   })
 
   it('no longer offers Blog or Community', () => {

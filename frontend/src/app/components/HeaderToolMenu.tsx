@@ -1,9 +1,10 @@
 'use client'
 
 import { Box, Button, Center, HoverCard } from '@mantine/core'
-import { IconChevronDown } from '@tabler/icons-react'
+import { useDisclosure } from '@mantine/hooks'
 import { useTranslations } from 'next-intl'
 import classes from './AppHeader.module.scss'
+import { ToolGroupCaret } from './ToolGroupCaret'
 import type { ToolGroup } from './toolGroups'
 import { ToolLink } from './ToolLink'
 
@@ -13,6 +14,7 @@ interface Props {
 
 export function HeaderToolMenu({ group }: Props) {
   const t = useTranslations('landing.header.groups')
+  const [opened, { open, close }] = useDisclosure(false)
 
   return (
     <HoverCard
@@ -23,6 +25,8 @@ export function HeaderToolMenu({ group }: Props) {
       position="bottom-start"
       offset={4}
       closeDelay={100}
+      onOpen={open}
+      onClose={close}
     >
       <HoverCard.Target>
         <Button
@@ -40,9 +44,9 @@ export function HeaderToolMenu({ group }: Props) {
             >
               {t(group.key)}
             </Box>
-            <IconChevronDown
-              size={16}
-              color="var(--mantine-color-yellow-5)"
+            <ToolGroupCaret
+              opened={opened}
+              size={14}
             />
           </Center>
         </Button>
