@@ -1024,5 +1024,20 @@
     "preview": {
       "back": "Back to templates"
     }
+  },
+  "about": {
+    "title": "Why I made TrailKit",
+    "paragraphs": {
+      "intro": "There are plenty of great hiking apps out there. But I kept running into limits, and some of the features I wanted sat behind a paywall or subscription. So I decided to build a toolbox of my own.",
+      "origin": "Everything in it started with something my hiking friends and I ran into.",
+      "peaks": "When we plan a trip, we can never remember who has climbed which of Taiwan's 100 Peaks, and people are usually keener on one they haven't done yet. So I made a simple peak tracker you can share as an image. It gives us something to plan around, and it shows me how far I've come.",
+      "share": "Or I'd finish a trail, want to post it, and not find a template I liked in the apps I already had. So I made my own, with a look I can easily adjust.",
+      "listening": "I'll keep listening to fellow hikers and shaping TrailKit around what we actually need."
+    },
+    "feedback": {
+      "title": "Got an idea?",
+      "body": "If something feels clunky, or there's a tool you wish existed, I'd love to hear about it.",
+      "button": "Open an issue on GitHub"
+    }
   }
 }

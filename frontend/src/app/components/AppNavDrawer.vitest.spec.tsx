@@ -35,7 +35,7 @@ describe('AppNavDrawer', () => {
     vi.unstubAllGlobals()
   })
 
-  function renderDrawer() {
+  function renderDrawer(onClose = () => {}) {
     render(
       <NextIntlClientProvider
         locale="en-US"
@@ -44,7 +44,7 @@ describe('AppNavDrawer', () => {
         <MantineProvider>
           <AppNavDrawer
             opened
-            onClose={() => {}}
+            onClose={onClose}
           />
         </MantineProvider>
       </NextIntlClientProvider>,
@@ -79,6 +79,17 @@ describe('AppNavDrawer', () => {
 
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
     expect(screen.getAllByRole('button', { expanded: true })).toHaveLength(2)
+  })
+
+  it('links About to the localized about page and closes the drawer', () => {
+    const onClose = vi.fn()
+    renderDrawer(onClose)
+    const about = screen.getByRole('link', { name: 'About' })
+    expect(about.getAttribute('href')).toBe('/en-US/about')
+
+    fireEvent.click(about)
+
+    expect(onClose).toHaveBeenCalledOnce()
   })
 
   it('no longer offers Blog or Community', () => {

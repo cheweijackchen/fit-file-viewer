@@ -13,10 +13,11 @@ import {
 import { useComputedColorScheme, useMantineColorScheme } from '@mantine/core'
 import { IconMoon, IconSun } from '@tabler/icons-react'
 import Image from 'next/image'
-import Link from 'next/link'
+import NextLink from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useLocale } from 'next-intl'
 import { useSwitchLocale } from '@/hooks/useSwitchLocale'
+import { Link } from '@/i18n/navigation'
 import type { Locale } from '@/i18n/routing'
 import classes from './AppHeader.module.scss'
 import { DrawerToolGroup } from './DrawerToolGroup'
@@ -47,7 +48,7 @@ export function AppNavDrawer({ opened, onClose }: Props) {
       <Drawer.Content>
         <Drawer.Header>
           <Drawer.Title>
-            <Link
+            <NextLink
               href="/"
               className="flex items-center gap-2 no-underline"
               onClick={onClose}
@@ -69,7 +70,7 @@ export function AppNavDrawer({ opened, onClose }: Props) {
               >
                 {t('header.brand')}
               </Text>
-            </Link>
+            </NextLink>
           </Drawer.Title>
           <Drawer.CloseButton />
         </Drawer.Header>
@@ -90,12 +91,12 @@ export function AppNavDrawer({ opened, onClose }: Props) {
               ))}
 
               <Button
-                component="a"
-                href="#"
+                component={Link}
+                href="/about"
                 variant="subtle"
                 c="bright"
                 className={classes.link}
-                onClick={e => e.preventDefault()}
+                onClick={onClose}
               >
                 {t('header.about')}
               </Button>

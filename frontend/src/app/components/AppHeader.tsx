@@ -80,12 +80,11 @@ export function AppHeader() {
               ))}
 
               <Button
-                component="a"
-                href="#"
+                component={Link}
+                href="/about"
                 variant="subtle"
                 c="bright"
                 className={classes.link}
-                onClick={e => e.preventDefault()}
               >
                 {t('header.about')}
               </Button>
