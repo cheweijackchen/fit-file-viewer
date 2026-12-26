@@ -43,6 +43,10 @@
         "trailStory": {
           "title": "山行映像",
           "description": "把路線做成 3D 動畫影片"
+        },
+        "trailRecap": {
+          "title": "足跡回顧",
+          "description": "把路線做成可分享的圖片或影片"
         }
       }
     },
@@ -110,7 +114,6 @@
             "peaksTracker": "百岳登頂紀錄",
             "fitFileViewer": "FIT 檔案檢視器",
             "interactiveDemo": "互動示範",
-            "gpxConverter": "GPX 轉換器",
             "trailStory": "山行映像"
           }
         },
@@ -139,29 +142,6 @@
       "description": "規劃你的下一次登山冒險——整理路線、追蹤進度、與夥伴分享每一條山徑。",
       "ctaPrimary": "開始探險",
       "ctaSecondary": "查看示範"
-    },
-    "coming-soon": {
-      "badge": "即將推出",
-      "title": "更多工具陸續上線",
-      "description": "我們正在打造更多工具，讓每一次登山體驗更完整。",
-      "cards": {
-        "trail-planner": {
-          "title": "路線規劃器",
-          "description": "規劃路線、估算時間，出發前與朋友分享行程。"
-        },
-        "elevation-analyzer": {
-          "title": "海拔分析器",
-          "description": "詳細的爬升/下降圖表，附帶坡度分析，評估路線難度。"
-        },
-        "weather-overlay": {
-          "title": "天氣疊加層",
-          "description": "將歷史天氣資料疊加在登山時間軸與 GPS 軌跡上。"
-        },
-        "gpx-converter": {
-          "title": "GPX 轉換器",
-          "description": "在 FIT、GPX、KML 格式之間轉換，輕鬆合併或分割軌跡檔案。"
-        }
-      }
     }
   },
   "hiking-trail-planner": {

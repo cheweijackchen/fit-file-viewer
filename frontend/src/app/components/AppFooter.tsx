@@ -7,7 +7,7 @@ import { Link } from '@/i18n/navigation'
 
 interface NavColumn {
   key: string;
-  links: { key: string; href: string; }[];
+  links: { key: string; href?: string; }[];
 }
 
 const navColumns: NavColumn[] = [
@@ -26,30 +26,23 @@ const navColumns: NavColumn[] = [
         key: 'trailStory',
         href: '/trail-story'
       },
-      {
-        key: 'gpxConverter',
-        href: '#'
-      },
     ],
   },
   {
     key: 'resources',
     links: [
       {
-        key: 'documentation',
-        href: '#'
+        key: 'documentation'
       },
       {
-        key: 'blog',
-        href: '#'
+        key: 'blog'
       },
       {
-        key: 'changelog',
-        href: '#'
+        key: 'changelog'
       },
       {
         key: 'github',
-        href: 'https://github.com'
+        href: 'https://github.com/cheweijackchen/trail-kit'
       },
     ],
   },
@@ -57,20 +50,16 @@ const navColumns: NavColumn[] = [
     key: 'community',
     links: [
       {
-        key: 'discord',
-        href: '#'
+        key: 'discord'
       },
       {
-        key: 'contribute',
-        href: '#'
+        key: 'contribute'
       },
       {
-        key: 'featureRequests',
-        href: '#'
+        key: 'featureRequests'
       },
       {
-        key: 'privacyPolicy',
-        href: '#'
+        key: 'privacyPolicy'
       },
     ],
   },
@@ -132,13 +121,24 @@ export function AppFooter() {
                 </Text>
 
                 {col.links.map(link => (
-                  <Link
-                    key={link.key}
-                    href={link.href}
-                    className="no-underline text-sm text-white"
-                  >
-                    {t(`footer.nav.${col.key}.links.${link.key}`)}
-                  </Link>
+                  link.href
+                    ? (
+                      <Link
+                        key={link.key}
+                        href={link.href}
+                        className="no-underline text-sm text-white"
+                      >
+                        {t(`footer.nav.${col.key}.links.${link.key}`)}
+                      </Link>
+                    )
+                    : (
+                      <span
+                        key={link.key}
+                        className="cursor-default text-sm text-white/50"
+                      >
+                        {t(`footer.nav.${col.key}.links.${link.key}`)}
+                      </span>
+                    )
                 ))}
               </div>
             ))}

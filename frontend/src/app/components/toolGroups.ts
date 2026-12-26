@@ -1,4 +1,4 @@
-import { IconFileAnalytics, IconMap, IconMountain, IconRoute, IconVideo } from '@tabler/icons-react'
+import { IconFileAnalytics, IconMap, IconMountain, IconPhotoShare, IconRoute, IconVideo } from '@tabler/icons-react'
 
 // Shared by the desktop header and the mobile drawer; array order is display order.
 export const TOOL_GROUPS = [
@@ -39,6 +39,11 @@ export const TOOL_GROUPS = [
         key: 'trailStory',
         href: '/trail-story',
         icon: IconVideo,
+      },
+      {
+        key: 'trailRecap',
+        href: '/trail-recap',
+        icon: IconPhotoShare,
       },
     ],
   },

@@ -43,6 +43,10 @@
         "trailStory": {
           "title": "Trail Story",
           "description": "Turn your route into a 3D animated video"
+        },
+        "trailRecap": {
+          "title": "Trail Recap",
+          "description": "Turn a route into an image or video to share"
         }
       }
     },
@@ -110,7 +114,6 @@
             "peaksTracker": "Peaks Tracker",
             "fitFileViewer": "FIT File Viewer",
             "interactiveDemo": "Interactive Demo",
-            "gpxConverter": "GPX Converter",
             "trailStory": "Trail Story"
           }
         },
@@ -139,29 +142,6 @@
       "description": "Plan your next hiking adventure — organize your routes, track your progress, and share every trail with your crew.",
       "ctaPrimary": "Start an Adventure",
       "ctaSecondary": "View Example Trails"
-    },
-    "coming-soon": {
-      "badge": "COMING SOON",
-      "title": "More Tools on the Way",
-      "description": "We're adding more tools to make every hike better.",
-      "cards": {
-        "trail-planner": {
-          "title": "Trail Planner",
-          "description": "Plan routes, estimate time, and share trails with friends before you go."
-        },
-        "elevation-analyzer": {
-          "title": "Elevation Analyzer",
-          "description": "Detailed elevation gain/loss charts with gradient analysis for trail difficulty."
-        },
-        "weather-overlay": {
-          "title": "Weather Overlay",
-          "description": "See historical weather conditions overlaid on your hike timeline and GPS track."
-        },
-        "gpx-converter": {
-          "title": "GPX Converter",
-          "description": "Convert between FIT, GPX, and KML formats. Merge or split track files effortlessly."
-        }
-      }
     }
   },
   "hiking-trail-planner": {

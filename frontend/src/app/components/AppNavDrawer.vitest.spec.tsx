@@ -65,7 +65,7 @@ describe('AppNavDrawer', () => {
   it.each([
     ['Plan', ['/en-US/hiking-trail-planner', '/en-US/map']],
     ['Track', ['/en-US/fit-file-viewer', '/en-US/peaks']],
-    ['Share', ['/en-US/trail-story']],
+    ['Share', ['/en-US/trail-story', '/en-US/trail-recap']],
   ])('shows the %s tools by default and collapses only that group', (name, hrefs) => {
     window.history.replaceState(null, '', '/en-US')
     renderDrawer()
