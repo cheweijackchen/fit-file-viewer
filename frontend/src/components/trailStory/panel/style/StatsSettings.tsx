@@ -2,7 +2,7 @@
 
 import { Chip, SegmentedControl, Switch, TextInput } from '@mantine/core'
 import { useTranslations } from 'next-intl'
-import { useTrailStoryLabels } from '@/hooks/trailStory/useTrailStoryLabels'
+import { InterfaceLanguageLabelsCheckbox } from '@/components/shareLabels/InterfaceLanguageLabelsCheckbox'
 import type { ShareLabels } from '@/lib/shareImage/types'
 import { getAvailableStatKeys, limitStatKeys } from '@/lib/shareVideo/statSelection'
 import { resolveStatsPlacement, STATS_ARRANGEMENTS } from '@/lib/shareVideo/statsPosition'
@@ -21,15 +21,23 @@ const STAT_LABELS: Record<ShareStatKey, keyof ShareLabels> = {
   maxElevation: 'maxElevation',
 }
 
-export function StatsSettings({ template }: { template: VideoTemplate; }) {
+interface Props {
+  template: VideoTemplate;
+  /** The template draws stat labels in the video. */
+  hasLabels: boolean;
+}
+
+export function StatsSettings({ template, hasLabels }: Props) {
   const t = useTranslations('trail-story.style')
-  const labels = useTrailStoryLabels()
+  // The chips are part of the interface, so they keep its language whatever the video's labels use.
+  const tLabels = useTranslations('trail-story.labels')
   const route = useTrailStoryStore.use.route()
   const showTitle = useTrailStoryStore.use.showTitle()
   const title = useTrailStoryStore.use.title()
   const statKeys = useTrailStoryStore.use.statKeys()
   const statsArrangement = useTrailStoryStore.use.statsArrangement()
   const statsPosition = useTrailStoryStore.use.statsPosition()
+  const labelsInInterfaceLanguage = useTrailStoryStore.use.labelsInInterfaceLanguage()
   const { updateSettings } = useTrailStoryActions()
 
   const { maxStats, statsLayouts } = template
@@ -77,7 +85,7 @@ export function StatsSettings({ template }: { template: VideoTemplate; }) {
                       value={key}
                       disabled={!selected.includes(key) && selected.length >= maxStats}
                     >
-                      {labels[STAT_LABELS[key]]}
+                      {tLabels(STAT_LABELS[key])}
                     </Chip>
                   ))}
                 </div>
@@ -85,6 +93,13 @@ export function StatsSettings({ template }: { template: VideoTemplate; }) {
             )
             : <div className="text-xs text-(--ts-muted)">{t('statsNeedRoute')}</div>}
         </Field>
+      )}
+
+      {hasLabels && (
+        <InterfaceLanguageLabelsCheckbox
+          checked={labelsInInterfaceLanguage}
+          onChange={checked => updateSettings({ labelsInInterfaceLanguage: checked })}
+        />
       )}
 
       {placement && statsLayouts && (

@@ -585,6 +585,9 @@
     "description": "Page you are trying to open does not exist. You may have mistyped the address, or the page has been moved to another URL. If you think this is an error contact support.",
     "back": "Take me back to home page"
   },
+  "share-labels": {
+    "useInterfaceLanguage": "Use current language for labels"
+  },
   "trail-story": {
     "title": "Trail Story",
     "description": "Turn your hiking route into a 3D animated video and export it as MP4.",

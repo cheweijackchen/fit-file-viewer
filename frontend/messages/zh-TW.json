@@ -585,6 +585,9 @@
     "description": "你嘗試開啟的頁面不存在。可能是網址輸入錯誤，或頁面已移至其他位置。如果你認為這是錯誤，請聯絡客服。",
     "back": "回到首頁"
   },
+  "share-labels": {
+    "useInterfaceLanguage": "使用目前語言顯示標籤"
+  },
   "trail-story": {
     "title": "山行映像",
     "description": "把走過的路線做成 3D 動畫影片並輸出 MP4。",
