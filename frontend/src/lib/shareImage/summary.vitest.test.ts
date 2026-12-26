@@ -20,10 +20,10 @@ describe('buildStatSegments', () => {
     ])
   })
 
-  it('omits zero-valued stats', () => {
+  it('omits stats without data', () => {
     expect(buildStatSegments({
       distanceKm: 0,
-      ascentM: 0,
+      ascentM: null,
       durationSec: 3600 
     })).toEqual([{ value: '1:00:00' }])
   })
@@ -31,8 +31,19 @@ describe('buildStatSegments', () => {
   it('returns an empty list when nothing is known', () => {
     expect(buildStatSegments({
       distanceKm: 0,
-      ascentM: 0,
+      ascentM: null,
       durationSec: 0 
     })).toEqual([])
+  })
+
+  it('keeps a measured 0 m ascent', () => {
+    expect(buildStatSegments({
+      distanceKm: 0,
+      ascentM: 0,
+      durationSec: 0,
+    })).toEqual([{
+      value: '+0',
+      unit: 'm',
+    }])
   })
 })

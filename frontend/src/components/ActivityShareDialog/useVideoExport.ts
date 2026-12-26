@@ -14,7 +14,8 @@ type ExportState =
   | { status: 'done'; }
 
 interface Params {
-  template: VideoTemplate;
+  /** Null while no video template is selected. */
+  template: VideoTemplate | null;
   /** Null until the fonts are ready; the export is bound to the renderer it started with. */
   renderer: VideoFrameRenderer | null;
   activityName: string;
@@ -46,7 +47,7 @@ export function useVideoExport({ template, renderer, activityName, setFile }: Pa
   const state: ExportState = owned && owned.renderer === renderer ? owned.state : { status: 'idle' }
 
   const start = useCallback(() => {
-    if (!renderer || abortRef.current) {
+    if (!template || !renderer || abortRef.current) {
       return
     }
     const controller = new AbortController()

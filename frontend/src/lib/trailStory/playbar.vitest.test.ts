@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { createDemoTrailRoute } from '@/lib/routeFile/demoRoute'
 import { travelProgress } from '@/lib/shareVideo/flyover/flyoverCamera'
-import { createDemoTrailRoute } from './demoRoute'
 import { computeElevationProfile, computePlaybarSections } from './playbar'
 
 const { data } = createDemoTrailRoute('Demo')

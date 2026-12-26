@@ -56,7 +56,7 @@ describe('getDefaultStatKeys', () => {
       distanceKm: 0,
       durationSec: 0,
       avgPaceSecPerKm: null,
-      ascentM: 0 
+      ascentM: null 
     })
     expect(getDefaultStatKeys(only)).toEqual(['speed', 'avgHeartRate', 'maxElevation'])
   })
@@ -65,7 +65,7 @@ describe('getDefaultStatKeys', () => {
     const none = stats({
       distanceKm: 0,
       durationSec: 0,
-      ascentM: 0,
+      ascentM: null,
       avgPaceSecPerKm: null,
       avgSpeedKmh: null,
       avgHeartRate: null,
@@ -83,12 +83,16 @@ describe('getDefaultStatKeys', () => {
 describe('getAvailableStatKeys', () => {
   it('lists only keys with values', () => {
     expect(getAvailableStatKeys(stats({
-      ascentM: 0,
+      ascentM: null,
       avgHeartRate: null,
       avgSpeedKmh: null,
       maxElevationM: null 
     })))
       .toEqual(['distance', 'duration', 'pace'])
+  })
+
+  it('offers a measured 0 m ascent', () => {
+    expect(getAvailableStatKeys(stats({ ascentM: 0 }))).toContain('ascent')
   })
 })
 

@@ -2,54 +2,20 @@
 
 import {
   Drawer,
-  NavLink,
   SegmentedControl,
-  Text,
+  UnstyledButton,
   useComputedColorScheme,
   useMantineColorScheme,
 } from '@mantine/core'
-import {
-  IconFileAnalytics,
-  IconHome,
-  IconMap,
-  IconMountain,
-  IconRoute,
-  IconVideo,
-} from '@tabler/icons-react'
 import { useLocale, useTranslations } from 'next-intl'
+import classes from '@/app/components/AppHeader.module.scss'
+import { DrawerToolGroup } from '@/app/components/DrawerToolGroup'
+import { TOOL_GROUPS } from '@/app/components/toolGroups'
 import { useSwitchLocale } from '@/hooks/useSwitchLocale'
 import { Link } from '@/i18n/navigation'
 import type { Locale } from '@/i18n/routing'
 
 const CURRENT_HREF = '/trail-story'
-
-const TOOLS = [
-  {
-    key: 'fitFileViewer',
-    href: '/fit-file-viewer',
-    icon: IconFileAnalytics,
-  },
-  {
-    key: 'peaksTracker',
-    href: '/peaks',
-    icon: IconMountain,
-  },
-  {
-    key: 'hikingTrailPlanner',
-    href: '/hiking-trail-planner',
-    icon: IconRoute,
-  },
-  {
-    key: 'trailMap',
-    href: '/map',
-    icon: IconMap,
-  },
-  {
-    key: 'trailStory',
-    href: CURRENT_HREF,
-    icon: IconVideo,
-  },
-] as const
 
 interface Props {
   opened: boolean;
@@ -86,42 +52,42 @@ export function TrailStoryNavDrawer({ opened, isDesktop, locked, onClose, onNavi
       closeButtonProps={{ 'aria-label': t('close') }}
       classNames={{
         content: 'flex! flex-col',
-        body: 'flex flex-1 flex-col',
+        body: 'flex min-h-0 flex-1 flex-col',
       }}
       onClose={onClose}
     >
-      <Text
-        size="xs"
-        fw={700}
-        c="dimmed"
-        className="mb-1"
-      >
-        {t('tools')}
-      </Text>
-      <NavLink
-        component={Link}
-        href="/"
-        label={t('home')}
-        leftSection={<IconHome size={18} />}
-        onClick={(event: React.MouseEvent) => handleLinkClick(event, '/')}
-      />
-      {TOOLS.map(tool => (
-        <NavLink
-          key={tool.key}
-          // Yellow text on the light yellow active background is not readable.
-          c="bright"
-          component={Link}
-          href={tool.href}
-          label={landing(`header.toolsDropdown.${tool.key}.title`)}
-          leftSection={<tool.icon size={18} />}
-          active={tool.href === CURRENT_HREF}
-          aria-current={tool.href === CURRENT_HREF ? 'page' : undefined}
-          onClick={(event: React.MouseEvent) => handleLinkClick(event, tool.href)}
-        />
-      ))}
+      <div className="-mx-(--mantine-spacing-md) min-h-0 flex-1 overflow-y-auto">
+        {/* A column of its own: as direct flex children of the scroller, the groups would shrink. */}
+        <div className="flex flex-col">
+          <UnstyledButton
+            className={classes.link}
+            component={Link}
+            href="/"
+            onClick={(event: React.MouseEvent) => handleLinkClick(event, '/')}
+          >
+            {t('home')}
+          </UnstyledButton>
+          {TOOL_GROUPS.map(group => (
+            <DrawerToolGroup
+              key={group.key}
+              group={group}
+              currentHref={CURRENT_HREF}
+              onLinkClick={handleLinkClick}
+            />
+          ))}
+          <UnstyledButton
+            className={classes.link}
+            component={Link}
+            href="/about"
+            onClick={(event: React.MouseEvent) => handleLinkClick(event, '/about')}
+          >
+            {landing('header.about')}
+          </UnstyledButton>
+        </div>
+      </div>
 
       {!isDesktop && (
-        <div className="mt-auto flex flex-col gap-3 pt-4">
+        <div className="flex shrink-0 flex-col gap-3 pt-4">
           <SegmentedControl
             fullWidth
             aria-label={landing('header.language')}

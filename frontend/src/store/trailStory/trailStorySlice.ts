@@ -1,7 +1,7 @@
 import type { StateCreator } from 'zustand'
+import type { TrailRoute } from '@/lib/routeFile/buildRoute'
 import { getFlyoverDefaultDurationMs } from '@/lib/shareVideo/flyover/flyoverTimeline'
 import { limitStatKeys } from '@/lib/shareVideo/statSelection'
-import type { TrailRoute } from '@/lib/trailStory/buildRoute'
 import { repaceCameraViews } from '@/lib/trailStory/cameraTimeline'
 import {
   clampCameraPitchDeg,

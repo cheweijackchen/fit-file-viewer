@@ -9,16 +9,15 @@ import {
   ROUTE_VIDEO_FPS,
   ROUTE_VIDEO_SIZE,
   ROUTE_VIDEO_WIDTH,
-  STATS_AREA_HEIGHT,
+  fitStatGroups,
   type StatsBlockFactory,
 } from './routeAnimation'
 import { blendWidth, toReservation } from './statReservation'
 
-const STAT_ROW_HEIGHT = 160
 const VALUE_SIZE = 88
 const UNIT_SIZE = 44
 const LABEL_SIZE = 34
-// Label sits above the value; the label→value gap is kept smaller than the gap between rows so each pair reads as one.
+// Label sits above the value; the label→value gap is far smaller than the gap between groups so each pair reads as one.
 const LABEL_BASELINE = LABEL_SIZE
 const VALUE_BASELINE = 116
 
@@ -30,19 +29,22 @@ function drawStat(
   layoutBlend: number,
   centerX: number,
   rowTop: number,
+  scale: number,
 ) {
   const { item } = stat
   const reserve = stat.reserve ?? toReservation(item)
-  const baseline = rowTop + VALUE_BASELINE
+  const baseline = rowTop + (VALUE_BASELINE * scale)
+  const valueFont = `700 ${VALUE_SIZE * scale}px ${options.fonts.numeric}`
+  const unitFont = `700 ${UNIT_SIZE * scale}px ${options.fonts.numeric}`
   ctx.save()
   ctx.fillStyle = options.textColor
   ctx.textBaseline = 'alphabetic'
   ctx.textAlign = 'left'
   // While travelling the value slot and unit width are reserved for the widest text, so the group never
   // moves; over the pop they shrink to the final value's real width (the static layout).
-  ctx.font = `700 ${VALUE_SIZE}px ${options.fonts.numeric}`
+  ctx.font = valueFont
   const slotWidth = blendWidth(measureFixedText(ctx, reserve.value), ctx.measureText(item.value).width, layoutBlend)
-  ctx.font = `700 ${UNIT_SIZE}px ${options.fonts.numeric}`
+  ctx.font = unitFont
   const unitWidth = blendWidth(
     reserve.unit ? ctx.measureText(` ${reserve.unit}`).width : 0,
     item.unit ? ctx.measureText(` ${item.unit}`).width : 0,
@@ -52,36 +54,36 @@ function drawStat(
   for (const { item: shown, alpha, fixedDigits } of layers) {
     ctx.save()
     ctx.globalAlpha *= alpha
-    ctx.font = `700 ${VALUE_SIZE}px ${options.fonts.numeric}`
+    ctx.font = valueFont
     if (fixedDigits) {
       fillFixedTextRight(ctx, shown.value, startX + slotWidth, baseline)
     } else {
       ctx.fillText(shown.value, startX + (slotWidth - ctx.measureText(shown.value).width), baseline)
     }
     if (shown.unit) {
-      ctx.font = `700 ${UNIT_SIZE}px ${options.fonts.numeric}`
+      ctx.font = unitFont
       ctx.fillText(` ${shown.unit}`, startX + slotWidth, baseline)
     }
     ctx.restore()
     ctx.save()
     ctx.globalAlpha = 0.85 * alpha
     ctx.textAlign = 'center'
-    ctx.font = `500 ${LABEL_SIZE}px ${options.fonts.text}`
-    ctx.fillText(shown.label, centerX, rowTop + LABEL_BASELINE)
+    ctx.font = `500 ${LABEL_SIZE * scale}px ${options.fonts.text}`
+    ctx.fillText(shown.label, centerX, rowTop + (LABEL_BASELINE * scale))
     ctx.restore()
   }
   ctx.restore()
 }
 
-// Ink extents inside a row: label cap top .. value baseline.
-const FIRST_INK_OFFSET = LABEL_BASELINE - Math.round(LABEL_SIZE * 0.72)
+// Ink extents of a group: label top (CJK labels reach higher than Latin capitals) .. value baseline.
+const FIRST_INK_OFFSET = LABEL_BASELINE - Math.round(LABEL_SIZE * 0.86)
+const GROUP_HEIGHT = VALUE_BASELINE - FIRST_INK_OFFSET
 
 /** Centred vertical list of value + unit over label. */
 export const createStatsBlock: StatsBlockFactory = (stats, options) => {
-  // Rows shrink (down from STAT_ROW_HEIGHT) so four stats still fit the stats area.
-  const rowHeight = stats.length === 0 ? STAT_ROW_HEIGHT : Math.min(STAT_ROW_HEIGHT, STATS_AREA_HEIGHT / stats.length)
+  const { scale, pitch, height } = fitStatGroups(stats.length, GROUP_HEIGHT)
   return {
-    height: stats.length === 0 ? 0 : ((stats.length - 1) * rowHeight) + VALUE_BASELINE - FIRST_INK_OFFSET,
+    height,
     draw(ctx, top, layers, layoutBlend = 1) {
       stats.forEach((stat, i) => {
         drawStat(
@@ -94,7 +96,8 @@ export const createStatsBlock: StatsBlockFactory = (stats, options) => {
           stat,
           layoutBlend,
           ROUTE_VIDEO_WIDTH / 2,
-          top - FIRST_INK_OFFSET + (i * rowHeight),
+          top - (FIRST_INK_OFFSET * scale) + (i * pitch),
+          scale,
         )
       })
     },

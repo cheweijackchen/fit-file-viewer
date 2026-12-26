@@ -12,6 +12,7 @@ import type { MapLabelLanguage } from '../types'
 const TILEJSON_URL = 'https://tiles.openfreemap.org/planet'
 const FETCH_TIMEOUT_MS = 10_000
 const TILE_ZOOM = 12
+const MIN_TILE_ZOOM = 8
 const MAX_TILES = 48
 
 /** How far from the route (meters) a peak / place may be to get a label. */
@@ -296,15 +297,16 @@ export function parseLabelTile(buffer: ArrayBuffer, x: number, y: number, z: num
   })
 }
 
-function labelTileRange(route: readonly LngLat[]): TileRange {
+/** Null when even the coarsest zoom that still has the names needs more tiles than the budget. */
+function labelTileRange(route: readonly LngLat[]): TileRange | null {
   const bounds = boundsAround(route, PEAK_RADIUS_M)
-  for (let zoom = TILE_ZOOM; zoom > 8; zoom--) {
+  for (let zoom = TILE_ZOOM; zoom >= MIN_TILE_ZOOM; zoom--) {
     const range = tileRangeFor(bounds, zoom)
     if ((range.x1 - range.x0 + 1) * (range.y1 - range.y0 + 1) <= MAX_TILES) {
       return range
     }
   }
-  return tileRangeFor(bounds, 8)
+  return null
 }
 
 async function fetchOk(url: string): Promise<Response> {
@@ -315,14 +317,21 @@ async function fetchOk(url: string): Promise<Response> {
   return response
 }
 
-/** Every named point of the tiles around the route. All-or-nothing, so preview and export never differ by chance. */
+/**
+ * Every named point of the tiles around the route. All-or-nothing, so preview and export never differ by chance.
+ * A route too wide for the tile budget gets none.
+ */
 export async function loadOsmFeatures(route: readonly LngLat[]): Promise<OsmFeature[]> {
+  const range = labelTileRange(route)
+  if (!range) {
+    return []
+  }
   const tilejson = await (await fetchOk(TILEJSON_URL)).json() as { tiles?: unknown; }
   const template = Array.isArray(tilejson.tiles) ? text(tilejson.tiles[0]) : null
   if (!template) {
     throw new Error('Map names: no tile URL')
   }
-  const { zoom, x0, x1, y0, y1 } = labelTileRange(route)
+  const { zoom, x0, x1, y0, y1 } = range
   const jobs: Promise<OsmFeature[]>[] = []
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {

@@ -1,5 +1,5 @@
 import { evenlySpacedCenters } from '../layout'
-import { buildShareStatItems } from '../statItems'
+import { buildShareStatItems, presentStats } from '../statItems'
 import type { ShareDrawOptions, ShareRenderData } from '../types'
 import { CONTENT_WIDTH, drawStack, fitStatValueSize, MARGIN_X, statRowBlock, titleBlock } from './common'
 import { drawElevationProfile } from './drawElevationProfile'
@@ -10,7 +10,7 @@ const PEAK_LABEL_ROOM = 90
 
 export function drawElevation(ctx: CanvasRenderingContext2D, data: ShareRenderData, options: ShareDrawOptions) {
   const items = buildShareStatItems(data.stats, options.labels)
-  const columns = [items.ascent, items.distance]
+  const columns = presentStats([items.ascent, items.distance])
   const valueSize = fitStatValueSize(ctx, options, columns, CONTENT_WIDTH / columns.length)
   const title = titleBlock(ctx, options, 52, 0)
   drawStack([
@@ -23,10 +23,12 @@ export function drawElevation(ctx: CanvasRenderingContext2D, data: ShareRenderDa
         height: PROFILE_HEIGHT,
       }, options),
     },
-    {
-      ...statRowBlock(ctx, options, columns, evenlySpacedCenters(columns.length, MARGIN_X, CONTENT_WIDTH), valueSize),
-      gapAfter: 90 
-    },
+    ...(columns.length > 0
+      ? [{
+        ...statRowBlock(ctx, options, columns, evenlySpacedCenters(columns.length, MARGIN_X, CONTENT_WIDTH), valueSize),
+        gapAfter: 90,
+      }]
+      : []),
     ...title,
   ])
 }

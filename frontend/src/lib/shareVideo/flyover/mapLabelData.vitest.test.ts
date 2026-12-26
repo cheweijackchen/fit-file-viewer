@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { buildMapLabels, contourMarks, labelName, type OsmFeature, englishPeakName } from './mapLabelData'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { buildMapLabels, contourMarks, labelName, type OsmFeature, englishPeakName, loadOsmFeatures } from './mapLabelData'
 
 /** Around 雪山 (built-in peak list: 24.3853, 121.2320). */
 const ROUTE = [
@@ -131,5 +131,43 @@ describe('englishPeakName', () => {
   it('has none without loaded names or without a match', () => {
     expect(englishPeakName('P001', [])).toBeNull()
     expect(englishPeakName('P002', [peak({ 'name:en': 'Yushan' })])).toBeNull()
+  })
+})
+
+describe('loadOsmFeatures tile budget', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  function stubFetch() {
+    const fetch = vi.fn(async (url: string) => ({
+      ok: true,
+      json: async () => ({ tiles: ['https://tiles.test/{z}/{x}/{y}'] }),
+      arrayBuffer: async () => new ArrayBuffer(0),
+      url,
+    }))
+    vi.stubGlobal('fetch', fetch)
+    const tiles = () => fetch.mock.calls.map(([url]) => url).filter(url => url.startsWith('https://tiles.test/'))
+    return tiles
+  }
+
+  it('asks for no tiles for a route too wide for the budget', async () => {
+    const tiles = stubFetch()
+    expect(await loadOsmFeatures([{
+      lat: -60,
+      lng: -170,
+    }, {
+      lat: 60,
+      lng: 170,
+    }])).toEqual([])
+    expect(tiles()).toHaveLength(0)
+  })
+
+  it('still loads an ordinary route at full detail', async () => {
+    const tiles = stubFetch()
+    await loadOsmFeatures(ROUTE)
+    expect(tiles().length).toBeGreaterThan(0)
+    expect(tiles().length).toBeLessThanOrEqual(48)
+    expect(tiles().every(url => url.startsWith('https://tiles.test/12/'))).toBe(true)
   })
 })

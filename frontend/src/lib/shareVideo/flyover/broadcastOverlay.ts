@@ -297,7 +297,7 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
           width: timer.clock.x + timer.clock.width - timer.badge.x,
           height: timer.badge.height,
         }
-        const boxes = [timerBox, minimap, ...(plate ? [plate.box] : []), ...(bar ? [bar.box] : [])]
+        const boxes = [...(data.stats.durationSec > 0 ? [timerBox] : []), minimap, ...(plate ? [plate.box] : []), ...(bar ? [bar.box] : [])]
         return boxes.map(box => ({
           left: box.x * scale,
           top: box.y * scale,
@@ -323,23 +323,25 @@ export function createFlyoverBroadcastOverlay(): FlyoverOverlayFactory {
         ctx.shadowBlur = SHADOW_BLUR * shadowScale
         ctx.shadowOffsetY = SHADOW_OFFSET_Y * shadowScale
 
-        // Time tag, sliding in from the left.
-        ctx.save()
-        ctx.translate(-slide * 160, 0)
-        const { badge, clock } = p.timer
-        ctx.fillStyle = options.trackColor
-        ctx.fillRect(badge.x, badge.y, badge.width, badge.height)
-        ctx.shadowColor = 'transparent'
-        drawPlayIcon(ctx, badge, ink)
-        ctx.shadowColor = shadowColor
-        ctx.fillStyle = overlayShadeColor(options, 0.85)
-        ctx.fillRect(clock.x, clock.y, clock.width, clock.height)
-        ctx.shadowColor = 'transparent'
-        ctx.fillStyle = text
-        ctx.textAlign = 'left'
-        setFont(ctx, 700, 13, options.fonts.numeric)
-        fillFixedTextRight(ctx, formatShareDuration(elapsed), clock.x + 10 + p.timer.clockWidth, clock.y + 18)
-        ctx.restore()
+        // Time tag, sliding in from the left; left out when the activity has no time.
+        if (data.stats.durationSec > 0) {
+          ctx.save()
+          ctx.translate(-slide * 160, 0)
+          const { badge, clock } = p.timer
+          ctx.fillStyle = options.trackColor
+          ctx.fillRect(badge.x, badge.y, badge.width, badge.height)
+          ctx.shadowColor = 'transparent'
+          drawPlayIcon(ctx, badge, ink)
+          ctx.shadowColor = shadowColor
+          ctx.fillStyle = overlayShadeColor(options, 0.85)
+          ctx.fillRect(clock.x, clock.y, clock.width, clock.height)
+          ctx.shadowColor = 'transparent'
+          ctx.fillStyle = text
+          ctx.textAlign = 'left'
+          setFont(ctx, 700, 13, options.fonts.numeric)
+          fillFixedTextRight(ctx, formatShareDuration(elapsed), clock.x + 10 + p.timer.clockWidth, clock.y + 18)
+          ctx.restore()
+        }
 
         // Minimap, sliding in from the right.
         ctx.save()

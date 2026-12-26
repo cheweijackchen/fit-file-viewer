@@ -38,6 +38,13 @@ export const TRAIL_STORY_TEMPLATE_IDS = [
 ] as const
 export type TrailStoryTemplateId = typeof TRAIL_STORY_TEMPLATE_IDS[number]
 
+/** Templates that draw stat labels (the others draw only the route, numbers, units or the title). */
+const LABELLED_TEMPLATE_IDS: readonly TrailStoryTemplateId[] = ['flyoverStats', 'flyoverHud', 'flyoverPulse', 'flyoverBroadcast']
+
+export function hasTrailTemplateLabels(templateId: TrailStoryTemplateId): boolean {
+  return LABELLED_TEMPLATE_IDS.includes(templateId)
+}
+
 export type TrailStoryFontFamily = 'default' | 'serif' | 'mono'
 export type TrailStoryLevel = 1 | 2 | 3 | 4 | 5
 export type TrailStoryFps = 30 | 60
@@ -59,6 +66,8 @@ export interface TrailStorySettings {
   fontFamily: TrailStoryFontFamily;
   showTitle: boolean;
   title: string;
+  /** Labels drawn in the video follow the interface language instead of English. Not the map names' language. */
+  labelsInInterfaceLanguage: boolean;
   /** Null = the route's own default stats (see `resolveTrailStatKeys`). */
   statKeys: ShareStatKey[] | null;
   statsArrangement: StatsArrangement;
@@ -118,6 +127,7 @@ export const DEFAULT_TRAIL_STORY_SETTINGS: TrailStorySettings = {
   fontFamily: 'default',
   showTitle: true,
   title: '',
+  labelsInInterfaceLanguage: false,
   statKeys: null,
   statsArrangement: 'row',
   statsPosition: 'bottom',

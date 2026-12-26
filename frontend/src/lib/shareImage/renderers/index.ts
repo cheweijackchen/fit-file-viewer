@@ -1,3 +1,4 @@
+import { drawCoverPhoto } from '../../shareVideo/background'
 import { getTemplateSize } from '../templates'
 import {
   type ShareDrawOptions,
@@ -33,7 +34,8 @@ const DRAW_FUNCTIONS: Record<ShareTemplateId, DrawFn> = {
 
 /**
  * Draws a template onto `canvas`. `scale` < 1 renders a smaller preview using the same
- * coordinates as the full-size template canvas (see `getTemplateSize`). The background is never filled, so the output stays transparent.
+ * coordinates as the full-size template canvas (see `getTemplateSize`). The background stays transparent unless
+ * `options.backgroundPhoto` is set.
  */
 export function renderShareImage(
   canvas: HTMLCanvasElement,
@@ -51,5 +53,11 @@ export function renderShareImage(
   }
   ctx.setTransform(scale, 0, 0, scale, 0, 0)
   ctx.clearRect(0, 0, width, height)
+  if (options.backgroundPhoto) {
+    drawCoverPhoto(ctx, options.backgroundPhoto, {
+      width,
+      height,
+    })
+  }
   DRAW_FUNCTIONS[templateId](ctx, data, options)
 }

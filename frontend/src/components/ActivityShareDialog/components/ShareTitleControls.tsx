@@ -17,9 +17,13 @@ export function ShareTitleControls({ showTitle, titleText, onShowTitleChange, on
   return (
     <div className="flex flex-col gap-2">
       <Switch
+        // Looks like a `ShareOptionRow`; the label fills the row, so all of it can be clicked.
+        labelPosition="left"
         classNames={{
+          body: 'justify-between',
+          labelWrapper: 'flex-1',
           track: '!cursor-pointer',
-          label: '!cursor-pointer',
+          label: '!cursor-pointer font-medium',
         }}
         label={t('showTitle')}
         checked={showTitle}

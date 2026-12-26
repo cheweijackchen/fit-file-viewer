@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
 import { MAX_FILE_SIZE_IN_BYTES } from '@/constants/fitData'
-import { createDemoTrailRoute } from './demoRoute'
 import { loadTrailRoute } from './loadRoute'
 
 const gpx = (points: string) => `<?xml version="1.0"?><gpx version="1.1" creator="t"><trk><trkseg>${points}</trkseg></trk></gpx>`
@@ -50,16 +49,5 @@ describe('loadTrailRoute', () => {
     expect(await code(file(gpx(''), 'a.gpx'))).toBe('no-track')
     expect(await code(file(gpx(point(24, 121)), 'a.gpx'))).toBe('no-track')
     expect(await code(file(gpx(point(24, 121) + point(24, 121)), 'a.gpx'))).toBe('no-track')
-  })
-})
-
-describe('createDemoTrailRoute', () => {
-  it('has a track, altitude and stats', () => {
-    const { name, data } = createDemoTrailRoute('Demo')
-    expect(name).toBe('Demo')
-    expect(data.trackPoints.length).toBeGreaterThan(100)
-    expect(data.stats.maxElevationM).toBe(3422)
-    expect(data.stats.ascentM).toBeGreaterThan(400)
-    expect(data.stats.distanceKm).toBeGreaterThan(1)
   })
 })

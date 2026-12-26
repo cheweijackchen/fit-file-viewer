@@ -74,6 +74,23 @@ function createDrawingCanvas({ width, height }: VideoSize) {
   }
 }
 
+/** Settles like `work`, but rejects with an AbortError as soon as `signal` aborts (`work` itself is not stopped). */
+async function untilAborted(work: Promise<void>, signal: AbortSignal | undefined): Promise<void> {
+  if (!signal) {
+    return work
+  }
+  let handleAbort = () => {}
+  const aborted = new Promise<never>((_, reject) => {
+    handleAbort = () => reject(new DOMException('Aborted', 'AbortError'))
+    signal.addEventListener('abort', handleAbort)
+  })
+  try {
+    await Promise.race([work, aborted])
+  } finally {
+    signal.removeEventListener('abort', handleAbort)
+  }
+}
+
 /** Encodes every frame of the template into an H.264 MP4, frame by frame (deterministic, not real-time). */
 export async function encodeShareVideo({ template, renderer, onProgress, signal }: EncodeShareVideoParams): Promise<Blob> {
   const { Output, Mp4OutputFormat, BufferTarget, CanvasSource, Quality } = await import('mediabunny')
@@ -109,7 +126,10 @@ export async function encodeShareVideo({ template, renderer, onProgress, signal 
         throw new DOMException('Aborted', 'AbortError')
       }
       const frameMs = Math.min(i * 1000 / fps, durationMs)
-      await renderer.prepareFrame?.(frameMs)
+      if (renderer.prepareFrame) {
+        // The first one may wait long for a map.
+        await untilAborted(renderer.prepareFrame(frameMs), signal)
+      }
       if (signal?.aborted) {
         throw new DOMException('Aborted', 'AbortError')
       }

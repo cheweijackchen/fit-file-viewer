@@ -151,7 +151,7 @@ const DISTANCE_TEXT_WIDTH = 70
 const ASCENT_TEXT_WIDTH = 70
 
 /** The areas the elements showing at `visibility` cover. */
-export function hudAreas(layout: HudLayout, visibility: HudVisibility, hasAltitude: boolean): Area[] {
+export function hudAreas(layout: HudLayout, visibility: HudVisibility, hasAltitude: boolean, hasDistance = true): Area[] {
   const { unit: u, compass, altitude, distance, marker, readouts } = layout
   const areas: Area[] = []
   if (visibility.follow > 0) {
@@ -172,12 +172,15 @@ export function hudAreas(layout: HudLayout, visibility: HudVisibility, hasAltitu
         bottom: altitude.tape.y + altitude.tape.height,
       })
     }
+    if (hasDistance) {
+      areas.push({
+        left: distance.bar.x - (DISTANCE_TEXT_WIDTH * u),
+        top: distance.unitLabelBaseline - (TEXT_SIZE * u),
+        right: distance.bar.x + distance.bar.width,
+        bottom: distance.bar.y + distance.bar.height,
+      })
+    }
     areas.push({
-      left: distance.bar.x - (DISTANCE_TEXT_WIDTH * u),
-      top: distance.unitLabelBaseline - (TEXT_SIZE * u),
-      right: distance.bar.x + distance.bar.width,
-      bottom: distance.bar.y + distance.bar.height,
-    }, {
       left: readouts.x,
       top: readouts.y,
       right: readouts.x + readouts.width,

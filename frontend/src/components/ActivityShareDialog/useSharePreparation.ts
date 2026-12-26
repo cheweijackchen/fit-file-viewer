@@ -8,6 +8,8 @@ import { buildFontSampleText } from '@/lib/shareImage/format'
 import { renderShareImage } from '@/lib/shareImage/renderers'
 import { loadShareFonts, resolveShadowColor, resolveShareColor, resolveShareFonts, resolvePresetColor } from '@/lib/shareImage/resolveStyle'
 import type { ShareColor, ShareLabels, ShareRenderData, ShareTemplateId, ShareTextColorId } from '@/lib/shareImage/types'
+import type { BackgroundPhoto } from './useBackgroundImage'
+import { useSettledPhoto } from './useSettledPhoto'
 
 const TEMPLATE_DEBOUNCE_MS = 250
 
@@ -18,6 +20,8 @@ interface Params {
   color: ShareColor;
   textColor: ShareTextColorId;
   labels: ShareLabels;
+  /** Background photo of the image; null = transparent. */
+  photo: BackgroundPhoto | null;
   /** Title to render (text is debounced by the caller, the switch is not). */
   title: string | null;
   /** Title as the user currently sees it; differs from `title` while typing. */
@@ -32,6 +36,7 @@ interface Status {
   color: ShareColor;
   textColor: ShareTextColorId;
   labels: ShareLabels;
+  photo: BackgroundPhoto | null;
   title: string | null;
   token: number;
   failed: boolean;
@@ -42,12 +47,14 @@ interface Status {
  * only the template the user stops on is rendered. `preparing` is true whenever the stored file
  * does not match what the user currently sees.
  */
-export function useSharePreparation({ data, template, color, textColor, labels, title, liveTitle, createFile, setFile }: Params) {
+export function useSharePreparation({ data, template, color, textColor, labels, photo, title, liveTitle, createFile, setFile }: Params) {
   const t = useTranslations('fit-file-viewer.share')
   const [debouncedTemplate] = useDebouncedValue(template, TEMPLATE_DEBOUNCE_MS)
   // Dragging the color picker emits a stream of values; only the settled one is rendered full-size.
   const [debouncedColor] = useDebouncedValue(color, TEMPLATE_DEBOUNCE_MS)
   const [debouncedTextColor] = useDebouncedValue(textColor, TEMPLATE_DEBOUNCE_MS)
+  // A drag or a slider emits a stream of placements; only the settled one is encoded.
+  const settledPhoto = useSettledPhoto(photo, TEMPLATE_DEBOUNCE_MS)
   const [status, setStatus] = useState<Status | null>(null)
   const [retryToken, setRetryToken] = useState(0)
   const renderErrorMessage = t('errors.renderFailed')
@@ -63,6 +70,7 @@ export function useSharePreparation({ data, template, color, textColor, labels, 
       color: debouncedColor,
       textColor: debouncedTextColor,
       labels,
+      photo: settledPhoto,
       title,
       token: retryToken 
     }
@@ -80,7 +88,8 @@ export function useSharePreparation({ data, template, color, textColor, labels, 
         shadowColor: resolveShadowColor(debouncedTextColor),
         fonts,
         labels,
-        title 
+        title,
+        backgroundPhoto: settledPhoto,
       })
       const file = await createFile(canvas)
       if (!cancelled) {
@@ -111,7 +120,7 @@ export function useSharePreparation({ data, template, color, textColor, labels, 
     return () => {
       cancelled = true
     }
-  }, [data, debouncedTemplate, debouncedColor, debouncedTextColor, labels, title, retryToken, createFile, setFile, renderErrorMessage])
+  }, [data, debouncedTemplate, debouncedColor, debouncedTextColor, labels, settledPhoto, title, retryToken, createFile, setFile, renderErrorMessage])
 
   const matches = !!status &&
     status.data === data &&
@@ -119,6 +128,7 @@ export function useSharePreparation({ data, template, color, textColor, labels, 
     status.color === color &&
     status.textColor === textColor &&
     status.labels === labels &&
+    status.photo === photo &&
     status.title === liveTitle &&
     status.token === retryToken
 

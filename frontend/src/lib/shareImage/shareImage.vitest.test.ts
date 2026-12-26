@@ -67,7 +67,7 @@ describe('extractShareStats', () => {
     const stats = extractShareStats(fit, undefined, 'Activity')
     expect(stats.distanceKm).toBe(12.5)
     expect(stats.durationSec).toBe(3600)
-    expect(stats.ascentM).toBe(0)
+    expect(stats.ascentM).toBeNull()
     expect(stats.activityName).toBe('Activity')
   })
 

@@ -9,10 +9,12 @@
     },
     "header": {
       "brand": "TrailKit",
-      "tools": "工具",
+      "groups": {
+        "plan": "規劃",
+        "track": "紀錄",
+        "share": "分享"
+      },
       "about": "關於",
-      "blog": "部落格",
-      "community": "社群",
       "getStarted": "立即開始",
       "navigation": "導覽",
       "language": "語言",
@@ -22,7 +24,6 @@
         "dark": "深色"
       },
       "toolsDropdown": {
-        "title": "工具",
         "fitFileViewer": {
           "title": "FIT 檔案檢視器",
           "description": "分析你的 Garmin FIT 活動檔案"
@@ -42,6 +43,10 @@
         "trailStory": {
           "title": "山行映像",
           "description": "把路線做成 3D 動畫影片"
+        },
+        "trailRecap": {
+          "title": "足跡回顧",
+          "description": "把路線做成可分享的圖片或影片"
         }
       }
     },
@@ -109,8 +114,8 @@
             "peaksTracker": "百岳登頂紀錄",
             "fitFileViewer": "FIT 檔案檢視器",
             "interactiveDemo": "互動示範",
-            "gpxConverter": "GPX 轉換器",
-            "trailStory": "山行映像"
+            "trailStory": "山行映像",
+            "trailRecap": "足跡回顧"
           }
         },
         "resources": {
@@ -138,29 +143,6 @@
       "description": "規劃你的下一次登山冒險——整理路線、追蹤進度、與夥伴分享每一條山徑。",
       "ctaPrimary": "開始探險",
       "ctaSecondary": "查看示範"
-    },
-    "coming-soon": {
-      "badge": "即將推出",
-      "title": "更多工具陸續上線",
-      "description": "我們正在打造更多工具，讓每一次登山體驗更完整。",
-      "cards": {
-        "trail-planner": {
-          "title": "路線規劃器",
-          "description": "規劃路線、估算時間，出發前與朋友分享行程。"
-        },
-        "elevation-analyzer": {
-          "title": "海拔分析器",
-          "description": "詳細的爬升/下降圖表，附帶坡度分析，評估路線難度。"
-        },
-        "weather-overlay": {
-          "title": "天氣疊加層",
-          "description": "將歷史天氣資料疊加在登山時間軸與 GPS 軌跡上。"
-        },
-        "gpx-converter": {
-          "title": "GPX 轉換器",
-          "description": "在 FIT、GPX、KML 格式之間轉換，輕鬆合併或分割軌跡檔案。"
-        }
-      }
     }
   },
   "hiking-trail-planner": {
@@ -213,7 +195,8 @@
     },
     "yourTrips": {
       "heading": "你的旅程",
-      "newTrip": "新旅程"
+      "newTrip": "新旅程",
+      "empty": "還沒有旅程，點「新旅程」開始規劃第一趟。"
     },
     "tripCard": {
       "days": "{count} 天",
@@ -224,6 +207,11 @@
       }
     },
     "planDetail": {
+      "loading": "正在載入行程",
+      "loadError": {
+        "title": "無法讀取行程資料",
+        "description": "已儲存的資料沒有被更動，請重新整理頁面再試一次。"
+      },
       "myTrips": "我的旅程",
       "edit": "編輯",
       "cancelEdit": "取消編輯",
@@ -441,6 +429,22 @@
         "light": "淺色",
         "checker": "透明"
       },
+      "backdropHint": "只影響預覽，下載的圖片仍是透明背景。",
+      "background": {
+        "label": "背景",
+        "options": {
+          "transparent": "透明",
+          "light": "淺色",
+          "dark": "深色",
+          "photo": "照片"
+        },
+        "loading": "正在讀取照片",
+        "replace": "更換",
+        "zoom": "縮放",
+        "blur": "模糊",
+        "reset": "重設",
+        "dragHint": "拖曳移動照片，雙指或滾輪縮放。"
+      },
       "labels": {
         "distance": "距離",
         "ascent": "總爬升",
@@ -457,6 +461,7 @@
       "download": "下載 PNG",
       "systemShare": "分享",
       "hint": "圖片為透明背景，可疊在你的照片上使用。",
+      "hintPhoto": "下載的圖片會包含背景照片。",
       "noData": "此檔案沒有 GPS 軌跡或海拔資料，無法產生分享圖。",
       "errors": {
         "renderFailed": "圖片產生失敗，請稍後再試。",
@@ -516,12 +521,6 @@
         "stats": "顯示的數據（最多 {max} 項）",
         "duration": "影片長度",
         "durationValue": "{seconds} 秒",
-        "background": "背景",
-        "backgrounds": {
-          "light": "淺色",
-          "dark": "深色",
-          "image": "照片"
-        },
         "trackPosition": "軌跡位置",
         "play": "播放預覽",
         "pause": "暫停預覽",
@@ -559,12 +558,6 @@
           "reset": "重設",
           "unit": "單位：影片畫面像素（1080 × 1920）"
         },
-        "image": "背景照片",
-        "chooseImage": "選擇照片",
-        "replaceImage": "更換照片",
-        "zoom": "縮放",
-        "resetImage": "重設",
-        "dragHint": "拖曳移動照片，雙指或滾輪縮放。",
         "hint": "影片會在瀏覽器內逐格產生，需要幾秒鐘；建立後若更改任何設定，需要重新建立。",
         "create": "建立影片",
         "creating": "正在建立影片",
@@ -598,6 +591,9 @@
     "description": "你嘗試開啟的頁面不存在。可能是網址輸入錯誤，或頁面已移至其他位置。如果你認為這是錯誤，請聯絡客服。",
     "back": "回到首頁"
   },
+  "share-labels": {
+    "useInterfaceLanguage": "使用目前語言顯示標籤"
+  },
   "trail-story": {
     "title": "山行映像",
     "description": "把走過的路線做成 3D 動畫影片並輸出 MP4。",
@@ -614,7 +610,6 @@
       "info": "操作說明與資訊"
     },
     "drawer": {
-      "tools": "工具",
       "home": "首頁",
       "close": "關閉選單"
     },
@@ -673,7 +668,7 @@
       "upload": "上傳路線檔",
       "uploadHint": "FIT / GPX，{maxSize}MB 以內，拖放或點擊選擇",
       "useDemo": "使用示範路線",
-      "demoName": "合歡北峰（示範）",
+      "demoName": "Formosa Trail 40k",
       "privacy": "路線檔只在你的瀏覽器裡讀取，不會上傳到伺服器。",
       "loaded": "已載入的路線",
       "remove": "刪除路線 {name}",
@@ -969,6 +964,170 @@
       "pace": "配速",
       "speed": "速度",
       "heartRate": "心率"
+    }
+  },
+  "trail-recap": {
+    "title": "足跡回顧",
+    "description": "上傳路線，挑一款模板，做成可以分享的圖片或影片。",
+    "upload": {
+      "heading": "地圖上的一條線，\n是你<highlight>一步步走出來</highlight>的",
+      "tagline": "把這一趟做成圖片或影片，留在看得見的地方。",
+      "choose": "選擇路線檔",
+      "drop": "拖放路線檔，或點這裡選擇",
+      "formats": "FIT 或 GPX，{maxSize} MB 以內",
+      "useDemo": "用示範路線試試看",
+      "privacy": "檔案只在你的瀏覽器裡讀取，不會上傳",
+      "demoName": "Formosa Trail 40k",
+      "showcaseAlt": "「空拍儀表」影片模板的畫面：衛星地形上的 Formosa Trail 40k 路線，搭配海拔與總計數據",
+      "errors": {
+        "unsupported-format": "不支援這種檔案格式，請選擇 FIT 或 GPX 檔。",
+        "too-large": "檔案太大，請選擇不超過 {maxSize} MB 的檔案。",
+        "too-many-points": "這個 GPX 的軌跡點太多，上限是 {maxPoints, number} 個點。",
+        "parse-failed": "讀不到這個檔案，可能已經損毀。",
+        "no-track": "這個檔案沒有 GPS 軌跡，請換一個 FIT 或 GPX 檔。"
+      }
+    },
+    "route": {
+      "change": "換檔案"
+    },
+    "wall": {
+      "filterLabel": "篩選模板",
+      "filters": {
+        "all": "全部",
+        "image": "圖片",
+        "video": "影片"
+      },
+      "groups": {
+        "video3d": "3D 地圖影片",
+        "video": "動畫影片",
+        "image": "圖片"
+      },
+      "mapFailed": "衛星圖沒有載入",
+      "hidden": {
+        "elevation": "這條路線沒有海拔資料，已收起需要它的 {count} 款模板。",
+        "heartRate": "這條路線沒有心率資料，已收起需要它的 {count} 款模板。",
+        "both": "這條路線沒有海拔與心率資料，已收起需要它們的 {count} 款模板。",
+        "other": "這條路線缺少資料，已收起 {count} 款模板。"
+      }
+    },
+    "columns": {
+      "resize": "調整左右欄寬度",
+      "hint": "拖曳調整寬度，按兩下回到預設"
+    },
+    "preview": {
+      "back": "回到模板列表",
+      "backToPreview": "回到預覽",
+      "previous": "上一個模板",
+      "next": "下一個模板",
+      "step": "{current} / {total}",
+      "position": "播放位置",
+      "sheet": {
+        "low": "縮小面板，放大預覽",
+        "half": "面板調到一半高度",
+        "tall": "拉高面板，顯示更多設定"
+      },
+      "adjust": "調整",
+      "done": "完成",
+      "make": "製作影片",
+      "making": "正在製作影片",
+      "made": "影片完成",
+      "finish": "完成",
+      "mapFailed": "3D 地圖無法載入，請檢查網路連線後再試一次。",
+      "mapIncomplete": "部分地圖沒有載入，畫面可能會有缺漏。請檢查網路連線後再試一次。",
+      "retry": "再試一次"
+    },
+    "toTrailStory": {
+      "link": "到「山行映像」細調鏡頭",
+      "title": "要取代山行映像的路線嗎？",
+      "text": "山行映像裡已經有一條路線（{name}）。繼續的話會換成目前這條，原本設定的鏡頭視角會清除。",
+      "cancel": "取消",
+      "confirm": "取代"
+    }
+  },
+  "about": {
+    "title": "為什麼做 TrailKit",
+    "paragraphs": {
+      "intro": "市面上已經有很多很厲害的登山軟體，只是用著用著，總會碰到一些限制，有些想用的功能也要付費或訂閱。於是我想，不如來做一個自己的工具箱。",
+      "origin": "裡面的工具，都是從我和山友的日常長出來的。",
+      "peaks": "像是約爬山的時候，常常搞不清楚誰爬過哪些百岳。大家通常對自己還沒爬過的山比較有興趣，所以我做了一個簡單的百岳紀錄，可以分享成圖片，討論時有個依據，也順便記下自己爬到哪了。",
+      "share": "又像是爬完一條路線，想分享到社群，卻在現有的 App 裡找不到喜歡的模板，乾脆自己做一個可以隨手微調的。",
+      "listening": "TrailKit 會繼續聽山友們的意見，慢慢變成更貼近大家需要的樣子。"
+    },
+    "feedback": {
+      "title": "有想法嗎？",
+      "body": "用起來卡卡的，或想到什麼好用的功能，都歡迎告訴我。",
+      "button": "到 GitHub 留言"
+    }
+  },
+  "tools": {
+    "title": "從出發前到下山後，都有工具陪你",
+    "intro": "不知道從哪個開始？看看哪個情境最像你現在的狀況。",
+    "jumpTo": "跳到分組",
+    "start": "開始使用",
+    "startLabel": "開始使用{tool}",
+    "closing": "有想要的工具嗎？",
+    "closingLink": "到 GitHub 告訴我",
+    "items": {
+      "hikingTrailPlanner": {
+        "title": "這條路線要排幾天？",
+        "summary": "把多天行程排好，先知道每天要走多久。",
+        "points": {
+          "first": "逐點選擇路點，排出每天的路線",
+          "second": "依自己的步速估算時間",
+          "third": "行程存在瀏覽器裡，隨時回來改"
+        },
+        "imageAlt": "多天行程中每天的路點與估算時間"
+      },
+      "trailMap": {
+        "title": "出發前，先看看地形",
+        "summary": "把 GPX 放上 3D 地圖，陡坡和稜線一眼就懂。",
+        "points": {
+          "first": "切換地形與衛星影像",
+          "second": "上傳 GPX 查看軌跡",
+          "third": "播放路線動畫"
+        },
+        "imageAlt": "衛星影像地圖上的登山軌跡"
+      },
+      "fitFileViewer": {
+        "title": "昨天那趟，到底有多硬？",
+        "summary": "打開手錶的紀錄，回頭看看身體和路線的變化。",
+        "points": {
+          "first": "心率區間與趨勢",
+          "second": "海拔變化",
+          "third": "GPS 軌跡"
+        },
+        "imageAlt": "一趟紀錄的數據、心率區間與軌跡地圖"
+      },
+      "peaksTracker": {
+        "title": "下一座，大家都還沒爬過的是？",
+        "summary": "記下爬過的百岳，約山友時有個依據。",
+        "points": {
+          "first": "在地圖和清單上勾選",
+          "second": "看看自己的完成進度",
+          "third": "分享成圖片給山友"
+        },
+        "imageAlt": "百岳完成進度清單與台灣地圖"
+      },
+      "trailStory": {
+        "title": "把整條路線飛一遍",
+        "summary": "把走過的路線做成 3D 動畫影片。",
+        "points": {
+          "first": "調整鏡頭與樣式",
+          "second": "加上這趟的數據",
+          "third": "輸出 MP4"
+        },
+        "imageAlt": "山行映像的樣式設定與影片預覽"
+      },
+      "trailRecap": {
+        "title": "這一趟，做成圖片或影片",
+        "summary": "上傳路線，每款模板都直接套上你的紀錄。",
+        "points": {
+          "first": "圖片和影片一次看完再選",
+          "second": "換上自己的照片、顏色和數據",
+          "third": "下載或直接分享"
+        },
+        "imageAlt": "足跡回顧的模板列表與影片預覽"
+      }
     }
   }
 }

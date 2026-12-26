@@ -44,7 +44,7 @@ export function createRibbonReader(
       return {
         walkedKm,
         elevationM: sample?.altitudeM ?? interpolateElevation(samples, walkedKm),
-        elapsedSec: sample ? sample.elapsedSec : (durationSec > 0 ? p * durationSec : null),
+        elapsedSec: durationSec > 0 ? (sample?.elapsedSec ?? (p * durationSec)) : null,
       }
     },
   }

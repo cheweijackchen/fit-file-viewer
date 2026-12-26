@@ -26,7 +26,8 @@ describe('useVideoPreload', () => {
     }))
     expect(result.current).toEqual({
       loading: false,
-      progress: 1 
+      progress: 1,
+      failed: false,
     })
   })
 
@@ -47,14 +48,16 @@ describe('useVideoPreload', () => {
     act(() => report(0.4))
     expect(result.current).toEqual({
       loading: true,
-      progress: 0.4 
+      progress: 0.4,
+      failed: false,
     })
     await act(async () => {
       finish()
     })
     expect(result.current).toEqual({
       loading: false,
-      progress: 1 
+      progress: 1,
+      failed: false,
     })
   })
 
@@ -99,6 +102,7 @@ describe('useVideoPreload', () => {
       await Promise.resolve()
     })
     expect(result.current.loading).toBe(false)
+    expect(result.current.failed).toBe(true)
     expect(warn).toHaveBeenCalled()
     warn.mockRestore()
   })

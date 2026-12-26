@@ -1,9 +1,9 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createDemoTrailRoute } from '@/lib/routeFile/demoRoute'
 import { loadShareFonts } from '@/lib/shareImage/resolveStyle'
 import type * as ResolveStyle from '@/lib/shareImage/resolveStyle'
 import type { ShareLabels } from '@/lib/shareImage/types'
-import { createDemoTrailRoute } from '@/lib/trailStory/demoRoute'
 import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 import { useTrailStoryRenderer } from './useTrailStoryRenderer'
 

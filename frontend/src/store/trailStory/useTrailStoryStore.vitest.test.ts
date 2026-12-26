@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { createDemoTrailRoute } from '@/lib/routeFile/demoRoute'
 import { repaceCameraViews } from '@/lib/trailStory/cameraTimeline'
-import { createDemoTrailRoute } from '@/lib/trailStory/demoRoute'
 import { resolveTrailStatKeys } from '@/lib/trailStory/settings'
 import { useTrailStoryStore } from './useTrailStoryStore'
 

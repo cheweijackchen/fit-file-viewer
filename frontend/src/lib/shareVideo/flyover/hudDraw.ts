@@ -171,11 +171,14 @@ function drawAltitudeTape({ ctx, layout, readings, options, frameWidth }: HudDra
 }
 
 function drawDistanceBar({ ctx, layout, readings, options, frameWidth }: HudDrawParams, alpha: number) {
+  if (readings.totalKm <= 0) {
+    return
+  }
   const { bar, unitLabelBaseline } = layout.distance
   const { unit } = layout
   const accent = options.trackColor
   const white = overlayTextColor(options)
-  const share = readings.totalKm > 0 ? Math.max(0, Math.min(1, readings.distanceKm / readings.totalKm)) : 0
+  const share = Math.max(0, Math.min(1, readings.distanceKm / readings.totalKm))
   const fillHeight = bar.height * share
   const fillTop = bar.y + bar.height - fillHeight
   ctx.save()

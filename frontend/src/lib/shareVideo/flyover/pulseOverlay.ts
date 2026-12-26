@@ -9,6 +9,7 @@ import { BEAT_PEAK, traceAt } from './pulseWave'
 import { PULSE_ZONE_COUNT, type PulseColors, resolvePulseColors, zoneCode } from './pulseZones'
 import { withAlpha } from '../../shareImage/color'
 import { formatShareDistanceKm, formatShareDuration, truncateText } from '../../shareImage/format'
+import type { ShareRenderData } from '../../shareImage/types'
 import type { ShareVideoOptions, VideoContext2D } from '../types'
 
 const HEART_PATH = 'M19.5 12.6 12 20l-7.5-7.4A5 5 0 1 1 12 6a5 5 0 1 1 7.5 6.6Z'
@@ -24,6 +25,9 @@ function drawHeader(ctx: VideoContext2D, layout: PulseLayout, options: ShareVide
   if (options.title) {
     setFont(ctx, 700, layout.title.size, options.fonts.text)
     ctx.fillText(truncateText(options.title, (layout.zones.cellWidth * 5) + (layout.zones.gap * 4), v => ctx.measureText(v).width), layout.title.x, layout.title.baseline)
+  }
+  if (!subtitle) {
+    return
   }
   ctx.save()
   ctx.globalAlpha *= MUTED_ALPHA
@@ -146,6 +150,14 @@ function drawTrace(ctx: VideoContext2D, layout: PulseLayout, options: ShareVideo
   ctx.restore()
 }
 
+/** Elapsed time and distance under the title; each is left out when the activity has none. */
+function headerText(data: ShareRenderData, elapsedSec: number, distanceKm: number): string {
+  return [
+    data.stats.durationSec > 0 ? formatShareDuration(elapsedSec) : null,
+    data.stats.distanceKm > 0 ? `${formatShareDistanceKm(distanceKm)} km` : null,
+  ].filter(part => part !== null).join(' · ')
+}
+
 /**
  * Heart-rate overlay: a trace that scrolls at the pace of the live heart rate, the big reading with its zone pill and
  * a five-part zone bar. Activities without heart rate show the pace instead and no trace.
@@ -156,6 +168,8 @@ export function createFlyoverPulseOverlay(): FlyoverOverlayFactory {
     const layout = planPulseLayout(size)
     const colors = resolvePulseColors()
     const heartView = hasHeartRate(data)
+    // Without heart rate the reading is the pace, which without a distance may not exist at all.
+    const hasReading = heartView || data.stats.distanceKm > 0 || data.stats.avgPaceSecPerKm !== null
     const { closing } = sampler
     // Built on the first draw (Path2D is a browser API), then reused by every frame.
     let heartPath: Path2D | null = null
@@ -164,24 +178,26 @@ export function createFlyoverPulseOverlay(): FlyoverOverlayFactory {
     function occupied(ctx: VideoContext2D): Rect[] {
       const { title, subtitle, value, zones, ecg, pill } = layout
       const zoneRight = zones.x + (zones.cellWidth * PULSE_ZONE_COUNT) + (zones.gap * (PULSE_ZONE_COUNT - 1))
-      const time = `${formatShareDuration(data.stats.durationSec)} · ${formatShareDistanceKm(data.stats.distanceKm)} km`
+      const time = headerText(data, data.stats.durationSec, data.stats.distanceKm)
       setFont(ctx, 500, subtitle.size, options.fonts.numeric)
       let width = ctx.measureText(time).width
       if (options.title) {
         setFont(ctx, 700, title.size, options.fonts.text)
         width = Math.max(width, ctx.measureText(truncateText(options.title, zoneRight - zones.x, v => ctx.measureText(v).width)).width)
       }
-      return [{
+      const header = {
         left: title.x,
         top: options.title ? title.baseline - title.size : subtitle.baseline - subtitle.size,
         right: title.x + width,
-        bottom: subtitle.baseline,
-      }, {
+        bottom: time ? subtitle.baseline : title.baseline,
+      }
+      const reading = {
         left: zones.x,
         top: Math.min(pill.top, value.baseline - value.size),
         right: Math.max(zoneRight, clock ? ecg.endX + ecg.dotRadius : 0),
         bottom: clock ? ecg.baselineY + ecg.trough + ecg.dotRadius : value.baseline,
-      }]
+      }
+      return [...(options.title || time ? [header] : []), ...(hasReading ? [reading] : [])]
     }
     return {
       occupied,
@@ -193,18 +209,22 @@ export function createFlyoverPulseOverlay(): FlyoverOverlayFactory {
         const distance = sample?.distanceKm ?? (progress * data.stats.distanceKm)
         ctx.save()
         ctx.textBaseline = 'alphabetic'
-        drawScrim(ctx, {
-          kind: 'linear',
-          top: layout.scrimTop,
-          bottom: size.height,
-          strongEnd: 'bottom',
-          alpha: SCRIM_ALPHA 
-        }, options, size.width)
+        if (hasReading) {
+          drawScrim(ctx, {
+            kind: 'linear',
+            top: layout.scrimTop,
+            bottom: size.height,
+            strongEnd: 'bottom',
+            alpha: SCRIM_ALPHA 
+          }, options, size.width)
+        }
         ctx.fillStyle = overlayTextColor(options)
         applyTextShadow(ctx, options, size.width)
-        drawHeader(ctx, layout, options, `${formatShareDuration(elapsed)} · ${formatShareDistanceKm(distance)} km`)
-        heartPath ??= new Path2D(HEART_PATH)
-        drawReadout(ctx, layout, options, colors, readout, heartPath)
+        drawHeader(ctx, layout, options, headerText(data, elapsed, distance))
+        if (hasReading) {
+          heartPath ??= new Path2D(HEART_PATH)
+          drawReadout(ctx, layout, options, colors, readout, heartPath)
+        }
         if (heartView) {
           drawZones(ctx, layout, colors, readout.zone)
         }

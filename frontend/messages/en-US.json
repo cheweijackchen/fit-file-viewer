@@ -9,10 +9,12 @@
     },
     "header": {
       "brand": "TrailKit",
-      "tools": "Tools",
+      "groups": {
+        "plan": "Plan",
+        "track": "Track",
+        "share": "Share"
+      },
       "about": "About",
-      "blog": "Blog",
-      "community": "Community",
       "getStarted": "Get Started",
       "navigation": "Navigation",
       "language": "Language",
@@ -22,7 +24,6 @@
         "dark": "Dark"
       },
       "toolsDropdown": {
-        "title": "Tools",
         "fitFileViewer": {
           "title": "FIT File Viewer",
           "description": "Analyze your Garmin FIT activity files"
@@ -42,6 +43,10 @@
         "trailStory": {
           "title": "Trail Story",
           "description": "Turn your route into a 3D animated video"
+        },
+        "trailRecap": {
+          "title": "Trail Recap",
+          "description": "Turn a route into an image or video to share"
         }
       }
     },
@@ -109,8 +114,8 @@
             "peaksTracker": "Peaks Tracker",
             "fitFileViewer": "FIT File Viewer",
             "interactiveDemo": "Interactive Demo",
-            "gpxConverter": "GPX Converter",
-            "trailStory": "Trail Story"
+            "trailStory": "Trail Story",
+            "trailRecap": "Trail Recap"
           }
         },
         "resources": {
@@ -138,29 +143,6 @@
       "description": "Plan your next hiking adventure — organize your routes, track your progress, and share every trail with your crew.",
       "ctaPrimary": "Start an Adventure",
       "ctaSecondary": "View Example Trails"
-    },
-    "coming-soon": {
-      "badge": "COMING SOON",
-      "title": "More Tools on the Way",
-      "description": "We're adding more tools to make every hike better.",
-      "cards": {
-        "trail-planner": {
-          "title": "Trail Planner",
-          "description": "Plan routes, estimate time, and share trails with friends before you go."
-        },
-        "elevation-analyzer": {
-          "title": "Elevation Analyzer",
-          "description": "Detailed elevation gain/loss charts with gradient analysis for trail difficulty."
-        },
-        "weather-overlay": {
-          "title": "Weather Overlay",
-          "description": "See historical weather conditions overlaid on your hike timeline and GPS track."
-        },
-        "gpx-converter": {
-          "title": "GPX Converter",
-          "description": "Convert between FIT, GPX, and KML formats. Merge or split track files effortlessly."
-        }
-      }
     }
   },
   "hiking-trail-planner": {
@@ -213,7 +195,8 @@
     },
     "yourTrips": {
       "heading": "Your Trips",
-      "newTrip": "New Trip"
+      "newTrip": "New Trip",
+      "empty": "No trips yet. Select “New Trip” to plan your first one."
     },
     "tripCard": {
       "days": "{count, plural, one {# day} other {# days}}",
@@ -224,6 +207,11 @@
       }
     },
     "planDetail": {
+      "loading": "Loading your trip",
+      "loadError": {
+        "title": "Could not load your trips",
+        "description": "Your saved data has not been changed. Reload the page to try again."
+      },
       "myTrips": "My Trips",
       "edit": "Edit",
       "cancelEdit": "Cancel Edit",
@@ -441,6 +429,22 @@
         "light": "Light",
         "checker": "Transparent"
       },
+      "backdropHint": "Preview only. The downloaded image stays transparent.",
+      "background": {
+        "label": "Background",
+        "options": {
+          "transparent": "Transparent",
+          "light": "Light",
+          "dark": "Dark",
+          "photo": "Photo"
+        },
+        "loading": "Reading photo",
+        "replace": "Replace",
+        "zoom": "Zoom",
+        "blur": "Blur",
+        "reset": "Reset",
+        "dragHint": "Drag to move the photo; pinch or scroll to zoom."
+      },
       "labels": {
         "distance": "DISTANCE",
         "ascent": "ELEVATION GAIN",
@@ -457,6 +461,7 @@
       "download": "Download PNG",
       "systemShare": "Share",
       "hint": "The image has a transparent background. Place it over your photo.",
+      "hintPhoto": "The downloaded image includes the background photo.",
       "noData": "This file has no GPS track or elevation data, so no share image can be created.",
       "errors": {
         "renderFailed": "Failed to create the image. Please try again.",
@@ -516,12 +521,6 @@
         "stats": "Stats to show (up to {max})",
         "duration": "Video length",
         "durationValue": "{seconds} s",
-        "background": "Background",
-        "backgrounds": {
-          "light": "Light",
-          "dark": "Dark",
-          "image": "Photo"
-        },
         "trackPosition": "Route position",
         "play": "Play preview",
         "pause": "Pause preview",
@@ -559,12 +558,6 @@
           "reset": "Reset",
           "unit": "Units: video pixels (1080 × 1920)"
         },
-        "image": "Background photo",
-        "chooseImage": "Choose photo",
-        "replaceImage": "Replace photo",
-        "zoom": "Zoom",
-        "resetImage": "Reset",
-        "dragHint": "Drag to reposition the photo; pinch or scroll to zoom.",
         "hint": "The video is rendered frame by frame in your browser. Creating it takes a few seconds; changing any option afterwards means creating it again.",
         "create": "Create video",
         "creating": "Creating video",
@@ -598,6 +591,9 @@
     "description": "Page you are trying to open does not exist. You may have mistyped the address, or the page has been moved to another URL. If you think this is an error contact support.",
     "back": "Take me back to home page"
   },
+  "share-labels": {
+    "useInterfaceLanguage": "Use current language for labels"
+  },
   "trail-story": {
     "title": "Trail Story",
     "description": "Turn your hiking route into a 3D animated video and export it as MP4.",
@@ -614,7 +610,6 @@
       "info": "Instructions and info"
     },
     "drawer": {
-      "tools": "Tools",
       "home": "Home",
       "close": "Close menu"
     },
@@ -673,7 +668,7 @@
       "upload": "Upload a route file",
       "uploadHint": "FIT / GPX up to {maxSize}MB, drop or click to choose",
       "useDemo": "Use the demo route",
-      "demoName": "Hehuan North Peak (demo)",
+      "demoName": "Formosa Trail 40k",
       "privacy": "Your route file is read only in your browser and is never uploaded to a server.",
       "loaded": "Loaded routes",
       "remove": "Remove route {name}",
@@ -969,6 +964,170 @@
       "pace": "Pace",
       "speed": "Speed",
       "heartRate": "Heart rate"
+    }
+  },
+  "trail-recap": {
+    "title": "Trail Recap",
+    "description": "Upload a route, pick a template and get an image or a video to share.",
+    "upload": {
+      "heading": "That line on the map?\nYou earned <highlight>every step</highlight>",
+      "tagline": "Turn it into an image or a video, and keep it where you can see it.",
+      "choose": "Choose a route file",
+      "drop": "Drop a route file, or click to choose",
+      "formats": "FIT or GPX, up to {maxSize} MB",
+      "useDemo": "Try the demo route",
+      "privacy": "Your file is read only in your browser and is never uploaded",
+      "demoName": "Formosa Trail 40k",
+      "showcaseAlt": "A frame of the HUD flyover video template: the Formosa Trail 40k route on satellite terrain, with altitude and totals",
+      "errors": {
+        "unsupported-format": "This file type is not supported. Choose a FIT or GPX file.",
+        "too-large": "This file is too large. Choose a file no larger than {maxSize} MB.",
+        "too-many-points": "This GPX has too many track points. The limit is {maxPoints, number}.",
+        "parse-failed": "This file could not be read. It may be damaged.",
+        "no-track": "This file has no GPS track. Choose another FIT or GPX file."
+      }
+    },
+    "route": {
+      "change": "Change file"
+    },
+    "wall": {
+      "filterLabel": "Filter templates",
+      "filters": {
+        "all": "All",
+        "image": "Images",
+        "video": "Videos"
+      },
+      "groups": {
+        "video3d": "3D map videos",
+        "video": "Animated videos",
+        "image": "Images"
+      },
+      "mapFailed": "Map could not load",
+      "hidden": {
+        "elevation": "This route has no elevation data, so {count, plural, one {# template that needs it is} other {# templates that need it are}} hidden.",
+        "heartRate": "This route has no heart rate data, so {count, plural, one {# template that needs it is} other {# templates that need it are}} hidden.",
+        "both": "This route has no elevation or heart rate data, so {count, plural, one {# template that needs them is} other {# templates that need them are}} hidden.",
+        "other": "{count, plural, one {# template is} other {# templates are}} hidden because this route lacks the data."
+      }
+    },
+    "columns": {
+      "resize": "Resize the columns",
+      "hint": "Drag to resize, double-click for the default width"
+    },
+    "preview": {
+      "back": "Back to templates",
+      "backToPreview": "Back to preview",
+      "previous": "Previous template",
+      "next": "Next template",
+      "step": "{current} / {total}",
+      "position": "Playback position",
+      "sheet": {
+        "low": "Lower the panel for a larger preview",
+        "half": "Set the panel to half height",
+        "tall": "Raise the panel for more settings"
+      },
+      "adjust": "Adjust",
+      "done": "Done",
+      "make": "Make video",
+      "making": "Making the video",
+      "made": "Video ready",
+      "finish": "Done",
+      "mapFailed": "The 3D map could not load. Check your connection and try again.",
+      "mapIncomplete": "Part of the map did not load, so the picture may have gaps. Check your connection and try again.",
+      "retry": "Try again"
+    },
+    "toTrailStory": {
+      "link": "Fine-tune the camera in Trail Story",
+      "title": "Replace the route in Trail Story?",
+      "text": "Trail Story already has a route ({name}). Continuing replaces it with this one and clears its camera views.",
+      "cancel": "Cancel",
+      "confirm": "Replace"
+    }
+  },
+  "about": {
+    "title": "Why I made TrailKit",
+    "paragraphs": {
+      "intro": "There are plenty of great hiking apps out there. But I kept running into limits, and some of the features I wanted sat behind a paywall or subscription. So I decided to build a toolbox of my own.",
+      "origin": "Everything in it started with something my hiking friends and I ran into.",
+      "peaks": "When we plan a trip, we can never remember who has climbed which of Taiwan's 100 Peaks, and people are usually keener on one they haven't done yet. So I made a simple peak tracker you can share as an image. It gives us something to plan around, and it shows me how far I've come.",
+      "share": "Or I'd finish a trail, want to post it, and not find a template I liked in the apps I already had. So I made my own, with a look I can easily adjust.",
+      "listening": "I'll keep listening to fellow hikers and shaping TrailKit around what we actually need."
+    },
+    "feedback": {
+      "title": "Got an idea?",
+      "body": "If something feels clunky, or there's a tool you wish existed, I'd love to hear about it.",
+      "button": "Open an issue on GitHub"
+    }
+  },
+  "tools": {
+    "title": "A tool for every part of the hike",
+    "intro": "Not sure where to start? Pick the situation that sounds most like yours.",
+    "jumpTo": "Jump to a group",
+    "start": "Get started",
+    "startLabel": "Get started with {tool}",
+    "closing": "Wish there was a tool for something?",
+    "closingLink": "Tell me on GitHub",
+    "items": {
+      "hikingTrailPlanner": {
+        "title": "How many days will this trail take?",
+        "summary": "Lay out a multi-day trip and see how long each day will be.",
+        "points": {
+          "first": "Pick each day's route point by point",
+          "second": "Estimate times at your own pace",
+          "third": "Trips stay in your browser, ready to edit"
+        },
+        "imageAlt": "Waypoints and estimated times for each day of a multi-day trip"
+      },
+      "trailMap": {
+        "title": "See the terrain before you go",
+        "summary": "Put a GPX on a 3D map and spot the steep parts and ridgelines.",
+        "points": {
+          "first": "Switch between terrain and satellite",
+          "second": "Upload a GPX to view the track",
+          "third": "Play the route as an animation"
+        },
+        "imageAlt": "A hiking track on a satellite map"
+      },
+      "fitFileViewer": {
+        "title": "Just how hard was yesterday's hike?",
+        "summary": "Open the recording from your watch and see how you and the trail changed along the way.",
+        "points": {
+          "first": "Heart rate zones and trends",
+          "second": "Elevation changes",
+          "third": "GPS track"
+        },
+        "imageAlt": "Stats, heart rate zones and track map for one activity"
+      },
+      "peaksTracker": {
+        "title": "Which peak has nobody climbed yet?",
+        "summary": "Keep track of the 100 Peaks you've done, so planning with friends is easier.",
+        "points": {
+          "first": "Tick peaks off on the map or list",
+          "second": "See how far along you are",
+          "third": "Share your progress as an image"
+        },
+        "imageAlt": "100 Peaks progress list beside a map of Taiwan"
+      },
+      "trailStory": {
+        "title": "Fly over the whole route",
+        "summary": "Turn a route you've hiked into a 3D animated video.",
+        "points": {
+          "first": "Adjust the camera and style",
+          "second": "Add stats from your hike",
+          "third": "Export as MP4"
+        },
+        "imageAlt": "Trail Story style settings and video preview"
+      },
+      "trailRecap": {
+        "title": "Your route, as an image or a video",
+        "summary": "Upload a route and see every template with your own activity in it.",
+        "points": {
+          "first": "Browse images and videos side by side",
+          "second": "Use your own photo, colors and stats",
+          "third": "Download or share right away"
+        },
+        "imageAlt": "Trail Recap templates and video preview"
+      }
     }
   }
 }

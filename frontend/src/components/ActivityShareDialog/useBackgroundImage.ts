@@ -3,21 +3,38 @@
 import { notifications } from '@mantine/notifications'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { isPhotoTooLarge, MAX_PHOTO_BYTES } from '@/lib/shareImage/imageSize'
+import type { ShareBackgroundPhoto } from '@/lib/shareImage/types'
 import { clampBackgroundTransform, DEFAULT_BACKGROUND_TRANSFORM } from '@/lib/shareVideo/background'
+import { clampBlur, releaseBlurredImages } from '@/lib/shareVideo/backgroundBlur'
 import { panBackgroundTransform, previewDeltaToFrame, zoomBackgroundTransformAt } from '@/lib/shareVideo/backgroundPan'
-import type { BackgroundTransform, PreviewPoint, PreviewSize } from '@/lib/shareVideo/types'
+import type { PreviewPoint, PreviewSize } from '@/lib/shareVideo/types'
 
 /** Long side of the stored bitmap; larger photos are downscaled to save memory. */
 export const MAX_BACKGROUND_IMAGE_SIDE = 2160
 
-interface Loaded {
-  bitmap: ImageBitmap;
+/** Size (template units) of the frame the user is adjusting the photo in. */
+export interface PhotoFrame {
   width: number;
   height: number;
-  transform: BackgroundTransform;
+}
+
+export interface BackgroundPhoto extends ShareBackgroundPhoto {
+  image: ImageBitmap;
+  blur: number;
+  /** File name of the photo. */
+  name: string;
+}
+
+/** Refuses, before decoding, a photo that would take too much memory. */
+async function checkPhotoLimits(file: File): Promise<void> {
+  if (file.size > MAX_PHOTO_BYTES || isPhotoTooLarge(new Uint8Array(await file.arrayBuffer()))) {
+    throw new Error('Background photo is too large')
+  }
 }
 
 async function decodeImage(file: File): Promise<ImageBitmap> {
+  await checkPhotoLimits(file)
   const original = await createImageBitmap(file)
   const longSide = Math.max(original.width, original.height)
   if (longSide <= MAX_BACKGROUND_IMAGE_SIDE) {
@@ -35,97 +52,126 @@ async function decodeImage(file: File): Promise<ImageBitmap> {
   }
 }
 
-/** The user's background photo as an ImageBitmap plus its pan/zoom transform (always clamped to cover the frame). */
-export function useBackgroundImage(frame: { width: number; height: number; }) {
+/** The stored placement as it looks in `frame`: a frame of another shape may allow less panning. */
+function clampTo(photo: BackgroundPhoto, frame: PhotoFrame, transform = photo.transform) {
+  return clampBackgroundTransform(photo.imageWidth, photo.imageHeight, frame.width, frame.height, transform)
+}
+
+/**
+ * The user's background photo with its pan / zoom / blur. One photo can be shown in frames of different shapes:
+ * drawing clamps the placement to each frame, and every adjustment starts from what the given frame shows.
+ */
+export function useBackgroundImage() {
   const t = useTranslations('fit-file-viewer.share')
-  const [loaded, setLoaded] = useState<Loaded | null>(null)
+  const [photo, setPhoto] = useState<BackgroundPhoto | null>(null)
   const [loading, setLoading] = useState(false)
-  const bitmapRef = useRef<ImageBitmap | null>(null)
   const requestRef = useRef(0)
   const errorMessage = t('video.errors.imageFailed')
+  const bitmap = photo?.image
 
   useEffect(() => () => {
     requestRef.current++
-    bitmapRef.current?.close()
-    bitmapRef.current = null
   }, [])
 
-  const loadFile = useCallback(async (file: File) => {
+  // Runs after the renderers using the old bitmap are cleaned up, both on replace and on unmount.
+  useEffect(() => () => {
+    if (bitmap) {
+      releaseBlurredImages(bitmap)
+      bitmap.close()
+    }
+  }, [bitmap])
+
+  /** Resolves true once the file is the current photo. */
+  const loadFile = useCallback(async (file: File): Promise<boolean> => {
     const request = ++requestRef.current
     setLoading(true)
     try {
-      const bitmap = await decodeImage(file)
+      const image = await decodeImage(file)
       if (request !== requestRef.current) {
-        bitmap.close()
-        return
+        image.close()
+        return false
       }
-      bitmapRef.current?.close()
-      bitmapRef.current = bitmap
-      setLoaded({
-        bitmap,
-        width: bitmap.width,
-        height: bitmap.height,
-        transform: clampBackgroundTransform(bitmap.width, bitmap.height, frame.width, frame.height, DEFAULT_BACKGROUND_TRANSFORM),
-      })
+      setPhoto(previous => ({
+        image,
+        imageWidth: image.width,
+        imageHeight: image.height,
+        name: file.name,
+        transform: DEFAULT_BACKGROUND_TRANSFORM,
+        blur: previous?.blur ?? 0,
+      }))
+      return true
     } catch (error) {
       if (request === requestRef.current) {
         console.error(error)
         notifications.show({
           message: errorMessage,
-          color: 'red' 
+          color: 'red'
         })
       }
+      return false
     } finally {
       if (request === requestRef.current) {
         setLoading(false)
       }
     }
-  }, [frame.width, frame.height, errorMessage])
+  }, [errorMessage])
 
-  const setZoom = useCallback((zoom: number) => {
-    setLoaded(current => current && {
+  const setZoom = useCallback((zoom: number, frame: PhotoFrame) => {
+    setPhoto(current => current && {
       ...current,
-      transform: clampBackgroundTransform(current.width, current.height, frame.width, frame.height, {
+      transform: clampTo(current, frame, {
         ...current.transform,
-        zoom 
+        zoom
       }),
     })
-  }, [frame.width, frame.height])
+  }, [])
+
+  const setBlur = useCallback((blur: number) => {
+    setPhoto(current => current && {
+      ...current,
+      blur: clampBlur(blur)
+    })
+  }, [])
 
   /** Pans by a pointer delta measured in preview pixels. */
-  const pan = useCallback((deltaX: number, deltaY: number, previewSize: PreviewSize) => {
+  const pan = useCallback((deltaX: number, deltaY: number, previewSize: PreviewSize, frame: PhotoFrame) => {
     const dx = previewDeltaToFrame(deltaX, previewSize.width, frame.width)
     const dy = previewDeltaToFrame(deltaY, previewSize.height, frame.height)
-    setLoaded(current => current && {
+    setPhoto(current => current && {
       ...current,
-      transform: panBackgroundTransform(current.width, current.height, frame.width, frame.height, current.transform, dx, dy),
+      transform: panBackgroundTransform(current.imageWidth, current.imageHeight, frame.width, frame.height, clampTo(current, frame), dx, dy),
     })
-  }, [frame.width, frame.height])
+  }, [])
 
   /** Zooms by `scale` around an anchor measured in preview pixels (relative to the preview's top-left). */
-  const zoomAt = useCallback((scale: number, anchor: PreviewPoint, previewSize: PreviewSize) => {
+  const zoomAt = useCallback((scale: number, anchor: PreviewPoint, previewSize: PreviewSize, frame: PhotoFrame) => {
     const ax = previewDeltaToFrame(anchor.x, previewSize.width, frame.width)
     const ay = previewDeltaToFrame(anchor.y, previewSize.height, frame.height)
-    setLoaded(current => current && {
+    setPhoto(current => current && {
       ...current,
-      transform: zoomBackgroundTransformAt(current.width, current.height, frame.width, frame.height, current.transform, current.transform.zoom * scale, ax, ay),
+      transform: zoomBackgroundTransformAt(current.imageWidth, current.imageHeight, frame.width, frame.height, clampTo(current, frame), current.transform.zoom * scale, ax, ay),
     })
-  }, [frame.width, frame.height])
+  }, [])
 
-  const resetTransform = useCallback(() => {
-    setLoaded(current => current && {
+  /** Back to the initial placement, sharp. */
+  const reset = useCallback(() => {
+    setPhoto(current => current && {
       ...current,
-      transform: clampBackgroundTransform(current.width, current.height, frame.width, frame.height, DEFAULT_BACKGROUND_TRANSFORM),
+      transform: DEFAULT_BACKGROUND_TRANSFORM,
+      blur: 0,
     })
-  }, [frame.width, frame.height])
+  }, [])
 
   return {
-    image: loaded,
+    photo,
     loading,
     loadFile,
     setZoom,
+    setBlur,
     pan,
     zoomAt,
-    resetTransform 
+    reset
   }
 }
+
+export type BackgroundImageState = ReturnType<typeof useBackgroundImage>

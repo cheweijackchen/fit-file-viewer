@@ -367,11 +367,11 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
         console.error('Flyover terrain could not be loaded; the camera will not avoid hills', error)
       })
     }
-    const handle = lease?.handle ?? null
-    if (!handle && !failed) {
+    if (!lease?.handle && !failed) {
       ensureMap(width, height).catch(() => undefined)
     }
-    return handle
+    // The shared map may be there already.
+    return lease?.handle ?? null
   }
 
   /**
@@ -529,6 +529,7 @@ export function createFlyoverRenderer({ data, options, size, createOverlay, fram
       }
       backdrop = await pendingBackdrop
     },
+    isReady: () => failed || !!lease?.handle,
     drawFrame(ctx, tMs) {
       // Map pixels = the canvas being drawn on (preview is smaller than the export).
       const width = ctx.canvas.width

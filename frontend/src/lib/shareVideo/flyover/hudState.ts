@@ -13,6 +13,7 @@ export interface HudReadings {
   /** Altitude at the moving point; null when the file has no altitude data. */
   altitudeM: number | null;
   distanceKm: number;
+  /** 0 when the activity has no distance; none is shown then. */
   totalKm: number;
   /** Climbed so far; null when it is not known at all. */
   ascentM: number | null;
@@ -80,17 +81,21 @@ function resolveHudPosition(
     altitudeM: sample?.altitudeM ?? interpolateElevation(data.elevationSamples, profileKm),
     distanceKm: sample?.distanceKm ?? (progress * data.stats.distanceKm),
     totalKm: data.stats.distanceKm,
-    ascentM: sample ? sample.ascentM : profileAscent(data, progress, profileKm, profileEndKm),
+    ascentM: data.stats.ascentM === null
+      ? null
+      : (sample ? sample.ascentM : profileAscent(data, progress, profileKm, profileEndKm)),
   }
 }
 
 /** Cells of an activity without a timeline: only the distance and ascent can be known along the way. */
-function progressCells(labels: ShareVideoOptions['labels'], { distanceKm, ascentM }: Omit<HudReadings, 'cells'>): StatLayer[][] {
-  const distance = {
-    label: labels.distance,
-    value: formatShareDistanceKm(distanceKm),
-    unit: 'km',
-  }
+function progressCells(labels: ShareVideoOptions['labels'], { distanceKm, totalKm, ascentM }: Omit<HudReadings, 'cells'>): StatLayer[][] {
+  const distance = totalKm > 0
+    ? [{
+      label: labels.distance,
+      value: formatShareDistanceKm(distanceKm),
+      unit: 'km',
+    }]
+    : []
   const ascent = ascentM === null
     ? []
     : [{
@@ -98,7 +103,7 @@ function progressCells(labels: ShareVideoOptions['labels'], { distanceKm, ascent
       value: String(Math.round(ascentM)),
       unit: 'm',
     }]
-  return [distance, ...ascent].map(item => [{
+  return [...distance, ...ascent].map(item => [{
     item,
     alpha: 1,
   }])
@@ -113,7 +118,7 @@ function profileAscent(data: ShareRenderData, progress: number, profileKm: numbe
   if (samples.length < 2) {
     return null
   }
-  const official = Number.isFinite(data.stats.ascentM) ? Math.max(0, data.stats.ascentM) : 0
+  const official = Number.isFinite(data.stats.ascentM) ? Math.max(0, data.stats.ascentM ?? 0) : 0
   const rawTotal = cumulativeAscent(samples, profileEndKm)
   if (rawTotal > 0) {
     return (cumulativeAscent(samples, profileKm) / rawTotal) * official

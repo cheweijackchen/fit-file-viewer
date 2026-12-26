@@ -41,10 +41,12 @@ interface Params {
   statsOffsets: Partial<Record<ShareVideoTemplateId, StatsOffset>>;
   /** Renderers are created only once the fonts are loaded (null before that). */
   fontsKey: string | null;
+  /** Called when part of a map template's map could not be loaded. Keep it stable: a new one rebuilds the renderers. */
+  onMapError?: () => void;
 }
 
 /** One renderer per available template, recreated only when an input changes; plus how far each template's stats can be moved. */
-export function useVideoRenderers({ templateIds, data, labels, color, textColor, title, background, statKeys, durations, trackPosition, cameraDistance, statsPlacements, statsOffsets, fontsKey }: Params) {
+export function useVideoRenderers({ templateIds, data, labels, color, textColor, title, background, statKeys, durations, trackPosition, cameraDistance, statsPlacements, statsOffsets, fontsKey, onMapError }: Params) {
   const [trackColor] = useDebouncedValue(color, COLOR_DEBOUNCE_MS)
   const [textColorId] = useDebouncedValue(textColor, COLOR_DEBOUNCE_MS)
 
@@ -58,7 +60,8 @@ export function useVideoRenderers({ templateIds, data, labels, color, textColor,
     statKeys,
     trackPosition,
     cameraDistance,
-  }), [trackColor, textColorId, labels, title, background, statKeys, trackPosition, cameraDistance])
+    onBaseMapError: onMapError,
+  }), [trackColor, textColorId, labels, title, background, statKeys, trackPosition, cameraDistance, onMapError])
 
   // Not a function of the offset: the bounds are what the offset is limited to. `fontsKey`: text measures differ once fonts load.
   const statsBounds = useMemo<Partial<Record<ShareVideoTemplateId, StatsOffsetBounds>> | null>(() => {

@@ -28,7 +28,7 @@ const data = (trackPoints: ShareRenderData['trackPoints']): ShareRenderData => (
   elevationSamples: [],
 })
 
-const keys = ['distance', 'ascent', 'duration', 'pace'] as const
+const keys = ['distance', 'ascent', 'duration', 'pace', 'speed'] as const
 
 function stats(n: number): KeyedStatItem[] {
   return keys.slice(0, n).map(key => ({
@@ -69,7 +69,7 @@ describe('route video vertical layout', () => {
 
   for (const [trackName, points] of Object.entries(tracks)) {
     for (const [factoryName, factory] of Object.entries(factories)) {
-      for (const n of [1, 4]) {
+      for (const n of [1, 4, 5]) {
         for (const title of [null, 'My hike']) {
           it(`centres ${trackName} / ${factoryName} / ${n} stats / title=${title !== null}`, () => {
             const opts = options(title)
