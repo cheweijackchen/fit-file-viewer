@@ -206,6 +206,8 @@ export interface VideoFrameRenderer {
   durationMs: number;
   /** Pure function of the precomputed state and `tMs`; clamps `tMs` into [0, durationMs]. */
   drawFrame: (ctx: VideoContext2D, tMs: number) => void;
+  /** False while `drawFrame` still draws a stand-in for a map that is loading; absent = always ready. */
+  isReady?: () => boolean;
   /**
    * Optional async step awaited by the exporter before every `drawFrame` (e.g. wait for map tiles).
    * Renderers without it are purely synchronous.

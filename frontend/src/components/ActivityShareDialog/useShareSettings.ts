@@ -19,6 +19,8 @@ export function useShareSettings(initialTitle: string) {
   // Each mode has its own background choice; the photo itself is shared (see useBackgroundImage).
   const [imageBackground, setImageBackground] = useState<ImageBackgroundKind>('transparent')
   const [videoBackground, setVideoBackground] = useState<VideoBackgroundKind>('light')
+  // Drawn labels are English unless the user asks for the interface language.
+  const [labelsInInterfaceLanguage, setLabelsInInterfaceLanguage] = useState(false)
   const [showTitle, setShowTitle] = useState(false)
   // Only the text is debounced; the switch applies immediately.
   const [titleText, setTitleText] = useState(initialTitle)
@@ -35,6 +37,8 @@ export function useShareSettings(initialTitle: string) {
     setImageBackground,
     videoBackground,
     setVideoBackground,
+    labelsInInterfaceLanguage,
+    setLabelsInInterfaceLanguage,
     showTitle,
     setShowTitle,
     titleText,

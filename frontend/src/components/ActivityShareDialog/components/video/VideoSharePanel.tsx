@@ -7,6 +7,7 @@ import type { ShareLabels, ShareRenderData } from '@/lib/shareImage/types'
 import { getAvailableVideoTemplates, VIDEO_TEMPLATES } from '@/lib/shareVideo/templates'
 import type { ShareVideoTemplateId } from '@/lib/shareVideo/types'
 import { VideoShareEditor } from './VideoShareEditor'
+import { VideoUnsupportedAlert } from './VideoUnsupportedAlert'
 import type { BackgroundImageState } from '../../useBackgroundImage'
 import type { ShareSettings } from '../../useShareSettings'
 import { useVideoCapability } from '../../useVideoCapability'
@@ -14,20 +15,18 @@ import { useVideoCapability } from '../../useVideoCapability'
 interface Props {
   data: ShareRenderData;
   labels: ShareLabels;
+  /** The words drawn in the video; `labels` are those of the controls. */
+  drawnLabels: ShareLabels;
   settings: ShareSettings;
   modeToggle: ReactNode;
   backgroundImage: BackgroundImageState;
+  /** Plays the preview without pressing play. */
+  autoPlay?: boolean;
   onColorPickerOpenChange?: (opened: boolean) => void;
 }
 
-const UNSUPPORTED_REASON_KEYS = {
-  'insecure-context': 'insecureContext',
-  'no-webcodecs': 'noWebCodecs',
-  'config-unsupported': 'configUnsupported',
-} as const
-
 /** Video mode: picks the template and gates the editor on browser encoding support. */
-export function VideoSharePanel({ data, labels, settings, modeToggle, backgroundImage, onColorPickerOpenChange }: Props) {
+export function VideoSharePanel({ data, labels, drawnLabels, settings, modeToggle, backgroundImage, autoPlay = false, onColorPickerOpenChange }: Props) {
   const t = useTranslations('fit-file-viewer.share')
   const templateIds = useMemo(() => getAvailableVideoTemplates(data), [data])
   const [selectedId, setSelectedId] = useState<ShareVideoTemplateId | null>(null)
@@ -58,18 +57,12 @@ export function VideoSharePanel({ data, labels, settings, modeToggle, background
   }
 
   if (capability !== 'supported') {
-    const reasonKey = UNSUPPORTED_REASON_KEYS[capability]
     return (
       <div className="flex flex-col gap-3 px-4 pb-4 max-md:pt-14">
-        <Alert
-          color="yellow"
-          title={t(`video.unsupported.${reasonKey}.title`)}
-        >
-          {t(`video.unsupported.${reasonKey}.message`, {
-            width: template.size.width,
-            height: template.size.height,
-          })}
-        </Alert>
+        <VideoUnsupportedAlert
+          capability={capability}
+          template={template}
+        />
         <div className="flex justify-end">{modeToggle}</div>
       </div>
     )
@@ -79,11 +72,13 @@ export function VideoSharePanel({ data, labels, settings, modeToggle, background
     <VideoShareEditor
       data={data}
       labels={labels}
+      drawnLabels={drawnLabels}
       settings={settings}
       modeToggle={modeToggle}
       backgroundImage={backgroundImage}
       templateIds={templateIds}
       template={template}
+      autoPlay={autoPlay}
       onTemplateChange={setSelectedId}
       onColorPickerOpenChange={onColorPickerOpenChange}
     />

@@ -58,4 +58,12 @@ describe('useTrailRecapStore', () => {
     expect(state().filter).toBe('all')
     expect(state().templateId).toBeNull()
   })
+
+  it('forgets a video being made together with its route', () => {
+    state().actions.setRoute(createDemoTrailRoute('demo'))
+    state().actions.setMaking(true)
+    expect(state().making).toBe(true)
+    state().actions.removeRoute()
+    expect(state().making).toBe(false)
+  })
 })

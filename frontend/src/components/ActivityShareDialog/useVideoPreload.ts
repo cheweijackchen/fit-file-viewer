@@ -16,12 +16,15 @@ export interface VideoPreloadState {
   loading: boolean;
   /** 0..1 */
   progress: number;
+  /** true when the preload of this renderer gave up, e.g. because no map could be created. */
+  failed: boolean;
 }
 
 interface Tracked {
   renderer: VideoFrameRenderer | null;
   progress: number;
   done: boolean;
+  failed: boolean;
 }
 
 /**
@@ -33,7 +36,8 @@ export function useVideoPreload({ renderer, size, enabled = true }: Params): Vid
   const [tracked, setTracked] = useState<Tracked>({
     renderer: null,
     progress: 0,
-    done: false 
+    done: false,
+    failed: false,
   })
 
   useEffect(() => {
@@ -52,7 +56,8 @@ export function useVideoPreload({ renderer, size, enabled = true }: Params): Vid
     }
     update({
       progress: 0,
-      done: false 
+      done: false,
+      failed: false,
     })
     renderer.preload({
       size: {
@@ -69,7 +74,10 @@ export function useVideoPreload({ renderer, size, enabled = true }: Params): Vid
       (error: unknown) => {
         if (!controller.signal.aborted) {
           console.warn('Preview preload failed; playing without warm-up', error)
-          update({ done: true })
+          update({
+            done: true,
+            failed: true,
+          })
         }
       },
     )
@@ -79,12 +87,14 @@ export function useVideoPreload({ renderer, size, enabled = true }: Params): Vid
   if (!renderer?.preload || !enabled) {
     return {
       loading: false,
-      progress: 1 
+      progress: 1,
+      failed: false,
     }
   }
   const mine = tracked.renderer === renderer
   return {
     loading: !(mine && tracked.done),
     progress: mine ? tracked.progress : 0,
+    failed: mine && tracked.failed,
   }
 }

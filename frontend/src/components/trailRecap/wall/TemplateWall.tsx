@@ -1,40 +1,46 @@
 'use client'
 
-import { useDebouncedValue } from '@mantine/hooks'
-import { useMemo, useRef } from 'react'
+import { Title } from '@mantine/core'
+import { useTranslations } from 'next-intl'
+import { memo, useMemo, useRef } from 'react'
+import type { BackgroundPhoto } from '@/components/ActivityShareDialog/useBackgroundImage'
 import { useShareFontsReady } from '@/components/ActivityShareDialog/useShareFontsReady'
-import { useShareLabels } from '@/components/ActivityShareDialog/useShareLabels'
+import { useDrawnShareLabels } from '@/components/ActivityShareDialog/useShareLabels'
 import type { TrailRoute } from '@/lib/routeFile/buildRoute'
 import { buildFontSampleText } from '@/lib/shareImage/format'
 import { resolveShareFonts } from '@/lib/shareImage/resolveStyle'
-import { filterTemplates, type getWallTemplates, type TrailRecapTemplateId } from '@/lib/trailRecap/templates'
+import { resolveTitle } from '@/lib/trailRecap/look'
+import { filterTemplates, groupTemplates, type getWallTemplates, type TrailRecapTemplateId } from '@/lib/trailRecap/templates'
+import type { TrailRecapSettings } from '@/store/trailRecap/trailRecapSlice'
 import { useTrailRecapActions, useTrailRecapStore } from '@/store/trailRecap/useTrailRecapStore'
 import { HiddenTemplatesNotice } from './HiddenTemplatesNotice'
 import { TemplateCard } from './TemplateCard'
 import { TemplateFilterBar } from './TemplateFilterBar'
 import { WallHeader } from './WallHeader'
 
-const TITLE_DEBOUNCE_MS = 300
-
 interface Props {
   route: TrailRoute;
   wall: ReturnType<typeof getWallTemplates>;
+  /** The settings and the photo once they settled: every change redraws all the thumbnails. */
+  settings: TrailRecapSettings;
+  photo: BackgroundPhoto | null;
   /** The lasting selection of the side-by-side layout; null on phones. */
   selectedId: TrailRecapTemplateId | null;
   onPick: (templateId: TrailRecapTemplateId) => void;
 }
 
 /** Every template the route can use, each drawn with that route. */
-export function TemplateWall({ route, wall, selectedId, onPick }: Props) {
+export const TemplateWall = memo(function TemplateWall({ route, wall, settings, photo, selectedId, onPick }: Props) {
+  const t = useTranslations('trail-recap.wall.groups')
   const filter = useTrailRecapStore.use.filter()
-  const settings = useTrailRecapStore.use.settings()
   const { setFilter, removeRoute } = useTrailRecapActions()
   const scrollRef = useRef<HTMLDivElement>(null)
-  const labels = useShareLabels()
-  const [titleText] = useDebouncedValue(settings.titleText.trim(), TITLE_DEBOUNCE_MS)
-  const title = settings.showTitle && titleText ? titleText : null
+  const labels = useDrawnShareLabels(settings.labelsInInterfaceLanguage)
+  const title = resolveTitle(settings)
   const fonts = useMemo(() => resolveShareFonts(), [])
   const fontsKey = useShareFontsReady(fonts, buildFontSampleText([title, ...Object.values(labels)]))
+
+  const groups = groupTemplates(filterTemplates(wall.templateIds, filter))
 
   return (
     <div className="flex size-full min-h-0 flex-col">
@@ -51,26 +57,44 @@ export function TemplateWall({ route, wall, selectedId, onPick }: Props) {
       </div>
       <div
         ref={scrollRef}
-        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 lg:p-6"
+        // Positioned: the hidden texts for screen readers would else stretch the page around the wall.
+        className="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 lg:p-6"
       >
         <HiddenTemplatesNotice {...wall.hidden} />
-        <div className="grid grid-cols-2 items-start gap-x-3.5 gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] lg:gap-x-5">
-          {filterTemplates(wall.templateIds, filter).map(id => (
-            <TemplateCard
-              key={id}
-              templateId={id}
-              data={route.data}
-              labels={labels}
-              settings={settings}
-              title={title}
-              fontsKey={fontsKey}
-              rootRef={scrollRef}
-              selected={selectedId === null ? undefined : selectedId === id}
-              onPick={onPick}
-            />
-          ))}
-        </div>
+        {groups.map(({ kind, ids }) => (
+          <section
+            key={kind}
+            aria-labelledby={`template-group-${kind}`}
+            className="flex flex-col gap-3 not-last:mb-4"
+          >
+            {/* A single group is already named by the filter above. */}
+            <Title
+              id={`template-group-${kind}`}
+              order={2}
+              className={groups.length > 1 ? 'text-base!' : 'sr-only'}
+            >
+              {t(kind)}
+            </Title>
+            <div className="grid grid-cols-2 items-start gap-x-3.5 gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] lg:gap-x-5">
+              {ids.map(id => (
+                <TemplateCard
+                  key={id}
+                  templateId={id}
+                  data={route.data}
+                  labels={labels}
+                  settings={settings}
+                  photo={photo}
+                  title={title}
+                  fontsKey={fontsKey}
+                  rootRef={scrollRef}
+                  selected={selectedId === null ? undefined : selectedId === id}
+                  onPick={onPick}
+                />
+              ))}
+            </div>
+          </section>
+        ))}
       </div>
     </div>
   )
-}
+})

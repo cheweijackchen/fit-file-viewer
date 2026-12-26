@@ -136,6 +136,22 @@ describe('encodeShareVideo', () => {
     expect(mocks.cancel).toHaveBeenCalledTimes(1)
   })
 
+  it('stops at once when cancelled while prepareFrame is still loading', async () => {
+    const controller = new AbortController()
+    const { renderer, drawFrame } = makeRenderer()
+    renderer.prepareFrame = vi.fn(() => new Promise<void>(() => undefined))
+
+    const encoding = encodeShareVideo({
+      template,
+      renderer,
+      signal: controller.signal,
+    })
+    await vi.waitFor(() => expect(renderer.prepareFrame).toHaveBeenCalled())
+    controller.abort()
+    await expect(encoding).rejects.toMatchObject({ name: 'AbortError' })
+    expect(drawFrame).not.toHaveBeenCalled()
+  })
+
   it('draws the full-size frame and scales it down for a smaller output', async () => {
     const sizes: string[] = []
     const drawImage = vi.fn()

@@ -14,7 +14,7 @@ import {
 import type { ShareRenderData } from '@/lib/shareImage/types'
 import { useFitDataStore } from '@/store/app/useFitDataStore'
 import { useBackgroundImage } from '../useBackgroundImage'
-import { useShareLabels } from '../useShareLabels'
+import { useDrawnShareLabels, useShareLabels } from '../useShareLabels'
 import { useShareSettings } from '../useShareSettings'
 import { ShareSheetSnapContext } from '../useShareSheetSnap'
 import { ImageSharePanel } from './ImageSharePanel'
@@ -60,6 +60,7 @@ export function ActivityShareBody({ onColorPickerOpenChange }: Props) {
   const settings = useShareSettings(data?.stats.activityName ?? '')
 
   const labels = useShareLabels()
+  const drawnLabels = useDrawnShareLabels(settings.labelsInInterfaceLanguage)
 
   if (!data) {
     return (
@@ -83,7 +84,7 @@ export function ActivityShareBody({ onColorPickerOpenChange }: Props) {
           ? (
             <ImageSharePanel
               data={data}
-              labels={labels}
+              drawnLabels={drawnLabels}
               settings={settings}
               backgroundImage={backgroundImage}
               modeToggle={modeToggle}
@@ -94,9 +95,12 @@ export function ActivityShareBody({ onColorPickerOpenChange }: Props) {
             <VideoSharePanel
               data={data}
               labels={labels}
+              drawnLabels={drawnLabels}
               settings={settings}
               backgroundImage={backgroundImage}
               modeToggle={modeToggle}
+              // Whether the preview of FIT File Viewer's share plays by itself.
+              autoPlay={false}
               onColorPickerOpenChange={onColorPickerOpenChange}
             />
           )}

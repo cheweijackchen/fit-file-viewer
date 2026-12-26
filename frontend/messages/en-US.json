@@ -995,10 +995,10 @@
         "image": "Images",
         "video": "Videos"
       },
-      "kinds": {
-        "image": "Image",
-        "video": "Video",
-        "video3d": "3D video"
+      "groups": {
+        "video3d": "3D map videos",
+        "video": "Animated videos",
+        "image": "Images"
       },
       "mapFailed": "Map could not load",
       "hidden": {
@@ -1008,8 +1008,32 @@
         "other": "{count, plural, one {# template is} other {# templates are}} hidden because this route lacks the data."
       }
     },
+    "columns": {
+      "resize": "Resize the columns",
+      "hint": "Drag to resize, double-click for the default width"
+    },
     "preview": {
-      "back": "Back to templates"
+      "back": "Back to templates",
+      "backToPreview": "Back to preview",
+      "previous": "Previous template",
+      "next": "Next template",
+      "step": "{current} / {total}",
+      "position": "Playback position",
+      "sheet": {
+        "low": "Lower the panel for a larger preview",
+        "half": "Set the panel to half height",
+        "tall": "Raise the panel for more settings"
+      },
+      "adjust": "Adjust",
+      "done": "Done",
+      "make": "Make video",
+      "making": "Making the video",
+      "made": "Video ready",
+      "backToAdjust": "Adjust again",
+      "finish": "Done",
+      "mapFailed": "The 3D map could not load. Check your connection and try again.",
+      "mapIncomplete": "Part of the map did not load, so the picture may have gaps. Check your connection and try again.",
+      "retry": "Try again"
     }
   },
   "about": {

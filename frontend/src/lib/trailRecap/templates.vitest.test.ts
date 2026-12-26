@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterTemplates, getTemplateKind, getWallTemplates, resolveVideoTextColor, WALL_TEMPLATE_ORDER } from './templates'
+import { filterTemplates, getNeighbours, getStepTemplates, getTemplateKind, getWallTemplates, groupTemplates, resolveVideoTextColor, WALL_TEMPLATE_ORDER } from './templates'
 import { createDemoTrailRoute } from '../routeFile/demoRoute'
 import { SHARE_TEMPLATE_IDS, type ShareRenderData } from '../shareImage/types'
 import { SHARE_VIDEO_TEMPLATE_IDS } from '../shareVideo/types'
@@ -60,6 +60,24 @@ describe('filterTemplates', () => {
   })
 })
 
+describe('groupTemplates', () => {
+  it('puts every template into the group of its kind, in the order of the wall', () => {
+    const groups = groupTemplates(WALL_TEMPLATE_ORDER)
+    expect(groups.map(({ kind }) => kind)).toEqual(['video3d', 'video', 'image'])
+    expect(groups.flatMap(({ ids }) => ids)).toEqual(WALL_TEMPLATE_ORDER)
+    expect(groups.every(({ kind, ids }) => ids.every(id => getTemplateKind(id) === kind))).toBe(true)
+  })
+
+  it('leaves out empty groups', () => {
+    expect(groupTemplates(filterTemplates(WALL_TEMPLATE_ORDER, 'video')).map(({ kind }) => kind)).toEqual(['video3d', 'video'])
+    expect(groupTemplates(['trackOnly'])).toEqual([{
+      kind: 'image',
+      ids: ['trackOnly'],
+    }])
+    expect(groupTemplates([])).toEqual([])
+  })
+})
+
 describe('getTemplateKind', () => {
   it('tells images, 2D videos and 3D videos apart', () => {
     expect(getTemplateKind('trackStats')).toBe('image')
@@ -73,5 +91,31 @@ describe('resolveVideoTextColor', () => {
     expect(resolveVideoTextColor('light', 'white')).toBe('black')
     expect(resolveVideoTextColor('dark', 'black')).toBe('white')
     expect(resolveVideoTextColor('image', 'black')).toBe('black')
+  })
+})
+
+describe('stepping through the templates', () => {
+  const ids = [...WALL_TEMPLATE_ORDER]
+
+  it('follows the filtered wall', () => {
+    expect(getStepTemplates(ids, 'video', 'flyover')).toEqual(filterTemplates(ids, 'video'))
+  })
+
+  it('steps through all of them when the shown one is filtered out', () => {
+    expect(getStepTemplates(ids, 'video', 'trackStats')).toEqual(ids)
+  })
+
+  it('has no neighbour beyond either end', () => {
+    expect(getNeighbours(ids, ids[0])).toEqual({
+      index: 0,
+      previous: undefined,
+      next: ids[1],
+    })
+    expect(getNeighbours(ids, ids[ids.length - 1]).next).toBeUndefined()
+    expect(getNeighbours(['flyover'], 'trackStats')).toEqual({
+      index: -1,
+      previous: undefined,
+      next: undefined,
+    })
   })
 })

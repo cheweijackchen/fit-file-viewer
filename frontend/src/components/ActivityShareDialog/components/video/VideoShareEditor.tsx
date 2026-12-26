@@ -1,11 +1,14 @@
 'use client'
 
-import { Slider, Text } from '@mantine/core'
+import { Text } from '@mantine/core'
 import { useTranslations } from 'next-intl'
 import { type ReactNode, useMemo, useState } from 'react'
+import { InterfaceLanguageLabelsCheckbox } from '@/components/shareLabels/InterfaceLanguageLabelsCheckbox'
 import { buildFontSampleText } from '@/lib/shareImage/format'
 import { resolveShareFonts } from '@/lib/shareImage/resolveStyle'
 import type { ShareLabels, ShareRenderData, ShareTextColorId } from '@/lib/shareImage/types'
+import { drawsStatLabels } from '@/lib/shareLabels/labelledTemplates'
+import { createPlayhead } from '@/lib/shareVideo/playhead'
 import { getAvailableStatKeys, getDefaultStatKeys, limitStatKeys } from '@/lib/shareVideo/statSelection'
 import { applyStatsPlacement, chooseStatsArrangement, chooseStatsPosition, resolveStatsOffset, resolveStatsPlacementChoice, type StatsPlacementChoice } from '@/lib/shareVideo/statsPosition'
 import { VIDEO_TEMPLATES } from '@/lib/shareVideo/templates'
@@ -34,6 +37,7 @@ import { ShareTemplateCarousel } from '../ShareTemplateCarousel'
 import { ShareTextColorPicker } from '../ShareTextColorPicker'
 import { ShareTitleControls } from '../ShareTitleControls'
 import { VideoCameraDistanceControls } from './VideoCameraDistanceControls'
+import { VideoDurationControls } from './VideoDurationControls'
 import { VideoExportBar } from './VideoExportBar'
 import { VideoPreview } from './VideoPreview'
 import { VideoStatsPicker } from './VideoStatsPicker'
@@ -42,23 +46,26 @@ import { VideoTemplateSlide } from './VideoTemplateSlide'
 import { VideoTrackPositionControls } from './VideoTrackPositionControls'
 
 const VIDEO_MIME_TYPE = 'video/mp4'
-const DURATION_MARK_SECONDS = [6, 10, 20, 30]
 const VIDEO_BACKGROUNDS: VideoBackgroundKind[] = ['light', 'dark', 'image']
 
 interface Props {
   data: ShareRenderData;
   labels: ShareLabels;
+  /** The words drawn in the video; `labels` are those of the controls. */
+  drawnLabels: ShareLabels;
   settings: ShareSettings;
   modeToggle: ReactNode;
   backgroundImage: BackgroundImageState;
   templateIds: ShareVideoTemplateId[];
   template: VideoTemplate;
   onTemplateChange: (id: ShareVideoTemplateId) => void;
+  /** Plays the preview without pressing play. */
+  autoPlay?: boolean;
   onColorPickerOpenChange?: (opened: boolean) => void;
 }
 
 /** Options, live preview and export of the video templates. Any option change invalidates a created video. */
-export function VideoShareEditor({ data, labels, settings, modeToggle, backgroundImage, templateIds, template, onTemplateChange, onColorPickerOpenChange }: Props) {
+export function VideoShareEditor({ data, labels, drawnLabels, settings, modeToggle, backgroundImage, templateIds, template, onTemplateChange, autoPlay = false, onColorPickerOpenChange }: Props) {
   const t = useTranslations('fit-file-viewer.share')
   const { color, setColor, textColor, setTextColor, title, videoBackground: backgroundKind, setVideoBackground } = settings
 
@@ -68,15 +75,12 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, backgroun
   const [statsPlacements, setStatsPlacements] = useState<Partial<Record<ShareVideoTemplateId, StatsPlacementChoice>>>({})
   const [statsOffsets, setStatsOffsets] = useState<Partial<Record<ShareVideoTemplateId, StatsOffset>>>({})
   const [selectedStats, setSelectedStats] = useState<ShareStatKey[]>(() => getDefaultStatKeys(data.stats))
-  // Each template remembers its own length. `draft` follows the slider live; renderers are rebuilt only for the released value.
+  // Each template remembers its own length.
   const [chosenDurations, setChosenDurations] = useState<Partial<Record<ShareVideoTemplateId, number>>>({})
-  const [draft, setDraft] = useState<{ id: ShareVideoTemplateId; ms: number; } | null>(null)
   const durations = useMemo(() => Object.fromEntries(templateIds.map(id => [
     id,
     chosenDurations[id] ?? VIDEO_TEMPLATES[id].defaultDurationMs?.(data) ?? VIDEO_TEMPLATES[id].duration.defaultMs,
   ])) as Record<ShareVideoTemplateId, number>, [templateIds, chosenDurations, data])
-  const durationMs = durations[template.id]
-  const draftMs = draft?.id === template.id ? draft.ms : durationMs
   const statsLayouts = template.statsLayouts
   const statsPlacement = statsLayouts ? resolveStatsPlacementChoice(statsLayouts, statsPlacements[template.id]) : undefined
   const { photo } = backgroundImage
@@ -103,11 +107,11 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, backgroun
     : (backgroundKind === 'dark' ? 'white' : textColor)
 
   const fonts = useMemo(() => resolveShareFonts(), [])
-  const fontsKey = useShareFontsReady(fonts, buildFontSampleText([title, ...Object.values(labels)]))
+  const fontsKey = useShareFontsReady(fonts, buildFontSampleText([title, ...Object.values(drawnLabels)]))
   const { renderers, statsBounds } = useVideoRenderers({
     templateIds,
     data,
-    labels,
+    labels: drawnLabels,
     color,
     textColor: effectiveTextColor,
     title,
@@ -137,6 +141,12 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, backgroun
     activityName: data.stats.activityName,
     setFile,
   })
+  // Another template starts with its cover; another setting keeps the position.
+  const playhead = useMemo(() => createPlayhead({
+    autoPlay,
+    loop: true,
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [template.id, autoPlay])
   const encoding = state.status === 'encoding'
   const photoAdjustable = template.supportsBackground && backgroundKind === 'image' && !!photo && !encoding
 
@@ -174,6 +184,7 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, backgroun
                     template={slideTemplate}
                     renderer={renderers?.[slideTemplate.id] ?? null}
                     paused={encoding}
+                    playhead={autoPlay ? undefined : playhead}
                     onPan={photoAdjustable
                       ? (deltaX, deltaY, previewSize) => backgroundImage.pan(deltaX, deltaY, previewSize, template.size)
                       : undefined}
@@ -219,6 +230,12 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, backgroun
                   onChange={setSelectedStats}
                 />
               )}
+              {drawsStatLabels(template.id) && (
+                <InterfaceLanguageLabelsCheckbox
+                  checked={settings.labelsInInterfaceLanguage}
+                  onChange={settings.setLabelsInInterfaceLanguage}
+                />
+              )}
               {statsLayouts && statsPlacement && (
                 <VideoStatsPositionControls
                   layouts={statsLayouts}
@@ -247,48 +264,22 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, backgroun
               {template.supportsCameraDistance && (
                 <VideoCameraDistanceControls
                   value={cameraDistance}
-                  onChange={setCameraDistance}
+                  onChange={(distance) => {
+                    setCameraDistance(distance)
+                    playhead.showOnTheWay(durations[template.id])
+                  }}
                 />
               )}
             </div>
             <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center justify-between gap-3">
-                  <Text
-                    size="sm"
-                    fw={500}
-                  >{t('video.duration')}</Text>
-                  <Text
-                    size="sm"
-                    c="dimmed"
-                    className="tabular-nums"
-                  >{t('video.durationValue', { seconds: draftMs / 1000 })}</Text>
-                </div>
-                <Slider
-                  className="mb-5"
-                  min={template.duration.minMs}
-                  max={template.duration.maxMs}
-                  step={template.duration.stepMs}
-                  value={draftMs}
-                  label={null}
-                  marks={(template.duration.marksSeconds ?? DURATION_MARK_SECONDS).map(seconds => ({
-                    value: seconds * 1000,
-                    label: `${seconds}`,
-                  }))}
-                  thumbLabel={t('video.duration')}
-                  onChange={ms => setDraft({
-                    id: template.id,
-                    ms 
-                  })}
-                  onChangeEnd={(ms) => {
-                    setChosenDurations(previous => ({
-                      ...previous,
-                      [template.id]: ms 
-                    }))
-                    setDraft(null)
-                  }}
-                />
-              </div>
+              <VideoDurationControls
+                template={template}
+                durationMs={durations[template.id]}
+                onChange={ms => setChosenDurations(previous => ({
+                  ...previous,
+                  [template.id]: ms,
+                }))}
+              />
               <ShareOptionRow label={t('color')}>
                 <ShareColorPicker
                   value={color}
@@ -328,7 +319,11 @@ export function VideoShareEditor({ data, labels, settings, modeToggle, backgroun
           state={state}
           disabled={!exportRenderer}
           canShare={canShare}
-          onCreate={start}
+          onCreate={() => {
+            // It must not go on by itself once the video is made.
+            playhead.pause()
+            start()
+          }}
           onCancel={cancel}
           onDownload={handleDownload}
           onShare={handleShare}

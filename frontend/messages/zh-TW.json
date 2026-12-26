@@ -995,10 +995,10 @@
         "image": "圖片",
         "video": "影片"
       },
-      "kinds": {
-        "image": "圖片",
-        "video": "影片",
-        "video3d": "3D 影片"
+      "groups": {
+        "video3d": "3D 地圖影片",
+        "video": "動畫影片",
+        "image": "圖片"
       },
       "mapFailed": "衛星圖沒有載入",
       "hidden": {
@@ -1008,8 +1008,32 @@
         "other": "這條路線缺少資料，已收起 {count} 款模板。"
       }
     },
+    "columns": {
+      "resize": "調整左右欄寬度",
+      "hint": "拖曳調整寬度，按兩下回到預設"
+    },
     "preview": {
-      "back": "回到模板列表"
+      "back": "回到模板列表",
+      "backToPreview": "回到預覽",
+      "previous": "上一個模板",
+      "next": "下一個模板",
+      "step": "{current} / {total}",
+      "position": "播放位置",
+      "sheet": {
+        "low": "縮小面板，放大預覽",
+        "half": "面板調到一半高度",
+        "tall": "拉高面板，顯示更多設定"
+      },
+      "adjust": "調整",
+      "done": "完成",
+      "make": "製作影片",
+      "making": "正在製作影片",
+      "made": "影片完成",
+      "backToAdjust": "回去調整",
+      "finish": "完成",
+      "mapFailed": "3D 地圖無法載入，請檢查網路連線後再試一次。",
+      "mapIncomplete": "部分地圖沒有載入，畫面可能會有缺漏。請檢查網路連線後再試一次。",
+      "retry": "再試一次"
     }
   },
   "about": {

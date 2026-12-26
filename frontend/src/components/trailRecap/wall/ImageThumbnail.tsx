@@ -3,6 +3,7 @@
 import clsx from 'clsx'
 import { useEffect, useRef } from 'react'
 import previewClasses from '@/components/ActivityShareDialog/components/SharePreview.module.scss'
+import type { BackgroundPhoto } from '@/components/ActivityShareDialog/useBackgroundImage'
 import { renderShareImage } from '@/lib/shareImage/renderers'
 import { resolvePresetColor, resolveShadowColor, resolveShareColor, resolveShareFonts } from '@/lib/shareImage/resolveStyle'
 import type { ShareColor, ShareLabels, ShareRenderData, ShareTemplateId, ShareTextColorId } from '@/lib/shareImage/types'
@@ -15,11 +16,13 @@ interface Props {
   labels: ShareLabels;
   color: ShareColor;
   textColor: ShareTextColorId;
+  /** Null = transparent. */
+  photo: BackgroundPhoto | null;
   title: string | null;
 }
 
 /** An image template drawn small. Mount it only once the fonts are loaded. */
-export function ImageThumbnail({ templateId, data, labels, color, textColor, title }: Props) {
+export function ImageThumbnail({ templateId, data, labels, color, textColor, photo, title }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -35,11 +38,12 @@ export function ImageThumbnail({ templateId, data, labels, color, textColor, tit
         fonts: resolveShareFonts(),
         labels,
         title,
+        backgroundPhoto: photo,
       }, THUMBNAIL_SCALE)
     } catch (error) {
       console.error(`Thumbnail of "${templateId}" could not be drawn`, error)
     }
-  }, [templateId, data, labels, color, textColor, title])
+  }, [templateId, data, labels, color, textColor, photo, title])
 
   // The checkerboard stands for the transparent background and keeps the text readable.
   return (

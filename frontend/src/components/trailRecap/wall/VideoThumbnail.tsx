@@ -2,13 +2,13 @@
 
 import { Loader } from '@mantine/core'
 import { useTranslations } from 'next-intl'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { useVideoRenderers } from '@/components/ActivityShareDialog/useVideoRenderers'
+import { useEffect, useRef, useState } from 'react'
+import type { BackgroundPhoto } from '@/components/ActivityShareDialog/useBackgroundImage'
 import type { ShareLabels, ShareRenderData } from '@/lib/shareImage/types'
 import { VIDEO_TEMPLATES } from '@/lib/shareVideo/templates'
-import type { ShareVideoTemplateId, VideoBackground } from '@/lib/shareVideo/types'
-import { resolveDurationMs, resolveVideoTextColor } from '@/lib/trailRecap/templates'
+import type { ShareVideoTemplateId } from '@/lib/shareVideo/types'
 import type { TrailRecapSettings } from '@/store/trailRecap/trailRecapSlice'
+import { useTemplateRenderer } from '../useTemplateRenderer'
 
 const THUMBNAIL_SCALE = 0.4
 
@@ -17,44 +17,25 @@ interface Props {
   data: ShareRenderData;
   labels: ShareLabels;
   settings: TrailRecapSettings;
+  photo: BackgroundPhoto | null;
   title: string | null;
   fontsKey: string;
 }
 
 /** The finished state of a video template drawn small; map templates use satellite tiles, never a WebGL map. */
-export function VideoThumbnail({ templateId, data, labels, settings, title, fontsKey }: Props) {
+export function VideoThumbnail({ templateId, data, labels, settings, photo, title, fontsKey }: Props) {
   const t = useTranslations('trail-recap.wall')
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [tiles, setTiles] = useState<'loading' | 'loaded' | 'failed'>('loading')
-  const { color, textColor, videoBackground, statKeys, durations, trackPosition, cameraDistance, statsPlacements, statsOffsets } = settings
-
-  const templateIds = useMemo(() => [templateId], [templateId])
-  const durationMs = resolveDurationMs(templateId, data, durations[templateId])
-  const ownDurations = useMemo(
-    () => ({ [templateId]: durationMs }) as Record<ShareVideoTemplateId, number>,
-    [templateId, durationMs],
-  )
-  const background = useMemo<VideoBackground>(
-    () => ({ kind: videoBackground === 'light' ? 'light' : 'dark' }),
-    [videoBackground],
-  )
-  const { renderers } = useVideoRenderers({
-    templateIds,
+  const { renderer } = useTemplateRenderer({
+    templateId,
     data,
     labels,
-    color,
-    textColor: resolveVideoTextColor(videoBackground, textColor),
+    settings,
+    photo,
     title,
-    background,
-    statKeys,
-    durations: ownDurations,
-    trackPosition,
-    cameraDistance,
-    statsPlacements,
-    statsOffsets,
     fontsKey,
   })
-  const renderer = renderers?.[templateId] ?? null
   const { size } = VIDEO_TEMPLATES[templateId]
 
   useEffect(() => {

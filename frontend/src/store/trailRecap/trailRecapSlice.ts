@@ -30,6 +30,8 @@ export interface TrailRecapSettings {
   showTitle: boolean;
   titleText: string;
   statKeys: ShareStatKey[];
+  /** The labels drawn with the stats; false = English. */
+  labelsInInterfaceLanguage: boolean;
   /** Per template; a missing one uses the template's default length. */
   durations: Partial<Record<ShareVideoTemplateId, number>>;
   trackPosition: VideoTrackPosition;
@@ -45,6 +47,8 @@ export interface TrailRecapSlice {
   /** Null until the user picks one; the desktop layout then shows the first of the wall. */
   templateId: TrailRecapTemplateId | null;
   settings: TrailRecapSettings;
+  /** A video is being made: whatever would change or lose it is locked or asks first. */
+  making: boolean;
   actions: {
     /** A new route always starts at the template wall, with fresh settings. */
     setRoute: (route: TrailRoute) => void;
@@ -55,6 +59,7 @@ export interface TrailRecapSlice {
     openPreview: (templateId: TrailRecapTemplateId) => void;
     closePreview: () => void;
     updateSettings: (patch: Partial<TrailRecapSettings>) => void;
+    setMaking: (making: boolean) => void;
   };
 }
 
@@ -71,6 +76,7 @@ const DEFAULT_SETTINGS: TrailRecapSettings = {
   showTitle: false,
   titleText: '',
   statKeys: [],
+  labelsInInterfaceLanguage: false,
   durations: {},
   trackPosition: 'center',
   cameraDistance: 'standard',
@@ -84,6 +90,7 @@ const INITIAL_STATE: TrailRecapData = {
   filter: 'all',
   templateId: null,
   settings: DEFAULT_SETTINGS,
+  making: false,
 }
 
 export const createTrailRecapSlice: StateCreator<TrailRecapSlice> = set => ({
@@ -113,5 +120,6 @@ export const createTrailRecapSlice: StateCreator<TrailRecapSlice> = set => ({
         ...patch,
       },
     })),
+    setMaking: making => set({ making }),
   },
 })

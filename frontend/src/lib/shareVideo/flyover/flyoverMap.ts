@@ -9,6 +9,7 @@ import {
 import { lineWidthScale, toCameraPose } from './mapCamera'
 import { watchMapErrors } from './mapErrors'
 import { settleMap } from './mapSettle'
+import { withTerrainFallback } from './terrainFallback'
 import { SATELLITE_TILES, TERRAIN_EXAGGERATION, TERRARIUM_TILES } from '../../mapTiles'
 import type { FlyoverBaseMap } from '../types'
 
@@ -444,6 +445,8 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
   })
   /** Where the last render put the camera. */
   let appliedCamera: JumpToOptions = {}
+  /** Ground height at the target of the last render, for lookups MapLibre cannot answer yet. */
+  let lastGroundM = 0
   /** Set while the near plane is overridden (see overrideFrameNearPlane). */
   let restoreNearPlane: (() => void) | null = null
 
@@ -584,6 +587,10 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
     }
   }
 
+  function jumpTo(options: JumpToOptions) {
+    withTerrainFallback(map.terrain, lastGroundM, () => map.jumpTo(options))
+  }
+
   function render(frame: FlyoverFrame) {
     // With sampled terrain the camera already knows the ground height (exact, same for preview and export).
     // Before that, aim at what the map draws now: GPS altitude can be off by tens of meters.
@@ -604,7 +611,8 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
     appliedCamera = options
     // Both planes follow the camera again while it moves.
     releaseNearPlane()
-    map.jumpTo(options)
+    lastGroundM = ground
+    jumpTo(options)
     restoreNearPlane = overrideFrameNearPlane((map as unknown as { transform?: unknown; }).transform, fovRad)
     const nextAltitudeScale = lineWidthScale(pose.altitudeM, ground)
     if (nextAltitudeScale !== altitudeScale) {
@@ -624,7 +632,7 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
     if (!errors.takeFailure()) {
       return false
     }
-    map.jumpTo(appliedCamera)
+    jumpTo(appliedCamera)
     return true
   }
 
@@ -790,7 +798,7 @@ export async function createFlyoverMap(params: FlyoverMapParams, signal?: AbortS
       held = null
     },
     project(lng, lat) {
-      const point = map.project([lng, lat])
+      const point = withTerrainFallback(map.terrain, lastGroundM, () => map.project([lng, lat]))
       // Canvas pixels, not the map's CSS pixels.
       return {
         x: point.x * pixelRatio,
