@@ -97,6 +97,8 @@ export function StatsSettings({ template, hasLabels }: Props) {
 
       {hasLabels && (
         <InterfaceLanguageLabelsCheckbox
+          // Like the switches of this panel, which has its labels above or after the controls.
+          labelPosition="right"
           checked={labelsInInterfaceLanguage}
           onChange={checked => updateSettings({ labelsInInterfaceLanguage: checked })}
         />
