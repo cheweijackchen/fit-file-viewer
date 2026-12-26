@@ -233,9 +233,13 @@ viewer 分享的圖片與影片模式、足跡回顧都用同一套操作：
 | 軌跡顏色 | `trackColor`，型別相同 |
 | 顯示標題、標題文字 | `showTitle`、`title` |
 | 影片長度 | `durationMs` |
+| 鏡頭距離 | `cameraDistance` |
+| 數據選擇 | `statKeys`；超過模板上限的部分由 Trail Story 自己略過 |
+| 數據排列與位置 | `statsArrangement`、`statsPosition`；模板不能選時用 Trail Story 的預設 |
+| 標籤使用目前語言 | `labelsInInterfaceLanguage` |
 
 - **先呼叫 `setRoute`，再呼叫 `updateSettings`**：`setRoute` 會覆寫標題與長度
-- **Trail Story 已有路線時先詢問是否取代**；選擇取消就留在足跡回顧。表格以外的設定維持上次的值
+- **Trail Story 已有路線時先詢問是否取代**；選擇取消就留在足跡回顧。表格以外的設定維持上次的值（數據的手動位移沒有對應欄位，不會帶過去）
 - **使用 `@/i18n/navigation` 導頁**：整頁重新載入會清空記憶體 store
 
 ## 實作步驟

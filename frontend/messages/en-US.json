@@ -1034,6 +1034,13 @@
       "mapFailed": "The 3D map could not load. Check your connection and try again.",
       "mapIncomplete": "Part of the map did not load, so the picture may have gaps. Check your connection and try again.",
       "retry": "Try again"
+    },
+    "toTrailStory": {
+      "link": "Fine-tune the camera in Trail Story",
+      "title": "Replace the route in Trail Story?",
+      "text": "Trail Story already has a route ({name}). Continuing replaces it with this one and clears its camera views.",
+      "cancel": "Cancel",
+      "confirm": "Replace"
     }
   },
   "about": {

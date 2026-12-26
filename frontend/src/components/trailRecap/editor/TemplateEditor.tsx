@@ -12,7 +12,8 @@ import { resolveShareFonts } from '@/lib/shareImage/resolveStyle'
 import type { ShareRenderData } from '@/lib/shareImage/types'
 import type { PreviewPoint, PreviewSize } from '@/lib/shareVideo/types'
 import { resolveTitle } from '@/lib/trailRecap/look'
-import { getWallTemplateSize, isVideoTemplateId, type TrailRecapTemplateId } from '@/lib/trailRecap/templates'
+import { getTemplateKind, getWallTemplateSize, isVideoTemplateId, type TrailRecapTemplateId } from '@/lib/trailRecap/templates'
+import { isTrailStoryTemplateId } from '@/lib/trailRecap/toTrailStory'
 import type { TrailRecapSettings } from '@/store/trailRecap/trailRecapSlice'
 import { useTrailRecapActions } from '@/store/trailRecap/useTrailRecapStore'
 import { ColumnLayout } from './ColumnLayout'
@@ -22,6 +23,7 @@ import type { EditorLayoutProps, EditorView } from './layoutProps'
 import { LiveVideo } from './LiveVideo'
 import { PhoneLayout } from './PhoneLayout'
 import { Playbar } from './Playbar'
+import { TrailStoryLink } from './TrailStoryLink'
 import { useImageOutput } from './useImageOutput'
 import { useVideoOutput } from './useVideoOutput'
 import { VideoActions } from './VideoActions'
@@ -185,6 +187,10 @@ export function TemplateEditor({
               video.make()
             },
           }}
+          // Trail Story has the map templates only.
+          footer={videoId && getTemplateKind(videoId) === 'video3d' && isTrailStoryTemplateId(videoId)
+            ? <TrailStoryLink templateId={videoId} />
+            : undefined}
           onAdjust={() => onAdjustingChange(true)}
           onFinish={sideBySide ? undefined : onClose}
         />
