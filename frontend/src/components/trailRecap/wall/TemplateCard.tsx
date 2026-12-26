@@ -1,13 +1,13 @@
 'use client'
 
 import { Skeleton, UnstyledButton } from '@mantine/core'
-import { IconCheck } from '@tabler/icons-react'
+import { IconCheck, IconPlayerPlayFilled } from '@tabler/icons-react'
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import { type RefObject, useRef } from 'react'
 import type { BackgroundPhoto } from '@/components/ActivityShareDialog/useBackgroundImage'
 import type { ShareLabels, ShareRenderData } from '@/lib/shareImage/types'
-import { getTemplateKind, getWallTemplateSize, type TrailRecapTemplateId } from '@/lib/trailRecap/templates'
+import { getTemplateKind, getWallTemplateSize, isVideoTemplateId, type TrailRecapTemplateId } from '@/lib/trailRecap/templates'
 import type { TrailRecapSettings } from '@/store/trailRecap/trailRecapSlice'
 import { TemplateThumbnail } from './TemplateThumbnail'
 import { useThumbnailTurn } from './useThumbnailTurn'
@@ -76,10 +76,21 @@ export function TemplateCard({ templateId, data, labels, settings, photo, title,
           </span>
         )}
       </span>
-      <span className="text-sm leading-snug font-semibold">
-        {templateName(templateId)}
-        {/* An image and a video share the name "Track only". */}
-        <span className="sr-only">{` (${t(`groups.${getTemplateKind(templateId)}`)})`}</span>
+      <span className="flex items-start justify-between gap-2 text-sm leading-snug font-semibold">
+        <span className="min-w-0">
+          {templateName(templateId)}
+          {/* An image and a video share the name "Track only". */}
+          <span className="sr-only">{` (${t(`groups.${getTemplateKind(templateId)}`)})`}</span>
+        </span>
+        {/* Below the picture, not on it: the templates have something in every corner. */}
+        {isVideoTemplateId(templateId) && (
+          <IconPlayerPlayFilled
+            aria-hidden
+            size={14}
+            // As high as the first line of the name.
+            className="h-[1lh] shrink-0 text-(--mantine-color-dimmed)"
+          />
+        )}
       </span>
     </UnstyledButton>
   )
