@@ -3,10 +3,10 @@
 import { useTranslations } from 'next-intl'
 import { useCallback, useRef, useState } from 'react'
 import { MAX_FILE_SIZE_IN_MB } from '@/constants/fitData'
-import { createDemoTrailRoute } from '@/lib/trailStory/demoRoute'
-import { loadTrailRoute } from '@/lib/trailStory/loadRoute'
-import { MAX_GPX_POINTS } from '@/lib/trailStory/parseGpx'
-import { TrailRouteError, type TrailRouteErrorCode } from '@/lib/trailStory/routeError'
+import { createDemoTrailRoute } from '@/lib/routeFile/demoRoute'
+import { loadTrailRoute } from '@/lib/routeFile/loadRoute'
+import { MAX_GPX_POINTS } from '@/lib/routeFile/parseGpx'
+import { TrailRouteError, type TrailRouteErrorCode } from '@/lib/routeFile/routeError'
 import { useTrailStoryActions } from '@/store/trailStory/useTrailStoryStore'
 
 export function useTrailStoryRouteLoader() {

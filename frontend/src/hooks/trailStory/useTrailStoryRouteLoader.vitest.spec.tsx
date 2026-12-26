@@ -2,13 +2,13 @@ import { act, renderHook } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { loadTrailRoute } from '@/lib/trailStory/loadRoute'
-import { TrailRouteError, type TrailRouteErrorCode } from '@/lib/trailStory/routeError'
+import { loadTrailRoute } from '@/lib/routeFile/loadRoute'
+import { TrailRouteError, type TrailRouteErrorCode } from '@/lib/routeFile/routeError'
 import { useTrailStoryRouteLoader } from './useTrailStoryRouteLoader'
 import enUS from '../../../messages/en-US.json'
 import zhTW from '../../../messages/zh-TW.json'
 
-vi.mock('@/lib/trailStory/loadRoute', () => ({ loadTrailRoute: vi.fn() }))
+vi.mock('@/lib/routeFile/loadRoute', () => ({ loadTrailRoute: vi.fn() }))
 
 const MESSAGES = {
   'en-US': enUS,

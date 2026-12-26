@@ -118,7 +118,8 @@ stateDiagram-v2
 viewer 分享的圖片與影片模式、足跡回顧都用同一套操作：
 
 - **第一次按「照片」直接開啟選檔**；取消時維持原本的背景
-- **選好後顯示縮圖、檔名、「更換」、縮放滑桿與重設**
+- **選好後顯示縮圖、檔名、「更換」、縮放滑桿、模糊滑桿與重設**
+- **模糊只影響照片**，軌跡與文字維持清晰；預設 0（清晰），預覽與輸出的模糊程度一致
 - **在預覽上拖曳移動、雙指或滾輪縮放**
   - 手機只在「調整」展開時可以拖曳，避免跟左右滑動換模板衝突；桌面隨時可以拖曳
 - **圖片與 2D 影片共用同一張照片**；切回其他背景時保留，再按「照片」直接套用
@@ -165,6 +166,7 @@ viewer 分享的圖片與影片模式、足跡回顧都用同一套操作：
 | 製作中離開頁面 | 先確認 | 使用者 |
 | 沒有資料的數據 | 不顯示，viewer 分享也一起 | 使用者 |
 | 含照片的分享圖 | 維持輸出 PNG | 使用者 |
+| 照片模糊 | 用滑桿調整，預設清晰 | 使用者 |
 
 ## 重用與修改範圍
 
@@ -186,7 +188,7 @@ viewer 分享的圖片與影片模式、足跡回顧都用同一套操作：
 
 | 位置 | 修改 | 對現有功能的影響 |
 |---|---|---|
-| `lib/trailStory/` 的 `loadRoute`、`buildRoute`、`parseFitBuffer`、`parseGpx`、`sanitizeRoute`、`fitStructure`、`routeError` | 搬到 `lib/routeFile/` | Trail Story 只改 import，行為不變 |
+| `lib/trailStory/` 的 `demoRoute`、`loadRoute`、`buildRoute`、`parseFitBuffer`、`parseGpx`、`sanitizeRoute`、`fitStructure`、`routeError` | 搬到 `lib/routeFile/` | Trail Story 只改 import，行為不變 |
 | `lib/shareImage/renderers/index.ts` | options 加上可選的背景照片，在畫模板之前先畫 | 沒給照片時輸出不變 |
 | `SD/useSharePreparation.ts` | 照片或位置改變時重新產生 PNG | 沒有照片時不變 |
 | `SD/useVideoPreviewLoop.ts` | 加上可選的進度回報與跳轉，並可設定播到結尾時停止；目前只會循環播放 | 沒有使用新選項時行為不變 |
@@ -247,6 +249,7 @@ viewer 分享的圖片與影片模式、足跡回顧都用同一套操作：
 - 照片填滿畫面，不變形、不露邊
 - 橫式模板（1920×1080）的裁切正確
 - 預覽與下載的照片位置一致
+- 照片模糊時，邊緣不透明、不露底色；預覽與下載的模糊程度一致，Safari 也有效果
 - 沒有照片時仍輸出透明 PNG
 
 ### 上傳頁與手機框

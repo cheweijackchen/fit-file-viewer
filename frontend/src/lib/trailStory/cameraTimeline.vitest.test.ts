@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { createDemoTrailRoute } from '@/lib/routeFile/demoRoute'
 import { type FlyoverCameraView, placeCameraViews } from '@/lib/shareVideo/flyover/cameraViews'
 import { createTravelPacing } from '@/lib/shareVideo/flyover/travelPacing'
 import { cameraTravel, dragView, findSuggestionSlot, findViewSlot, isPlaceTaken, repaceCameraViews, retimeCameraView, viewBounds, viewShareAt } from './cameraTimeline'
-import { createDemoTrailRoute } from './demoRoute'
 import { DEFAULT_TIMELINE_PARTS } from './settings'
 
 const TRAVEL = {

@@ -292,7 +292,8 @@ Trail Story 是一個獨立頁面，把走過的路線做成 3D 動畫影片並�
 |---|---|
 | 頁面與元件 | `app/[locale]/trail-story/`、`components/trailStory/` |
 | 設定與目前步驟 | `store/trailStory/` |
-| 讀檔、檔案檢查、播放列計算 | `lib/trailStory/` |
+| 讀檔、檔案檢查 | `lib/routeFile/` |
+| 播放列計算 | `lib/trailStory/` |
 | 自訂視角的時間軸 | `components/trailStory/playbar/camera/`、`lib/trailStory/cameraTimeline.ts` |
 | 自訂視角的狀態、建議點 | `hooks/trailStory/useCameraViewEditor.ts`、`lib/trailStory/cameraSuggestions.ts` |
 | 自訂視角的鏡頭計算 | `lib/shareVideo/flyover/cameraViews.ts`、`flyoverCamera.ts` |
