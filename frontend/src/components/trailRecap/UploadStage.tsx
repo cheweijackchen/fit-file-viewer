@@ -95,9 +95,11 @@ export function UploadStage() {
                 </Button>
                 <UnstyledButton
                   {...props}
-                  className="hidden! min-h-55 flex-col items-center justify-center gap-3.5 rounded-2xl! border-2! border-dashed! border-(--mantine-color-default-border)! bg-(--mantine-color-default)! lg:flex!"
+                  className="group hidden! min-h-55 flex-col items-center justify-center gap-3.5 rounded-2xl! border-2! border-dashed! border-(--mantine-color-default-border)! bg-(--mantine-color-default)! transition-colors duration-200 hover:border-(--mantine-color-yellow-5)! hover:bg-(--mantine-color-yellow-light)! lg:flex!"
                 >
-                  {icon}
+                  <span className="flex transition duration-200 group-hover:-translate-y-1 group-hover:text-(--mantine-color-yellow-6) motion-reduce:transition-none motion-reduce:group-hover:translate-y-0">
+                    {icon}
+                  </span>
                   <span className="text-lg font-bold">{t('drop')}</span>
                   <span className="text-sm text-(--mantine-color-dimmed)">{t('formats', { maxSize: MAX_FILE_SIZE_IN_MB })}</span>
                 </UnstyledButton>
