@@ -10,7 +10,7 @@ import { useTrailStoryStore } from '@/store/trailStory/useTrailStoryStore'
 export function useTrailStoryLabels(): ShareLabels {
   const t = useTranslations('trail-story.labels')
   const useInterfaceLanguage = useTrailStoryStore.use.labelsInInterfaceLanguage()
-  return useMemo(() => resolveDrawnLabels<ShareLabels>({
+  return useMemo(() => resolveDrawnLabels({
     useInterfaceLanguage,
     interfaceLabels: {
       distance: t('distance'),

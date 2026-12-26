@@ -31,13 +31,14 @@ export const FIT_SHARE_ENGLISH_LABELS: Readonly<ShareLabels> = {
   heartRate: 'HEART RATE',
 }
 
-interface Options<T> {
+interface Options {
   useInterfaceLanguage: boolean;
-  interfaceLabels: T;
-  englishLabels: Readonly<T>;
+  interfaceLabels: Readonly<ShareLabels>;
+  englishLabels: Readonly<ShareLabels>;
 }
 
-/** The words to draw on an image or video: English unless the user asked for the interface language. */
-export function resolveDrawnLabels<T extends object>({ useInterfaceLanguage, interfaceLabels, englishLabels }: Options<T>): T {
-  return { ...(useInterfaceLanguage ? interfaceLabels : englishLabels) }
+/** The words to draw on an image or video, in capitals: English unless the user asked for the interface language. */
+export function resolveDrawnLabels({ useInterfaceLanguage, interfaceLabels, englishLabels }: Options): ShareLabels {
+  const labels = useInterfaceLanguage ? interfaceLabels : englishLabels
+  return Object.fromEntries(Object.entries(labels).map(([key, label]) => [key, label.toUpperCase()])) as Record<keyof ShareLabels, string>
 }

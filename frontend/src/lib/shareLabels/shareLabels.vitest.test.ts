@@ -13,22 +13,31 @@ describe('English drawn labels', () => {
 })
 
 describe('resolveDrawnLabels', () => {
-  const interfaceLabels = { distance: '距離' }
-  const englishLabels = { distance: 'Distance' }
+  const interfaceLabels = {
+    ...TRAIL_STORY_ENGLISH_LABELS,
+    distance: '距離',
+    avgPace: 'Allure moy.',
+  }
 
-  it('draws English by default', () => {
+  it('draws English in capitals by default', () => {
     expect(resolveDrawnLabels({
       useInterfaceLanguage: false,
       interfaceLabels,
-      englishLabels,
-    })).toEqual(englishLabels)
+      englishLabels: TRAIL_STORY_ENGLISH_LABELS,
+    })).toMatchObject({
+      distance: 'DISTANCE',
+      avgPace: 'AVG PACE',
+    })
   })
 
-  it('draws the interface language when asked to', () => {
+  it('draws the interface language, in capitals where it has them, when asked to', () => {
     expect(resolveDrawnLabels({
       useInterfaceLanguage: true,
       interfaceLabels,
-      englishLabels,
-    })).toEqual(interfaceLabels)
+      englishLabels: TRAIL_STORY_ENGLISH_LABELS,
+    })).toMatchObject({
+      distance: '距離',
+      avgPace: 'ALLURE MOY.',
+    })
   })
 })
