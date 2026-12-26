@@ -12,18 +12,21 @@ export function ThemeSwitch() {
 
   return (
     <ActionIcon
-      variant="default"
-      size="input-sm"
+      variant="subtle"
+      color="bright"
+      size={44}
       aria-label="Toggle color scheme"
       onClick={() => setColorScheme(computedColorScheme === 'light' ? 'dark' : 'light')}
     >
       <IconSun
         className={cx(classes.icon, classes.light)}
-        stroke={1.5}
+        size={22}
+        stroke={1.8}
       />
       <IconMoon
         className={cx(classes.icon, classes.dark)}
-        stroke={1.5}
+        size={22}
+        stroke={1.8}
       />
     </ActionIcon>
   )

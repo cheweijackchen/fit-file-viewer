@@ -233,10 +233,10 @@ export function AppHeader() {
 
             <Group wrap="nowrap">
               <Box visibleFrom="lg">
-                <LanguageSwitcher />
-              </Box>
-              <Box visibleFrom="lg">
-                <ThemeSwitch />
+                <div className="flex items-center gap-1">
+                  <LanguageSwitcher />
+                  <ThemeSwitch />
+                </div>
               </Box>
               {cta}
               <Burger
