@@ -114,7 +114,8 @@
             "peaksTracker": "百岳登頂紀錄",
             "fitFileViewer": "FIT 檔案檢視器",
             "interactiveDemo": "互動示範",
-            "trailStory": "山行映像"
+            "trailStory": "山行映像",
+            "trailRecap": "足跡回顧"
           }
         },
         "resources": {
@@ -1116,6 +1117,16 @@
           "third": "輸出 MP4"
         },
         "imageAlt": "山行映像的樣式設定與影片預覽"
+      },
+      "trailRecap": {
+        "title": "完成一趟，挑一款分享吧",
+        "summary": "上傳路線，每款模板都直接套上你的紀錄。",
+        "points": {
+          "first": "圖片和影片一次看完再選",
+          "second": "換上自己的照片、顏色和數據",
+          "third": "下載或直接分享"
+        },
+        "imageAlt": "足跡回顧的模板列表與影片預覽"
       }
     }
   }

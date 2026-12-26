@@ -114,7 +114,8 @@
             "peaksTracker": "Peaks Tracker",
             "fitFileViewer": "FIT File Viewer",
             "interactiveDemo": "Interactive Demo",
-            "trailStory": "Trail Story"
+            "trailStory": "Trail Story",
+            "trailRecap": "Trail Recap"
           }
         },
         "resources": {
@@ -1116,6 +1117,16 @@
           "third": "Export as MP4"
         },
         "imageAlt": "Trail Story style settings and video preview"
+      },
+      "trailRecap": {
+        "title": "Finished an outing? Pick a look and share it",
+        "summary": "Upload a route and see every template with your own activity in it.",
+        "points": {
+          "first": "Browse images and videos side by side",
+          "second": "Use your own photo, colors and stats",
+          "third": "Download or share right away"
+        },
+        "imageAlt": "Trail Recap templates and video preview"
       }
     }
   }

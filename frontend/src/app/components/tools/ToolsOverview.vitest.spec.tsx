@@ -18,7 +18,7 @@ describe('ToolsOverview', () => {
     vi.unstubAllGlobals()
   })
 
-  it('links to the five finished tools and leaves Trail Recap out', () => {
+  it('links to every tool in display order', () => {
     vi.stubGlobal('matchMedia', () => ({
       matches: false,
       addEventListener: () => {},
@@ -43,7 +43,7 @@ describe('ToolsOverview', () => {
       '/en-US/fit-file-viewer',
       '/en-US/peaks',
       '/en-US/trail-story',
+      '/en-US/trail-recap',
     ])
-    expect(screen.queryByText('Trail Recap')).toBeNull()
   })
 })

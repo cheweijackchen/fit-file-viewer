@@ -3,6 +3,7 @@ import fitFileViewer from '@/assets/tools/fit-file-viewer.webp'
 import hikingTrailPlanner from '@/assets/tools/hiking-trail-planner.webp'
 import peaksTracker from '@/assets/tools/peaks-tracker.webp'
 import trailMap from '@/assets/tools/trail-map.webp'
+import trailRecap from '@/assets/tools/trail-recap.webp'
 import trailStory from '@/assets/tools/trail-story.webp'
 import type { Tool } from '../toolGroups'
 
@@ -13,4 +14,5 @@ export const TOOL_IMAGES: Partial<Record<Tool['key'], StaticImageData>> = {
   fitFileViewer,
   peaksTracker,
   trailStory,
+  trailRecap,
 }

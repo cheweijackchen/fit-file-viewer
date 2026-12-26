@@ -26,6 +26,10 @@ const navColumns: NavColumn[] = [
         key: 'trailStory',
         href: '/trail-story'
       },
+      {
+        key: 'trailRecap',
+        href: '/trail-recap'
+      },
     ],
   },
   {
