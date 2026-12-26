@@ -57,9 +57,11 @@ export function UploadStage() {
             order={1}
             className="text-2xl! leading-snug! whitespace-pre-line lg:text-[min(2.75rem,calc(4.4vw_-_6px))]!"
           >
-            {t('heading')}
+            {t.rich('heading', {
+              highlight: chunks => <span className="text-(--mantine-color-yellow-6) dark:text-(--mantine-color-yellow-5)">{chunks}</span>,
+            })}
           </Title>
-          <p className="m-0 text-sm leading-relaxed text-(--mantine-color-dimmed) lg:text-lg">{t('tagline')}</p>
+          <p className="m-0 text-base leading-relaxed text-balance text-(--mantine-color-dimmed)">{t('tagline')}</p>
         </div>
 
         <PhoneFrame className="w-[clamp(8rem,28dvh,13rem)] self-center lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:w-[clamp(15rem,36dvh,19rem)] lg:justify-self-center">

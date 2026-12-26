@@ -970,7 +970,7 @@
     "title": "Trail Recap",
     "description": "Upload a route, pick a template and get an image or a video to share.",
     "upload": {
-      "heading": "That line on the map?\nYou earned every step",
+      "heading": "That line on the map?\nYou earned <highlight>every step</highlight>",
       "tagline": "Turn it into an image or a video, and keep it where you can see it.",
       "choose": "Choose a route file",
       "drop": "Drop a route file, or click to choose",
