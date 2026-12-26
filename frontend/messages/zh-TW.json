@@ -970,5 +970,29 @@
       "speed": "速度",
       "heartRate": "心率"
     }
+  },
+  "trail-recap": {
+    "title": "足跡回顧",
+    "description": "上傳路線，挑一款模板，做成可以分享的圖片或影片。",
+    "upload": {
+      "heading": "上傳路線\n選一款就能分享",
+      "choose": "選擇路線檔",
+      "drop": "拖放路線檔，或點這裡選擇",
+      "formats": "FIT 或 GPX，{maxSize} MB 以內",
+      "useDemo": "用示範路線試試看",
+      "privacy": "檔案只在你的瀏覽器裡讀取，不會上傳",
+      "demoName": "合歡北峰（示範）",
+      "showcaseAlt": "「空拍儀表」影片模板的畫面：衛星地形上的 Formosa Trail 40k 路線，搭配海拔與總計數據",
+      "errors": {
+        "unsupported-format": "不支援這種檔案格式，請選擇 FIT 或 GPX 檔。",
+        "too-large": "檔案太大，請選擇不超過 {maxSize} MB 的檔案。",
+        "too-many-points": "這個 GPX 的軌跡點太多，上限是 {maxPoints, number} 個點。",
+        "parse-failed": "讀不到這個檔案，可能已經損毀。",
+        "no-track": "這個檔案沒有 GPS 軌跡，請換一個 FIT 或 GPX 檔。"
+      }
+    },
+    "route": {
+      "change": "換檔案"
+    }
   }
 }

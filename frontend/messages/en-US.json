@@ -970,5 +970,29 @@
       "speed": "Speed",
       "heartRate": "Heart rate"
     }
+  },
+  "trail-recap": {
+    "title": "Trail Recap",
+    "description": "Upload a route, pick a template and get an image or a video to share.",
+    "upload": {
+      "heading": "Upload a route,\npick a look and share",
+      "choose": "Choose a route file",
+      "drop": "Drop a route file, or click to choose",
+      "formats": "FIT or GPX, up to {maxSize} MB",
+      "useDemo": "Try the demo route",
+      "privacy": "Your file is read only in your browser and is never uploaded",
+      "demoName": "Hehuan North Peak (demo)",
+      "showcaseAlt": "A frame of the HUD flyover video template: the Formosa Trail 40k route on satellite terrain, with altitude and totals",
+      "errors": {
+        "unsupported-format": "This file type is not supported. Choose a FIT or GPX file.",
+        "too-large": "This file is too large. Choose a file no larger than {maxSize} MB.",
+        "too-many-points": "This GPX has too many track points. The limit is {maxPoints, number}.",
+        "parse-failed": "This file could not be read. It may be damaged.",
+        "no-track": "This file has no GPS track. Choose another FIT or GPX file."
+      }
+    },
+    "route": {
+      "change": "Change file"
+    }
   }
 }
