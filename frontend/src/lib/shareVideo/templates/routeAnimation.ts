@@ -44,7 +44,10 @@ export const ROUTE_MARGIN_X = 150
 const ROUTE_TOP = 180
 const ROUTE_TOP_WITH_TITLE = 280
 const ROUTE_BOTTOM = 1060
-export const STATS_AREA_HEIGHT = 590
+// Tallest a stats block gets; the route area shrinks to make room for it.
+export const STATS_AREA_HEIGHT = 780
+/** Ink-to-ink gap between neighbouring stat groups. Never shrinks, so the groups stay readable as groups. */
+export const STAT_GROUP_GAP = 72
 const TITLE_SIZE = 52
 // Ink extents of the title relative to its baseline (cap height / descender of the text font).
 const TITLE_ASCENT = Math.round(TITLE_SIZE * 0.74)
@@ -115,6 +118,27 @@ export interface StatsBlock {
 }
 
 export type StatsBlockFactory = (stats: KeyedStatItem[], options: ShareVideoOptions) => StatsBlock
+
+/**
+ * Stacks `count` stat groups, each `groupHeight` of ink, STAT_GROUP_GAP apart. When they exceed
+ * STATS_AREA_HEIGHT every group (not the gap) is scaled down by `scale`.
+ */
+export function fitStatGroups(count: number, groupHeight: number) {
+  if (count === 0) {
+    return {
+      scale: 1,
+      pitch: 0,
+      height: 0,
+    }
+  }
+  const gaps = (count - 1) * STAT_GROUP_GAP
+  const scale = Math.min(1, (STATS_AREA_HEIGHT - gaps) / (count * groupHeight))
+  return {
+    scale,
+    pitch: (groupHeight * scale) + STAT_GROUP_GAP,
+    height: (count * groupHeight * scale) + gaps,
+  }
+}
 
 export interface RouteAnimationConfig {
   /** Absent = no stats at all (no block, no live stats). */

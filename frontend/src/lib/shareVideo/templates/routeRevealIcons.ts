@@ -7,20 +7,21 @@ import {
   ROUTE_VIDEO_FPS,
   ROUTE_VIDEO_SIZE,
   ROUTE_VIDEO_WIDTH,
-  STATS_AREA_HEIGHT,
+  fitStatGroups,
   type StatsBlockFactory,
 } from './routeAnimation'
 import { createStatIconPaths, drawStatIcon } from './statIcons'
 import { blendWidth, toReservation } from './statReservation'
 
-const MAX_ROW_HEIGHT = 200
 const VALUE_SIZE = 88
 const UNIT_SIZE = 44
 const LABEL_SIZE = 32
-const LABEL_OFFSET = 54
-// Cap height of the numeric font is ~0.7em; the icon spans value cap top → label baseline.
-const VALUE_CAP_HEIGHT = Math.round(VALUE_SIZE * 0.7)
+const LABEL_OFFSET = 50
+// Cap height of the numeric font is ~0.73em; the icon spans value cap top → label baseline.
+const VALUE_CAP_HEIGHT = Math.round(VALUE_SIZE * 0.73)
 const STACK_HEIGHT = VALUE_CAP_HEIGHT + LABEL_OFFSET
+// The group's ink also includes what CJK labels draw below their baseline.
+const GROUP_HEIGHT = STACK_HEIGHT + Math.round(LABEL_SIZE * 0.12)
 const ICON_SIZE = 108
 const ICON_GAP = 36
 const ICON_STROKE_SCALE = 1.2
@@ -28,9 +29,13 @@ const LABEL_ALPHA = 0.85
 
 /** Left-aligned rows of icon + (value unit / LABEL), the whole block centred as a group. */
 export const createStatsBlock: StatsBlockFactory = (stats, options) => {
-  const rowHeight = stats.length === 0 ? MAX_ROW_HEIGHT : Math.min(MAX_ROW_HEIGHT, STATS_AREA_HEIGHT / stats.length)
-  // Ink of one row spans the text stack (cap top .. label baseline), centred on the row.
-  const blockHeight = stats.length === 0 ? 0 : ((stats.length - 1) * rowHeight) + STACK_HEIGHT
+  const { scale, pitch, height } = fitStatGroups(stats.length, GROUP_HEIGHT)
+  const valueFont = `700 ${VALUE_SIZE * scale}px ${options.fonts.numeric}`
+  const unitFont = `700 ${UNIT_SIZE * scale}px ${options.fonts.numeric}`
+  const labelFont = `500 ${LABEL_SIZE * scale}px ${options.fonts.text}`
+  const iconSize = ICON_SIZE * scale
+  const iconSpace = (ICON_SIZE + ICON_GAP) * scale
+  const stackHeight = STACK_HEIGHT * scale
   const icons = stats.map(({ key }) => createStatIconPaths(key))
 
   // While travelling the text is measured on the widest text each stat can show, so the block (and its
@@ -38,15 +43,15 @@ export const createStatsBlock: StatsBlockFactory = (stats, options) => {
   function measureRow(ctx: VideoContext2D, index: number, layoutBlend: number) {
     const { item, reserve } = stats[index]
     const reserved = reserve ?? toReservation(item)
-    ctx.font = `700 ${VALUE_SIZE}px ${options.fonts.numeric}`
+    ctx.font = valueFont
     const valueWidth = blendWidth(measureFixedText(ctx, reserved.value), ctx.measureText(item.value).width, layoutBlend)
-    ctx.font = `700 ${UNIT_SIZE}px ${options.fonts.numeric}`
+    ctx.font = unitFont
     const unitWidth = blendWidth(
       reserved.unit ? ctx.measureText(` ${reserved.unit}`).width : 0,
       item.unit ? ctx.measureText(` ${item.unit}`).width : 0,
       layoutBlend,
     )
-    ctx.font = `500 ${LABEL_SIZE}px ${options.fonts.text}`
+    ctx.font = labelFont
     const labelWidth = blendWidth(
       ctx.measureText(reserved.label.toUpperCase()).width,
       ctx.measureText(item.label.toUpperCase()).width,
@@ -59,7 +64,7 @@ export const createStatsBlock: StatsBlockFactory = (stats, options) => {
   }
 
   return {
-    height: blockHeight,
+    height,
     draw(ctx, top, layers, layoutBlend = 1) {
       if (stats.length === 0) {
         return
@@ -68,16 +73,16 @@ export const createStatsBlock: StatsBlockFactory = (stats, options) => {
       ctx.textBaseline = 'alphabetic'
       ctx.textAlign = 'left'
       const rows = stats.map((_, i) => measureRow(ctx, i, layoutBlend))
-      const blockWidth = ICON_SIZE + ICON_GAP + Math.max(...rows.map(row => row.textWidth))
+      const blockWidth = iconSpace + Math.max(...rows.map(row => row.textWidth))
       const left = (ROUTE_VIDEO_WIDTH - blockWidth) / 2
-      const textLeft = left + ICON_SIZE + ICON_GAP
+      const textLeft = left + iconSpace
 
       stats.forEach(({ item }, i) => {
-        const rowCenterY = top + (STACK_HEIGHT / 2) + (i * rowHeight)
-        const stackTop = rowCenterY - (STACK_HEIGHT / 2)
-        const baseline = stackTop + VALUE_CAP_HEIGHT
+        const stackTop = top + (i * pitch)
+        const rowCenterY = stackTop + (stackHeight / 2)
+        const baseline = stackTop + (VALUE_CAP_HEIGHT * scale)
         const valueRight = textLeft + rows[i].valueWidth
-        drawStatIcon(ctx, icons[i], left, rowCenterY - (ICON_SIZE / 2), ICON_SIZE, options.trackColor, ICON_STROKE_SCALE)
+        drawStatIcon(ctx, icons[i], left, rowCenterY - (iconSize / 2), iconSize, options.trackColor, ICON_STROKE_SCALE)
 
         for (const { item: shown, alpha, fixedDigits } of layers?.[i] ?? [{
           item,
@@ -86,19 +91,19 @@ export const createStatsBlock: StatsBlockFactory = (stats, options) => {
           ctx.save()
           ctx.globalAlpha *= alpha
           ctx.fillStyle = options.textColor
-          ctx.font = `700 ${VALUE_SIZE}px ${options.fonts.numeric}`
+          ctx.font = valueFont
           if (fixedDigits) {
             fillFixedTextRight(ctx, shown.value, valueRight, baseline)
           } else {
             ctx.fillText(shown.value, textLeft + (rows[i].valueWidth - ctx.measureText(shown.value).width), baseline)
           }
           if (shown.unit) {
-            ctx.font = `700 ${UNIT_SIZE}px ${options.fonts.numeric}`
+            ctx.font = unitFont
             ctx.fillText(` ${shown.unit}`, valueRight, baseline)
           }
           ctx.globalAlpha *= LABEL_ALPHA
-          ctx.font = `500 ${LABEL_SIZE}px ${options.fonts.text}`
-          ctx.fillText(shown.label.toUpperCase(), textLeft, baseline + LABEL_OFFSET)
+          ctx.font = labelFont
+          ctx.fillText(shown.label.toUpperCase(), textLeft, baseline + (LABEL_OFFSET * scale))
           ctx.restore()
         }
       })
