@@ -206,6 +206,11 @@
       }
     },
     "planDetail": {
+      "loading": "Loading your trip",
+      "loadError": {
+        "title": "Could not load your trips",
+        "description": "Your saved data has not been changed. Reload the page to try again."
+      },
       "myTrips": "My Trips",
       "edit": "Edit",
       "cancelEdit": "Cancel Edit",

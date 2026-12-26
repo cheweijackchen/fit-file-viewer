@@ -206,6 +206,11 @@
       }
     },
     "planDetail": {
+      "loading": "正在載入行程",
+      "loadError": {
+        "title": "無法讀取行程資料",
+        "description": "已儲存的資料沒有被更動，請重新整理頁面再試一次。"
+      },
       "myTrips": "我的旅程",
       "edit": "編輯",
       "cancelEdit": "取消編輯",
