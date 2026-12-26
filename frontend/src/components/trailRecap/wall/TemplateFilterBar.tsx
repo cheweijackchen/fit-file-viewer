@@ -4,6 +4,7 @@ import { Button } from '@mantine/core'
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import { filterTemplates, type TemplateFilter, type TrailRecapTemplateId } from '@/lib/trailRecap/templates'
+import { COMPACT_BUTTON } from './compactButton'
 import { FOCUS_RING } from '../focusRing'
 
 const FILTERS: TemplateFilter[] = ['all', 'image', 'video']
@@ -30,8 +31,8 @@ export function TemplateFilterBar({ value, templateIds, onChange }: Props) {
           radius="xl"
           aria-pressed={filter === value}
           className={clsx(
-            // 36px to look at, 44px to tap (the inset starts inside the 1px border).
-            'relative h-9! overflow-visible! px-3.5! after:absolute after:-inset-[5px] after:content-[""]',
+            COMPACT_BUTTON,
+            'px-3.5!',
             FOCUS_RING,
             filter === value && 'border-(--mantine-color-text)! bg-(--mantine-color-text)! text-(--mantine-color-body)!',
           )}

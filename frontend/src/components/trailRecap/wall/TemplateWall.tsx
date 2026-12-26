@@ -50,14 +50,14 @@ export const TemplateWall = memo(function TemplateWall({ route, wall, settings, 
         className="relative size-full overflow-y-auto"
       >
         {/* Wide: one sticky row. Narrow: the route scrolls away and only the filter stays. */}
-        <div className="contents @2xl:sticky @2xl:top-0 @2xl:z-10 @2xl:flex @2xl:items-center @2xl:justify-between @2xl:gap-4 @2xl:border-b @2xl:border-(--mantine-color-default-border) @2xl:bg-(--mantine-color-body) @2xl:px-4 @2xl:py-2 lg:@2xl:px-6">
-          <div className="min-w-0 px-4 pt-2 lg:px-6 @2xl:p-0!">
+        <div className="contents @2xl:sticky @2xl:top-0 @2xl:z-10 @2xl:flex @2xl:items-center @2xl:gap-4 @2xl:border-b @2xl:border-(--mantine-color-default-border) @2xl:bg-(--mantine-color-body) @2xl:px-4 @2xl:py-2 lg:@2xl:px-6">
+          <div className="px-4 pt-2 lg:px-6 @2xl:contents">
             <WallHeader
               route={route}
               onChangeFile={removeRoute}
             />
           </div>
-          <div className="sticky top-0 z-10 border-b border-(--mantine-color-default-border) bg-(--mantine-color-body) px-4 py-2 lg:px-6 @2xl:static @2xl:shrink-0 @2xl:border-0 @2xl:p-0!">
+          <div className="sticky top-0 z-10 border-b border-(--mantine-color-default-border) bg-(--mantine-color-body) px-4 py-2 lg:px-6 @2xl:static @2xl:order-1 @2xl:shrink-0 @2xl:border-0 @2xl:p-0!">
             <TemplateFilterBar
               value={filter}
               templateIds={wall.templateIds}
