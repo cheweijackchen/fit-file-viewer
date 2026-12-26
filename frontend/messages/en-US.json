@@ -213,7 +213,8 @@
     },
     "yourTrips": {
       "heading": "Your Trips",
-      "newTrip": "New Trip"
+      "newTrip": "New Trip",
+      "empty": "No trips yet. Select “New Trip” to plan your first one."
     },
     "tripCard": {
       "days": "{count, plural, one {# day} other {# days}}",

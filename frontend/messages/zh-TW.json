@@ -213,7 +213,8 @@
     },
     "yourTrips": {
       "heading": "你的旅程",
-      "newTrip": "新旅程"
+      "newTrip": "新旅程",
+      "empty": "還沒有旅程，點「新旅程」開始規劃第一趟。"
     },
     "tripCard": {
       "days": "{count} 天",
