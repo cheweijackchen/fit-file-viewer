@@ -18,6 +18,8 @@ interface Props {
   bodyInset?: number;
   /** The settings are out of view, so they must not take the focus either. */
   bodyHidden?: boolean;
+  /** Stays at the bottom of the panel while the settings scroll. */
+  footer?: ReactNode;
   onDone: () => void;
   children: ReactNode;
 }
@@ -26,7 +28,7 @@ interface Props {
  * The settings of the shown template; title and "done" stay in view while they scroll. The side padding belongs to
  * the scrolling part: slider marks and focus rings reach into it.
  */
-export function SettingsPanel({ className, style, title, handle, header, bodyInset = 0, bodyHidden, onDone, children }: Props) {
+export function SettingsPanel({ className, style, title, handle, header, bodyInset = 0, bodyHidden, footer, onDone, children }: Props) {
   const t = useTranslations('trail-recap.preview')
   const doneRef = useRef<HTMLButtonElement>(null)
 
@@ -71,6 +73,7 @@ export function SettingsPanel({ className, style, title, handle, header, bodyIns
       >
         {children}
       </div>
+      {footer && <div className="flex shrink-0 border-t border-(--mantine-color-default-border) px-4 py-1">{footer}</div>}
     </section>
   )
 }

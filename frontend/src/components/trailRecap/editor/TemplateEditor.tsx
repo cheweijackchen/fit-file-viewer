@@ -182,10 +182,6 @@ export function TemplateEditor({
           settings={settings}
           backgroundImage={backgroundImage}
           durationMs={video.durationMs}
-          // Trail Story has the map templates only.
-          cameraFooter={videoId && getTemplateKind(videoId) === 'video3d' && isTrailStoryTemplateId(videoId)
-            ? <TrailStoryLink templateId={videoId} />
-            : undefined}
           statsBounds={video.statsBounds}
           onChange={(patch) => {
             updateSettings(patch)
@@ -195,6 +191,10 @@ export function TemplateEditor({
           }}
         />
       ),
+    // Trail Story has the map templates only.
+    settingsFooter: videoId && getTemplateKind(videoId) === 'video3d' && isTrailStoryTemplateId(videoId)
+      ? <TrailStoryLink templateId={videoId} />
+      : null,
     actions: imageId
       ? (
         <ImageActions

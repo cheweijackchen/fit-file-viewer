@@ -1,6 +1,5 @@
 'use client'
 
-import type { ReactNode } from 'react'
 import { VideoCameraDistanceControls } from '@/components/ActivityShareDialog/components/video/VideoCameraDistanceControls'
 import { VideoStatsPositionControls } from '@/components/ActivityShareDialog/components/video/VideoStatsPositionControls'
 import { VideoTrackPositionControls } from '@/components/ActivityShareDialog/components/video/VideoTrackPositionControls'
@@ -20,13 +19,11 @@ interface Props {
   settings: TrailRecapSettings;
   /** How far this template's stats can be moved; null until measured. */
   statsBounds: StatsOffsetBounds | null;
-  /** Right below the camera distance. */
-  cameraFooter?: ReactNode;
   onChange: (patch: Partial<TrailRecapSettings>) => void;
 }
 
 /** Where the stats and the track sit and how far the camera is, as far as the template lets the user choose. */
-export function VideoPlacementSettings({ template, settings, statsBounds, cameraFooter, onChange }: Props) {
+export function VideoPlacementSettings({ template, settings, statsBounds, onChange }: Props) {
   const { id, statsLayouts } = template
   const { statsPlacements, statsOffsets } = settings
 
@@ -64,15 +61,10 @@ export function VideoPlacementSettings({ template, settings, statsBounds, camera
         />
       )}
       {template.supportsCameraDistance && (
-        <div className="flex flex-col items-start">
-          <div className="self-stretch">
-            <VideoCameraDistanceControls
-              value={settings.cameraDistance}
-              onChange={cameraDistance => onChange({ cameraDistance })}
-            />
-          </div>
-          {cameraFooter}
-        </div>
+        <VideoCameraDistanceControls
+          value={settings.cameraDistance}
+          onChange={cameraDistance => onChange({ cameraDistance })}
+        />
       )}
     </>
   )

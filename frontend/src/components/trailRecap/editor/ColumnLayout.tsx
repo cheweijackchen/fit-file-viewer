@@ -19,7 +19,7 @@ import { FOCUS_RING } from '../focusRing'
  * column (not the window) is wide enough, else the settings go below. The picture keeps its place in the tree, so
  * switching does not start it anew.
  */
-export function ColumnLayout({ view, templateId, templateName, live, playbar, settings, actions, onAdjust, onAdjustDone }: EditorLayoutProps) {
+export function ColumnLayout({ view, templateId, templateName, live, playbar, settings, settingsFooter, actions, onAdjust, onAdjustDone }: EditorLayoutProps) {
   const t = useTranslations('trail-recap.preview')
   const adjusting = view === 'adjust'
   const rootRef = useRef<HTMLElement>(null)
@@ -78,6 +78,7 @@ export function ColumnLayout({ view, templateId, templateName, live, playbar, se
           <SettingsPanel
             className="flex min-h-56 flex-1 flex-col border-t border-(--mantine-color-default-border) px-2 pt-1 @min-[600px]:min-h-0 @min-[600px]:w-[clamp(20rem,45%,25rem)] @min-[600px]:flex-none @min-[600px]:border-t-0 @min-[600px]:border-l @min-[600px]:px-0 @min-[600px]:pt-2"
             title={templateName}
+            footer={settingsFooter}
             onDone={onAdjustDone}
           >
             {settings}

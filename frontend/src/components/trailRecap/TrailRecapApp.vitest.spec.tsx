@@ -2,7 +2,7 @@ import { MantineProvider } from '@mantine/core'
 import type * as MantineHooks from '@mantine/hooks'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
-import { type ReactNode, useMemo } from 'react'
+import { useMemo } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDemoTrailRoute } from '@/lib/routeFile/demoRoute'
 import { loadShareFonts } from '@/lib/shareImage/resolveStyle'
@@ -39,7 +39,7 @@ vi.mock('./wall/TemplateWall', () => ({
 vi.mock('./editor/LiveVideo', () => ({ LiveVideo: () => null }))
 vi.mock('./editor/TemplatePager', () => ({ TemplatePager: () => null }))
 vi.mock('./editor/Playbar', () => ({ Playbar: () => null }))
-vi.mock('./editor/VideoSettings', () => ({ VideoSettings: ({ cameraFooter }: { cameraFooter?: ReactNode; }) => <>{cameraFooter}</> }))
+vi.mock('./editor/VideoSettings', () => ({ VideoSettings: () => null }))
 vi.mock('./editor/TrailStoryLink', () => ({ TrailStoryLink: () => <button type="button">{TRAIL_STORY_LINK}</button> }))
 vi.mock('./useTemplateRenderer', () => ({
   useTemplateRenderer: ({ templateId, title, fontsKey, labels }: Record<string, unknown>) => {
