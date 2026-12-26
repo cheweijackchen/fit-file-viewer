@@ -110,7 +110,7 @@ export function UploadStage() {
           <div className="flex flex-col items-center gap-1 lg:flex-row lg:flex-wrap lg:justify-between lg:gap-x-5">
             <Button
               variant="transparent"
-              className="h-11! px-0! text-(--mantine-color-text)! underline underline-offset-4"
+              className="h-11! px-0! text-(--mantine-color-text)! underline underline-offset-4 transition-colors duration-200 hover:text-(--mantine-color-yellow-7)! dark:hover:text-(--mantine-color-yellow-5)!"
               onClick={loader.loadDemo}
             >
               {t('useDemo')}
