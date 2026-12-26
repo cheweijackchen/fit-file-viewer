@@ -1,10 +1,10 @@
-# 快速分享實作規劃
+# Trail Recap（足跡回顧）實作規劃
 
 讀者：分層（「使用者會看到什麼」到「已定決策」給人 / 「重用與修改範圍」之後給人與接手實作的 AI）
 
 狀態：規劃完成，尚未實作（2026-12-25）
 
-快速分享是一個獨立頁面：上傳路線後直接挑模板，再下載圖片或製作影片。它沿用 fit-file-viewer 分享功能的模板與輸出程式，另做一套精簡的介面。
+足跡回顧是一個獨立頁面：上傳路線後直接挑模板，再下載圖片或製作影片。它沿用 fit-file-viewer 分享功能的模板與輸出程式，另做一套精簡的介面。
 
 - **想確認操作方式**：讀到「已定決策」為止，並搭配[設計稿](https://claude.ai/artifact/VtmhPXr3MBbwvY1ZJt2Rc6)（目前只有擁有者打得開，含手機與桌面原型）
 - **要動手實作**：全部讀完，依「實作步驟」的順序進行
@@ -21,7 +21,7 @@
 
 ## 三個分享功能的定位
 
-| | viewer 分享 | 快速分享 | Trail Story |
+| | viewer 分享 | 足跡回顧 | Trail Story |
 |---|---|---|---|
 | 使用情境 | 看完數據，順手分享 | 有檔案，想快速拿到成品 | 花時間做一支影片 |
 | 輸出 | 圖片、影片 | 圖片、影片 | 影片 |
@@ -31,7 +31,7 @@
 
 | 要做 | 不做 |
 |---|---|
-| `/quick-share` 頁面，手機與桌面 | 改版 viewer 分享的介面 |
+| `/trail-recap` 頁面，手機與桌面 | 改版 viewer 分享的介面 |
 | 分享圖可放照片背景 | 鏡頭、地圖、統計位置等進階設定 |
 | 帶著路線與設定前往 Trail Story | 從 Trail Story 把設定帶回來 |
 | 沒有資料的數據不顯示 | 重新整理後保留路線與照片 |
@@ -138,6 +138,7 @@ stateDiagram-v2
 
 | 項目 | 做法 | 決定者 |
 |---|---|---|
+| 名稱與路由 | 英文 Trail Recap、中文「足跡回顧」，路由 `/trail-recap` | 使用者 |
 | 圖片與影片 | 同一期完成，放在同一面模板牆 | 使用者 |
 | 控制項 | 預覽、製作中與完成畫面不放設定，手機與桌面都收在「調整」 | 使用者 |
 | 播放控制 | 放在預覽下方的播放列 | 使用者 |
@@ -178,10 +179,10 @@ stateDiagram-v2
 
 | 內容 | 位置 |
 |---|---|
-| 頁面 | `app/[locale]/quick-share/` |
-| 元件 | `components/quickShare/` |
-| 狀態 | `store/quickShare/` |
-| 展示截圖 | `assets/photos/quick-share/`，靜態 import 搭配 `next/image` |
+| 頁面 | `app/[locale]/trail-recap/` |
+| 元件 | `components/trailRecap/` |
+| 狀態 | `store/trailRecap/` |
+| 展示截圖 | `assets/photos/trail-recap/`，靜態 import 搭配 `next/image` |
 
 - **不使用 `FitFileUploader`**：它會寫入 viewer 的 store，兩個頁面的資料會互相影響
 - **狀態放在記憶體 store**：從 Trail Story 按上一頁回來時，路線與設定還在
@@ -190,7 +191,7 @@ stateDiagram-v2
 
 只有 3D 影片顯示這個連結，因為 Trail Story 沒有 2D 模板。
 
-| 快速分享 | Trail Story 的欄位 |
+| 足跡回顧 | Trail Story 的欄位 |
 |---|---|
 | 路線 | `setRoute({ name, data })` |
 | 模板 | `templateId`，6 款名稱相同 |
@@ -283,7 +284,7 @@ stateDiagram-v2
 
 - 加入 `AppHeader.tsx`、`AppFooter.tsx`、`LandingFeatureCards.tsx`、`TrailStoryNavDrawer.tsx`
 - 補齊 `messages/zh-TW.json` 與 `en-US.json`；模板名稱沿用現有文案
-- 新增 `docs/features/quick-share.md`，更新 `CLAUDE.md` 的功能列表與 `trail-story.md` 的功能比較
+- 新增 `docs/features/trail-recap.md`，更新 `CLAUDE.md` 的功能列表與 `trail-story.md` 的功能比較
 
 驗收：
 
@@ -303,12 +304,11 @@ stateDiagram-v2
 
 ## 作者自答
 
-1. **這份為什麼要存在？** 記下快速分享的操作與修改範圍，讓使用者確認，並讓接手的人直接照做。
+1. **這份為什麼要存在？** 記下足跡回顧的操作與修改範圍，讓使用者確認，並讓接手的人直接照做。
 2. **每段在幹嘛？** 見各節開頭。
 3. **哪些決定是作者做的，哪些是 AI 選的？** 作者的決定列在「已定決策」。以下由 AI 選擇，尚待確認：
    - 桌面模板牆在左、預覽在右，以及兩種狀態的預覽寬度。作者確認：
    - 播到結尾停住，不自動循環。作者確認：
-   - 頁面名稱「快速分享」與路由 `/quick-share`。作者確認：
    - 影片完成後按「完成」回到模板牆，而不是上傳頁。作者確認：
    - 保留 viewer 分享，兩邊共用模板與輸出程式。作者確認：
    - viewer 分享也一起隱藏沒有資料的數據。作者確認：
