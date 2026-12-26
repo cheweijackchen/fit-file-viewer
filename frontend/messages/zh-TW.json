@@ -667,7 +667,7 @@
       "upload": "上傳路線檔",
       "uploadHint": "FIT / GPX，{maxSize}MB 以內，拖放或點擊選擇",
       "useDemo": "使用示範路線",
-      "demoName": "合歡北峰（示範）",
+      "demoName": "Formosa Trail 40k",
       "privacy": "路線檔只在你的瀏覽器裡讀取，不會上傳到伺服器。",
       "loaded": "已載入的路線",
       "remove": "刪除路線 {name}",
@@ -975,7 +975,7 @@
       "formats": "FIT 或 GPX，{maxSize} MB 以內",
       "useDemo": "用示範路線試試看",
       "privacy": "檔案只在你的瀏覽器裡讀取，不會上傳",
-      "demoName": "合歡北峰（示範）",
+      "demoName": "Formosa Trail 40k",
       "showcaseAlt": "「空拍儀表」影片模板的畫面：衛星地形上的 Formosa Trail 40k 路線，搭配海拔與總計數據",
       "errors": {
         "unsupported-format": "不支援這種檔案格式，請選擇 FIT 或 GPX 檔。",

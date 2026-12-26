@@ -41,9 +41,9 @@ describe('useTrailRecapRouteLoader', () => {
     expect(useTrailRecapStore.getState().stage).toBe('upload')
   })
 
-  it('loads the demo route under its translated name', () => {
+  it('loads the demo route under its translated name', async () => {
     const result = renderLoader()
-    act(() => result.current.loadDemo())
+    await act(() => result.current.loadDemo())
     expect(useTrailRecapStore.getState().route?.name).toBe(zhTW['trail-recap'].upload.demoName)
     expect(useTrailRecapStore.getState().stage).toBe('gallery')
   })

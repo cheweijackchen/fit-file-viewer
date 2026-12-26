@@ -3,7 +3,8 @@ import type { ParsedRecord } from '@/model/fitParser'
 import { buildTrailRoute, type TrailRoute } from './buildRoute'
 
 /**
- * ILLUSTRATIVE ONLY: a hand-drawn line from roughly the Hehuan North Peak trailhead to the summit (the summit
+ * TEST FIXTURE: the demo route users load is `formosaDemoRoute.ts`; this one stays because tests need a small
+ * synchronous route. ILLUSTRATIVE ONLY: a hand-drawn line from roughly the Hehuan North Peak trailhead to the summit (the summit
  * matches `constants/peaks.ts`). It is not a recorded or surveyed track; do not use it for navigation.
  * [lat, lng, altitude in meters]
  */

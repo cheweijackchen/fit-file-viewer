@@ -667,7 +667,7 @@
       "upload": "Upload a route file",
       "uploadHint": "FIT / GPX up to {maxSize}MB, drop or click to choose",
       "useDemo": "Use the demo route",
-      "demoName": "Hehuan North Peak (demo)",
+      "demoName": "Formosa Trail 40k",
       "privacy": "Your route file is read only in your browser and is never uploaded to a server.",
       "loaded": "Loaded routes",
       "remove": "Remove route {name}",
@@ -975,7 +975,7 @@
       "formats": "FIT or GPX, up to {maxSize} MB",
       "useDemo": "Try the demo route",
       "privacy": "Your file is read only in your browser and is never uploaded",
-      "demoName": "Hehuan North Peak (demo)",
+      "demoName": "Formosa Trail 40k",
       "showcaseAlt": "A frame of the HUD flyover video template: the Formosa Trail 40k route on satellite terrain, with altitude and totals",
       "errors": {
         "unsupported-format": "This file type is not supported. Choose a FIT or GPX file.",
