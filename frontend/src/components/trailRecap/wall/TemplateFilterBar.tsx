@@ -30,7 +30,8 @@ export function TemplateFilterBar({ value, templateIds, onChange }: Props) {
           radius="xl"
           aria-pressed={filter === value}
           className={clsx(
-            'h-11!',
+            // 36px to look at, 44px to tap (the inset starts inside the 1px border).
+            'relative h-9! overflow-visible! px-3.5! after:absolute after:-inset-[5px] after:content-[""]',
             FOCUS_RING,
             filter === value && 'border-(--mantine-color-text)! bg-(--mantine-color-text)! text-(--mantine-color-body)!',
           )}

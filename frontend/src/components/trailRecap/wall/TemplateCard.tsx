@@ -41,7 +41,8 @@ export function TemplateCard({ templateId, data, labels, settings, photo, title,
     <UnstyledButton
       data-template-id={templateId}
       aria-pressed={selected}
-      className={clsx('flex! min-w-0 scroll-m-4 flex-col gap-2 rounded-(--mantine-radius-md)', FOCUS_RING)}
+      // The top margin clears the sticky bar. Scroll padding on the wall would make it jump when a filter gets the focus.
+      className={clsx('flex! min-w-0 scroll-m-4 scroll-mt-20 flex-col gap-2 rounded-(--mantine-radius-md)', FOCUS_RING)}
       onClick={() => onPick(templateId)}
     >
       <span

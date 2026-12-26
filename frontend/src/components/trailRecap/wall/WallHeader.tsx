@@ -24,7 +24,8 @@ export function WallHeader({ route, onChangeFile }: Props) {
       <div className="min-w-0">
         <Title
           order={1}
-          className="truncate text-lg!"
+          // Mantine sets its own text-wrap on titles.
+          className="truncate! text-lg!"
         >
           {route.name}
         </Title>
