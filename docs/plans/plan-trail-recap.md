@@ -288,7 +288,7 @@ stateDiagram-v2
 
 驗收：
 
-- 入口名稱看得出跟「軌跡動畫」的差別
+- 入口名稱看得出跟「山行映像」的差別
 - 中文與英文、淺色與深色模式都不破版
 - lint、單元測試與 build 通過
 - 獨立 code review，另做一次 security review（有修改讀檔與照片處理）

@@ -40,7 +40,7 @@
           "description": "在互動式地圖上檢視並探索你的 GPX 軌跡"
         },
         "trailStory": {
-          "title": "軌跡動畫",
+          "title": "山行映像",
           "description": "把路線做成 3D 動畫影片"
         }
       }
@@ -70,9 +70,9 @@
         },
         "trail-story": {
           "badgeText": "影片",
-          "title": "軌跡動畫",
+          "title": "山行映像",
           "description": "把走過的路線做成 3D 飛越影片，加上數據與喜歡的樣式，再輸出成 MP4。",
-          "linkText": "開啟軌跡動畫"
+          "linkText": "開啟山行映像"
         }
       }
     },
@@ -110,7 +110,7 @@
             "fitFileViewer": "FIT 檔案檢視器",
             "interactiveDemo": "互動示範",
             "gpxConverter": "GPX 轉換器",
-            "trailStory": "軌跡動畫"
+            "trailStory": "山行映像"
           }
         },
         "resources": {
@@ -599,7 +599,7 @@
     "back": "回到首頁"
   },
   "trail-story": {
-    "title": "軌跡動畫",
+    "title": "山行映像",
     "description": "把走過的路線做成 3D 動畫影片並輸出 MP4。",
     "stepsLabel": "製作步驟",
     "panelLabel": "設定面板",
