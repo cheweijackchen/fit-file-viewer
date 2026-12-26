@@ -20,6 +20,7 @@ export function ImageActions({ output, onAdjust }: Props) {
   return (
     <div className="flex w-full flex-wrap gap-2">
       <ActionButton
+        opensAdjust
         icon={<IconAdjustmentsHorizontal size={ICON_SIZE} />}
         onClick={onAdjust}
       >

@@ -2,6 +2,7 @@
 
 import { useMediaQuery } from '@mantine/hooks'
 import clsx from 'clsx'
+import { useRef } from 'react'
 import { AppHeader } from '@/app/components/AppHeader'
 import { LeaveConfirmModal } from '@/components/trailStory/LeaveConfirmModal'
 import { LocaleSwitchGuardProvider } from '@/hooks/localeSwitchGuard'
@@ -23,11 +24,16 @@ export function TrailRecapApp() {
   const uploading = stage === 'upload' || !route
   const previewing = !uploading && !sideBySide && stage === 'preview'
   const guard = useMakingGuard(making)
+  const editorBackRef = useRef<() => boolean>(null)
   const { exit, suspend } = useStepHistory({
     held: previewing || making,
     onBack() {
       if (making) {
         guard.ask(previewing ? closePreview : exit)
+        return true
+      }
+      // One layer at a time; only the last one gives up the history entry.
+      if (editorBackRef.current?.()) {
         return true
       }
       closePreview()
@@ -51,6 +57,7 @@ export function TrailRecapApp() {
             <RouteWorkspace
               route={route}
               sideBySide={sideBySide}
+              editorBackRef={editorBackRef}
             />
           )}
       </div>

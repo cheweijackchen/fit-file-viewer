@@ -2,11 +2,13 @@
 
 import { Title } from '@mantine/core'
 import clsx from 'clsx'
+import { useRef } from 'react'
 import { isVideoTemplateId } from '@/lib/trailRecap/templates'
 import { ActionArea } from './ActionArea'
 import { ColumnPreview } from './ColumnPreview'
 import type { EditorLayoutProps } from './layoutProps'
 import { SettingsPanel } from './SettingsPanel'
+import { useReturnToAdjust } from './useKeepFocus'
 
 /**
  * Desktop: the column beside the template wall. While adjusting, picture and settings stand side by side if the
@@ -15,9 +17,14 @@ import { SettingsPanel } from './SettingsPanel'
  */
 export function ColumnLayout({ view, templateId, templateName, live, playbar, settings, actions, onAdjustDone }: EditorLayoutProps) {
   const adjusting = view === 'adjust'
+  const rootRef = useRef<HTMLElement>(null)
+  useReturnToAdjust(rootRef, view)
 
   return (
-    <aside className="@container col-start-2 row-start-1 min-h-0 min-w-0 overflow-y-auto border-l border-(--mantine-color-default-border)">
+    <aside
+      ref={rootRef}
+      className="@container col-start-2 row-start-1 min-h-0 min-w-0 overflow-y-auto border-l border-(--mantine-color-default-border)"
+    >
       <div className={clsx('flex h-full flex-col', adjusting && '@min-[600px]:flex-row')}>
         <div
           className={clsx(

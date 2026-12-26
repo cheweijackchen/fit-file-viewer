@@ -2,7 +2,7 @@
 
 import { useDebouncedValue } from '@mantine/hooks'
 import clsx from 'clsx'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { type RefObject, useEffect, useMemo, useRef, useState } from 'react'
 import { ShareLockedRegion } from '@/components/ActivityShareDialog/components/ShareLockedRegion'
 import { useBackgroundImage } from '@/components/ActivityShareDialog/useBackgroundImage'
 import { useSettledPhoto } from '@/components/ActivityShareDialog/useSettledPhoto'
@@ -23,10 +23,12 @@ interface Props {
   route: TrailRoute;
   /** Wall and preview beside each other (desktop); else the preview covers the wall. */
   sideBySide: boolean;
+  /** The editor's own step back, for the browser's Back. */
+  editorBackRef: RefObject<(() => boolean) | null>;
 }
 
 /** Everything after upload: the template wall and the editor of one template. Mounted once per route. */
-export function RouteWorkspace({ route, sideBySide }: Props) {
+export function RouteWorkspace({ route, sideBySide, editorBackRef }: Props) {
   const stage = useTrailRecapStore.use.stage()
   const filter = useTrailRecapStore.use.filter()
   const templateId = useTrailRecapStore.use.templateId()
@@ -120,6 +122,7 @@ export function RouteWorkspace({ route, sideBySide }: Props) {
           // Whether a video preview of Trail Recap plays by itself.
           autoPlay={false}
           adjusting={adjusting}
+          backRef={editorBackRef}
           onAdjustingChange={setAdjusting}
           onTemplateChange={selectTemplate}
           // Keeps the editor, and with it the video, when a tablet is turned to the phone layout.

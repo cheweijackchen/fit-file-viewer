@@ -2,11 +2,11 @@
 
 import { useDebouncedValue } from '@mantine/hooks'
 import { useTranslations } from 'next-intl'
-import { useMemo } from 'react'
+import { type RefObject, useImperativeHandle, useMemo } from 'react'
 import { ShareTemplateSlide } from '@/components/ActivityShareDialog/components/ShareTemplateSlide'
 import type { BackgroundImageState, BackgroundPhoto } from '@/components/ActivityShareDialog/useBackgroundImage'
-import { useShareFontsReady } from '@/components/ActivityShareDialog/useShareFontsReady'
 import { useDrawnShareLabels, useShareLabels } from '@/components/ActivityShareDialog/useShareLabels'
+import { useTrailStoryFontsReady } from '@/hooks/trailStory/useTrailStoryFontsReady'
 import { buildFontSampleText } from '@/lib/shareImage/format'
 import { resolveShareFonts } from '@/lib/shareImage/resolveStyle'
 import type { ShareRenderData } from '@/lib/shareImage/types'
@@ -51,6 +51,8 @@ interface Props {
   onTemplateChange: (templateId: TrailRecapTemplateId) => void;
   onMake: () => void;
   onClose: () => void;
+  /** Filled with the step back inside the editor; false = nothing left to step out of. */
+  backRef?: RefObject<(() => boolean) | null>;
 }
 
 /**
@@ -59,7 +61,7 @@ interface Props {
  */
 export function TemplateEditor({
   sideBySide, data, settings, backgroundImage, settledPhoto, templateId, templateIds, autoPlay = false, adjusting,
-  onAdjustingChange, onTemplateChange, onMake, onClose,
+  onAdjustingChange, onTemplateChange, onMake, onClose, backRef,
 }: Props) {
   const t = useTranslations('trail-recap.preview')
   const templateName = useTemplateName()
@@ -76,7 +78,7 @@ export function TemplateEditor({
     titleText: settledText,
   })
   const fonts = useMemo(() => resolveShareFonts(), [])
-  const fontsKey = useShareFontsReady(fonts, buildFontSampleText([title, ...Object.values(drawnLabels)]))
+  const { key: fontsKey, pending: fontsPending } = useTrailStoryFontsReady(fonts, buildFontSampleText([title, ...Object.values(drawnLabels)]))
 
   const imageId = isVideoTemplateId(templateId) ? null : templateId
   const videoId = isVideoTemplateId(templateId) ? templateId : null
@@ -96,10 +98,24 @@ export function TemplateEditor({
     ...shared,
     templateId: videoId,
     fontsKey,
+    fontsPending,
     autoPlay,
   })
 
   const view: EditorView = video.making ? 'making' : (adjusting ? 'adjust' : (video.done ? 'done' : 'preview'))
+  // The browser's Back on phones: out of the settings first, then out of a finished video.
+  useImperativeHandle(backRef, () => () => {
+    if (adjusting) {
+      onAdjustingChange(false)
+      return true
+    }
+    if (video.done) {
+      video.dismiss()
+      return true
+    }
+    return false
+  })
+
   const frame = getWallTemplateSize(templateId)
   const photoShown = !!photo && (imageId ? settings.imageBackground === 'photo' : !!video.template?.supportsBackground && settings.videoBackground === 'image')
   // On phones a drag changes the template unless the settings are open.

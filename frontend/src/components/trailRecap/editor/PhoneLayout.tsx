@@ -12,6 +12,7 @@ import { ActionArea } from './ActionArea'
 import type { EditorLayoutProps } from './layoutProps'
 import { SettingsSheet } from './SettingsSheet'
 import { TemplatePager } from './TemplatePager'
+import { useReturnToAdjust } from './useKeepFocus'
 import { FOCUS_RING } from '../focusRing'
 
 interface Props extends EditorLayoutProps {
@@ -38,6 +39,7 @@ export function PhoneLayout({
   const { index, previous, next } = getNeighbours(templateIds, templateId)
   const adjusting = view === 'adjust'
   const browsing = view === 'preview'
+  useReturnToAdjust(rootRef, view)
 
   useEffect(() => {
     backRef.current?.focus({ preventScroll: true })

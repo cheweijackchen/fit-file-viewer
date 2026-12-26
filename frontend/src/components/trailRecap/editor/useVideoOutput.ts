@@ -28,12 +28,14 @@ interface Params {
   title: string | null;
   liveTitle: string | null;
   fontsKey: string | null;
+  /** The fonts of the current text are still loading; the renderer is rebuilt once they are in. */
+  fontsPending: boolean;
   /** Plays the preview without pressing play. */
   autoPlay: boolean;
 }
 
 /** Preview position, renderer and export of the shown video template. Any change of its look drops a finished video. */
-export function useVideoOutput({ templateId, data, labels, settings, photo, title, liveTitle, fontsKey, autoPlay }: Params) {
+export function useVideoOutput({ templateId, data, labels, settings, photo, title, liveTitle, fontsKey, fontsPending, autoPlay }: Params) {
   const template = templateId ? VIDEO_TEMPLATES[templateId] : null
   const { setMaking } = useTrailRecapActions()
 
@@ -108,7 +110,7 @@ export function useVideoOutput({ templateId, data, labels, settings, photo, titl
     making,
     progress: state.status === 'encoding' ? state.progress : 0,
     done: state.status === 'done' && !settling && dismissed !== renderer,
-    canMake: !!renderer && !settling && capability === 'supported',
+    canMake: !!renderer && !settling && !fontsPending && capability === 'supported',
     canShare,
     /** Part of the map did not load. */
     mapIncomplete: !retrying && mapIssue !== null && mapIssue.templateId === templateId && mapIssue.attempt === attempt,

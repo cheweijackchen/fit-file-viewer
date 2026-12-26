@@ -45,6 +45,7 @@ export function VideoActions({ output, onAdjust, onFinish, footer }: Props) {
 
   const adjustButton = (
     <ActionButton
+      opensAdjust
       icon={<IconAdjustmentsHorizontal size={ICON_SIZE} />}
       onClick={onAdjust}
     >

@@ -4,6 +4,7 @@ import { Text } from '@mantine/core'
 import { useTranslations } from 'next-intl'
 import { type ReactNode, useMemo, useState } from 'react'
 import { InterfaceLanguageLabelsCheckbox } from '@/components/shareLabels/InterfaceLanguageLabelsCheckbox'
+import { useTrailStoryFontsReady } from '@/hooks/trailStory/useTrailStoryFontsReady'
 import { buildFontSampleText } from '@/lib/shareImage/format'
 import { resolveShareFonts } from '@/lib/shareImage/resolveStyle'
 import type { ShareLabels, ShareRenderData, ShareTextColorId } from '@/lib/shareImage/types'
@@ -24,7 +25,6 @@ import type {
 } from '@/lib/shareVideo/types'
 import type { BackgroundImageState } from '../../useBackgroundImage'
 import { useShareExport } from '../../useShareExport'
-import { useShareFontsReady } from '../../useShareFontsReady'
 import type { ShareSettings } from '../../useShareSettings'
 import { useVideoExport } from '../../useVideoExport'
 import { useVideoRenderers } from '../../useVideoRenderers'
@@ -107,7 +107,7 @@ export function VideoShareEditor({ data, labels, drawnLabels, settings, modeTogg
     : (backgroundKind === 'dark' ? 'white' : textColor)
 
   const fonts = useMemo(() => resolveShareFonts(), [])
-  const fontsKey = useShareFontsReady(fonts, buildFontSampleText([title, ...Object.values(drawnLabels)]))
+  const { key: fontsKey, pending: fontsPending } = useTrailStoryFontsReady(fonts, buildFontSampleText([title, ...Object.values(drawnLabels)]))
   const { renderers, statsBounds } = useVideoRenderers({
     templateIds,
     data,
@@ -317,7 +317,8 @@ export function VideoShareEditor({ data, labels, drawnLabels, settings, modeTogg
       actions={(
         <VideoExportBar
           state={state}
-          disabled={!exportRenderer}
+          // Text still on its way would rebuild the renderer, which aborts the export.
+          disabled={!exportRenderer || fontsPending || title !== settings.liveTitle}
           canShare={canShare}
           onCreate={() => {
             // It must not go on by itself once the video is made.

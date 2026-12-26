@@ -15,3 +15,17 @@ export function useKeepFocus(ref: RefObject<HTMLElement | null>, view: string) {
     }
   }, [ref, view])
 }
+
+/** Closing the settings removes the focused control with them: the button that opened them takes the focus again. */
+export function useReturnToAdjust(ref: RefObject<HTMLElement | null>, view: string) {
+  const lastViewRef = useRef(view)
+
+  useEffect(() => {
+    const closed = lastViewRef.current === 'adjust' && view !== 'adjust'
+    lastViewRef.current = view
+    const active = document.activeElement
+    if (closed && (!active || active === document.body)) {
+      ref.current?.querySelector<HTMLElement>('[data-opens-adjust]')?.focus({ preventScroll: true })
+    }
+  }, [ref, view])
+}
