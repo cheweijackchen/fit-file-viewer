@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { useSyncExternalStore } from 'react'
 import { formatClock } from '@/components/trailStory/playbar/formatClock'
 import type { Playhead } from '@/lib/shareVideo/playhead'
+import { COMPACT_BUTTON } from '../compactButton'
 import { FOCUS_RING } from '../focusRing'
 
 const SEEK_STEP_MS = 100
@@ -29,14 +30,20 @@ export function Playbar({ playhead, durationMs }: Props) {
   return (
     <div className="flex w-full items-center gap-3">
       <ActionIcon
-        variant="default"
-        size={44}
+        variant="transparent"
+        size={36}
         radius="xl"
-        className={clsx('border-(--mantine-color-text)! bg-(--mantine-color-text)! text-(--mantine-color-body)!', FOCUS_RING)}
+        // The grey of the slider's track, so the two read as one control.
+        className={clsx(
+          COMPACT_BUTTON,
+          FOCUS_RING,
+          'bg-(--mantine-color-gray-2)! text-(--mantine-color-text)! hover:bg-(--mantine-color-gray-3)!',
+          'dark:bg-(--mantine-color-dark-4)! dark:hover:bg-(--mantine-color-dark-3)!',
+        )}
         aria-label={playing ? t('pause') : t('play')}
         onClick={() => (playing ? playhead.pause() : playhead.play(durationMs))}
       >
-        {playing ? <IconPlayerPauseFilled size={20} /> : <IconPlayerPlayFilled size={20} />}
+        {playing ? <IconPlayerPauseFilled size={18} /> : <IconPlayerPlayFilled size={18} />}
       </ActionIcon>
       <Slider
         className="min-w-0 flex-1"
