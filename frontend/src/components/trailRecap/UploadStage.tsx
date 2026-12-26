@@ -52,12 +52,15 @@ export function UploadStage() {
       onDrop={files => handleFile(files[0])}
     >
       <main className="mx-auto grid w-full max-w-6xl flex-1 content-between justify-items-center gap-4 px-6 py-5 lg:grid-cols-2 lg:grid-rows-[auto_auto] lg:content-center lg:justify-items-stretch lg:gap-x-20 lg:gap-y-7 lg:px-8">
-        <Title
-          order={1}
-          className="text-center text-2xl! leading-snug! whitespace-pre-line lg:self-end lg:text-left lg:text-[2.75rem]!"
-        >
-          {t('heading')}
-        </Title>
+        <div className="flex flex-col gap-2 text-center lg:gap-3 lg:self-end lg:text-left">
+          <Title
+            order={1}
+            className="text-2xl! leading-snug! whitespace-pre-line lg:text-[min(2.75rem,calc(4.4vw_-_6px))]!"
+          >
+            {t('heading')}
+          </Title>
+          <p className="m-0 text-sm leading-relaxed text-(--mantine-color-dimmed) lg:text-lg">{t('tagline')}</p>
+        </div>
 
         <PhoneFrame className="w-[clamp(8rem,28dvh,13rem)] self-center lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:w-[clamp(15rem,36dvh,19rem)] lg:justify-self-center">
           <ShowcaseShot />
