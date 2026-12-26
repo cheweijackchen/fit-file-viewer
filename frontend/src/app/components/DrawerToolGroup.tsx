@@ -11,9 +11,11 @@ import { ToolLink } from './ToolLink'
 
 interface Props {
   group: ToolGroup;
+  currentHref?: string;
+  onLinkClick?: (event: React.MouseEvent, href: string) => void;
 }
 
-export function DrawerToolGroup({ group }: Props) {
+export function DrawerToolGroup({ group, currentHref, onLinkClick }: Props) {
   const t = useTranslations('landing.header.groups')
   const [opened, { toggle }] = useDisclosure(true)
 
@@ -36,6 +38,8 @@ export function DrawerToolGroup({ group }: Props) {
           <ToolLink
             key={tool.key}
             tool={tool}
+            currentHref={currentHref}
+            onLinkClick={onLinkClick}
           />
         ))}
       </Collapse>

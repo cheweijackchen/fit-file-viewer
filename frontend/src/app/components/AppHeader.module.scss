@@ -38,4 +38,9 @@
       background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-7));
     }
   }
+
+  // After the hover rules, so the current page keeps its own background.
+  &[aria-current='page'] {
+    background-color: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
+  }
 }

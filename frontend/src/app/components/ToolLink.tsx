@@ -8,9 +8,12 @@ import type { Tool } from './toolGroups'
 
 interface Props {
   tool: Tool;
+  /** Marks the link to this path as the current page. */
+  currentHref?: string;
+  onLinkClick?: (event: React.MouseEvent, href: string) => void;
 }
 
-export function ToolLink({ tool }: Props) {
+export function ToolLink({ tool, currentHref, onLinkClick }: Props) {
   const t = useTranslations('landing.header.toolsDropdown')
 
   return (
@@ -18,6 +21,8 @@ export function ToolLink({ tool }: Props) {
       className={classes.subLink}
       component={Link}
       href={tool.href}
+      aria-current={tool.href === currentHref ? 'page' : undefined}
+      onClick={(event: React.MouseEvent) => onLinkClick?.(event, tool.href)}
     >
       <div className="flex items-start gap-4">
         <ThemeIcon
