@@ -13,8 +13,6 @@ export interface EditorLayoutProps {
   /** Null for images and while making. */
   playbar: ReactNode;
   settings: ReactNode;
-  /** What leads away from the settings, set apart below them; null when the template has nothing of the kind. */
-  settingsFooter: ReactNode;
   /** The main actions; on phones also the button that opens the settings. */
   actions: ReactNode;
   onAdjust: () => void;

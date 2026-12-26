@@ -175,26 +175,30 @@ export function TemplateEditor({
         />
       )
       : video.template && (
-        <VideoSettings
-          template={video.template}
-          data={data}
-          labels={labels}
-          settings={settings}
-          backgroundImage={backgroundImage}
-          durationMs={video.durationMs}
-          statsBounds={video.statsBounds}
-          onChange={(patch) => {
-            updateSettings(patch)
-            if (patch.cameraDistance) {
-              video.playhead.showOnTheWay(video.durationMs)
-            }
-          }}
-        />
+        <>
+          <VideoSettings
+            template={video.template}
+            data={data}
+            labels={labels}
+            settings={settings}
+            backgroundImage={backgroundImage}
+            durationMs={video.durationMs}
+            statsBounds={video.statsBounds}
+            onChange={(patch) => {
+              updateSettings(patch)
+              if (patch.cameraDistance) {
+                video.playhead.showOnTheWay(video.durationMs)
+              }
+            }}
+          />
+          {/* Trail Story has the map templates only. Last among the settings: at the bottom when they are few. */}
+          {videoId && getTemplateKind(videoId) === 'video3d' && isTrailStoryTemplateId(videoId) && (
+            <div className="mt-auto flex shrink-0 justify-end">
+              <TrailStoryLink templateId={videoId} />
+            </div>
+          )}
+        </>
       ),
-    // Trail Story has the map templates only.
-    settingsFooter: videoId && getTemplateKind(videoId) === 'video3d' && isTrailStoryTemplateId(videoId)
-      ? <TrailStoryLink templateId={videoId} />
-      : null,
     actions: imageId
       ? (
         <ImageActions

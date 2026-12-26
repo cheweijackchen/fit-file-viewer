@@ -49,7 +49,7 @@ export function TrailStoryLink({ templateId }: Props) {
           />
         )}
         // The label may wrap on narrow panels rather than be cut off.
-        className={clsx('h-auto! min-h-11 max-w-full px-0! font-normal! text-(--mantine-color-gray-7)! hover:text-(--mantine-color-text)! dark:text-(--mantine-color-dark-1)! dark:hover:text-(--mantine-color-white)!', FOCUS_RING)}
+        className={clsx('h-auto! min-h-11 max-w-full border-x-0! px-0! font-normal! text-(--mantine-color-gray-7)! hover:text-(--mantine-color-text)! dark:text-(--mantine-color-dark-1)! dark:hover:text-(--mantine-color-white)!', FOCUS_RING)}
         classNames={{ label: 'whitespace-normal text-left' }}
         onClick={existingRoute ? confirm.open : open}
       >

@@ -26,7 +26,7 @@ interface Props extends EditorLayoutProps {
 
 /** Phones: covers the wall. The settings slide up from below and the picture shrinks to stay visible. */
 export function PhoneLayout({
-  view, templateId, templateName, live, playbar, settings, settingsFooter, actions, onAdjustDone,
+  view, templateId, templateName, live, playbar, settings, actions, onAdjustDone,
   templateIds, renderNeighbour, onTemplateChange, onBack,
 }: Props) {
   const t = useTranslations('trail-recap.preview')
@@ -131,8 +131,6 @@ export function PhoneLayout({
             onDone={onAdjustDone}
           >
             {settings}
-            {/* Scrolls with the settings: a phone has no height to spare for a fixed row. */}
-            {settingsFooter && <div className="flex shrink-0">{settingsFooter}</div>}
           </SettingsSheet>
         )
         : (
